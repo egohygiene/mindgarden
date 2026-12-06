@@ -345,10 +345,11 @@ function downloadContext(bytes: Uint8Array) {
   window.setTimeout(() => URL.revokeObjectURL(href), 1000);
 }
 
-export function ContextView({ client, query, onBuild, onOpenNote, notes, enabled }: {
+export function ContextView({ client, query, onBuild, onOpenNote, notes, enabled, verifySession }: {
   client: GardenClient; query: string; onBuild: (query: string) => void; onOpenNote: OpenNote;
-  notes: readonly NoteSummary[]; enabled: boolean;
+  notes: readonly NoteSummary[]; enabled: boolean; verifySession: () => Promise<void>;
 }) {
+  const [checkingDownload, setCheckingDownload] = useState(false);
   const active = enabled && query.length > 0;
   const context = useQuery({
     ...queryOptions,
@@ -362,6 +363,18 @@ export function ContextView({ client, query, onBuild, onOpenNote, notes, enabled
     else onBuild(nextQuery);
   }
   const loaded = active && !context.isFetching && !context.isError ? context.data : undefined;
+  async function download() {
+    if (!loaded || checkingDownload) return;
+    setCheckingDownload(true);
+    try {
+      await verifySession();
+      downloadContext(loaded.bytes);
+    } catch {
+      // The visit replaces cached results with its authority error notice.
+    } finally {
+      setCheckingDownload(false);
+    }
+  }
   return <div className="fv-page">
     <Heading title="Context pack"><p>Bundle the most relevant reviewed notes with their exact citations.</p></Heading>
     {!enabled ? <Feedback>This session does not allow context packs.</Feedback>
@@ -376,9 +389,9 @@ export function ContextView({ client, query, onBuild, onOpenNote, notes, enabled
             {formatter.format(loaded.bytes.byteLength)} of {formatter.format(loaded.pack.budget.max_bytes)} bytes
           </p>
         </div>
-        {!!loaded.pack.included.length && <button type="button" className="button"
-          onClick={() => downloadContext(loaded.bytes)}>
-          <Download aria-hidden="true" size={17} /> Download JSON
+        {!!loaded.pack.included.length && <button type="button" className="button" disabled={checkingDownload}
+          onClick={() => void download()}>
+          <Download aria-hidden="true" size={17} /> {checkingDownload ? "Checking access…" : "Download JSON"}
         </button>}
       </div>
       {loaded.pack.included.length ? <ul className="fv-pack-list">{loaded.pack.included.map((note) => {

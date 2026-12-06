@@ -2,6 +2,7 @@
 
 from contextlib import redirect_stderr
 from dataclasses import replace
+from datetime import datetime
 from http.client import HTTPConnection
 from io import StringIO
 import json
@@ -274,9 +275,26 @@ class LocalWebTests(unittest.TestCase):
         write_json(self.configuration, {**configuration, "revoked_sessions": [session["id"]]})
         self.assertEqual(self.request("/api/search?q=prompt", 403)["error"]["code"], "SESSION_REVOKED")
         self.assertEqual(self.request("/api/connectors", 403)["error"]["code"], "SESSION_REVOKED")
+        self.assertEqual(self.request("/api/session", 403)["error"]["code"], "SESSION_REVOKED")
         write_json(self.configuration, configuration)
         write_json(self.session_path, {**session, "allowed_review_states": ["approved", "unreviewed"]})
         self.assertEqual(self.request("/api/garden", 403)["error"]["code"], "SESSION_STALE")
+        self.assertEqual(self.request("/api/session", 403)["error"]["code"], "SESSION_STALE")
+
+    def test_session_probe_is_opaque_origin_bound_and_expires_with_the_visit(self):
+        self.start_server()
+        self.assertEqual(self.request("/api/session"), {"active": True})
+        self.assertEqual(self.request("/api/session", authorize=False, status=403)["error"]["code"], "WEB_ACCESS")
+        self.assertEqual(self.request("/api/session", 403, headers={"Origin": "https://untrusted.invalid"})
+                         ["error"]["code"], "WEB_ORIGIN")
+        self.assertEqual(self.request("/api/session?raw=unreviewed-unique-marker", 400)["error"]["code"], "WEB_QUERY")
+        self.assertEqual(self.request("/api/session", 405, method="POST")["error"]["code"], "WEB_METHOD")
+        expiry = datetime.fromisoformat(self.server.context.session["expires_at"].replace("Z", "+00:00"))
+        self.server.context.clock = lambda: expiry
+        for endpoint in ("/api/session", "/api/context?q=prompt",
+                         "/api/evidence?ref=synthetic-garden/synthetic-prompt&citation=0"):
+            with self.subTest(endpoint=endpoint):
+                self.assertEqual(self.request(endpoint, 403)["error"]["code"], "SESSION_EXPIRED")
 
     def test_disabled_projections_and_session_limits_are_enforced(self):
         self.start_server(projections=["index"], budgets={**self.context.session["budgets"], "max_results": 1})

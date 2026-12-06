@@ -1,4 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   ArrowRight,
@@ -24,7 +25,9 @@ import { motion, useReducedMotion } from "motion/react";
 import {
   type FormEvent,
   type ReactNode,
+  useCallback,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
 } from "react";
@@ -55,6 +58,9 @@ type Route =
   | { name: "models" }
   | { name: "diagnostics" }
   | { name: "note"; reference: string };
+
+const sessionRefreshInterval = 5_000;
+const sessionRequestTimeout = 4_000;
 
 const sections = [
   { label: "Overview", route: { name: "overview" }, icon: Compass },
@@ -339,17 +345,82 @@ export function Studio({ client }: { client: GardenClient }) {
   const [connectors, setConnectors] = useState<ConnectorSummary>();
   const [connectorError, setConnectorError] = useState("");
   const [error, setError] = useState("");
+  const [sessionError, setSessionError] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [diagnosticsEnabled, setDiagnosticsEnabled] = useState(false);
   const main = useRef<HTMLElement>(null);
   const afterNavigation = useRef(false);
   const noteReturn = useRef<Route>({ name: "notes", query: "" });
   const reducedMotion = useReducedMotion();
+  const queries = useQueryClient();
   const chat = useStudioChat(client);
   const booklet = useStudioBooklet(client);
   const browserEvents = useBrowserDiagnostics(diagnosticsEnabled);
 
+  const verifySession = useCallback(async (signal?: AbortSignal) => {
+    const timeout = AbortSignal.timeout(sessionRequestTimeout);
+    try {
+      await client.verifySession(signal ? AbortSignal.any([signal, timeout]) : timeout);
+    } catch (problem) {
+      if (!signal?.aborted) {
+        setSessionError(problem instanceof Error ? problem.message : "The local session could not be verified.");
+      }
+      throw problem;
+    }
+  }, [client]);
+
+  const discardVisit = useEffectEvent(() => {
+    setGarden(undefined);
+    setConnectors(undefined);
+    setConnectorError("");
+    setDiagnosticsEnabled(false);
+    setSearchOpen(false);
+    setRoute({ name: "overview" });
+    noteReturn.current = { name: "notes", query: "" };
+    chat.clear();
+    booklet.clear();
+    queries.clear();
+  });
+
   useEffect(() => {
+    if (sessionError) discardVisit();
+  }, [sessionError]);
+
+  const viewing = Boolean(garden && !sessionError);
+  useEffect(() => {
+    if (!viewing) return;
+    const controller = new AbortController();
+    let pending = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function check() {
+      if (pending || controller.signal.aborted) return;
+      pending = true;
+      clearTimeout(timer);
+      try {
+        await verifySession(controller.signal);
+      } catch {
+        return;
+      } finally {
+        pending = false;
+      }
+      if (!controller.signal.aborted) timer = setTimeout(() => void check(), sessionRefreshInterval);
+    }
+    function checkVisible() {
+      if (document.visibilityState === "visible") void check();
+    }
+    timer = setTimeout(() => void check(), sessionRefreshInterval);
+    window.addEventListener("focus", checkVisible);
+    document.addEventListener("visibilitychange", checkVisible);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+      window.removeEventListener("focus", checkVisible);
+      document.removeEventListener("visibilitychange", checkVisible);
+    };
+  }, [viewing, verifySession]);
+
+  useEffect(() => {
+    if (sessionError) return;
     const controller = new AbortController();
     client.garden(controller.signal).then((next) => {
       if (controller.signal.aborted) return;
@@ -365,10 +436,10 @@ export function Studio({ client }: { client: GardenClient }) {
       setError(problem instanceof Error ? problem.message : "Couldn't open the garden.");
     });
     return () => controller.abort();
-  }, [client, route]);
+  }, [client, route, sessionError]);
 
   useEffect(() => {
-    if (!garden || (route.name !== "overview" && route.name !== "sources")) return;
+    if (sessionError || !garden || (route.name !== "overview" && route.name !== "sources")) return;
     const controller = new AbortController();
     client.connectors(controller.signal).then((next) => {
       if (!controller.signal.aborted) setConnectors(next);
@@ -376,7 +447,7 @@ export function Studio({ client }: { client: GardenClient }) {
       if (!controller.signal.aborted) setConnectorError("Source details could not be verified in this session.");
     });
     return () => controller.abort();
-  }, [client, garden, route.name]);
+  }, [client, garden, route.name, sessionError]);
 
   useEffect(() => {
     if ((garden || error) && afterNavigation.current) {
@@ -407,6 +478,7 @@ export function Studio({ client }: { client: GardenClient }) {
     setConnectors(undefined);
     setConnectorError("");
     setError("");
+    setSessionError("");
     setRoute({ ...next });
   }
 
@@ -419,8 +491,8 @@ export function Studio({ client }: { client: GardenClient }) {
   }
   const search = (query: string) => navigate({ name: "notes", query });
   let content: ReactNode;
-  if (error) {
-    content = <section className="panel studio-notice"><h1>Open your garden</h1><p role="alert">{error}</p><button className="button" type="button" onClick={() => navigate({ ...route })}>Try again</button></section>;
+  if (sessionError || error) {
+    content = <section className="panel studio-notice"><h1>Open your garden</h1><p role="alert">{sessionError || error}</p><button className="button" type="button" onClick={() => navigate({ ...route })}>Try again</button></section>;
   } else if (!garden) {
     content = <p className="studio-loading" role="status"><span className="studio-loading-dot" /> Opening your garden…</p>;
   } else if (!canOpen(route, garden)) {
@@ -453,7 +525,7 @@ export function Studio({ client }: { client: GardenClient }) {
         /></>;
         break;
       }
-      case "context": content = <ContextView client={client} query={route.query} notes={garden.notes} onBuild={(query) => navigate({ name: "context", query })} onOpenNote={openNote} enabled={garden.capabilities.context} />; break;
+      case "context": content = <ContextView client={client} query={route.query} notes={garden.notes} onBuild={(query) => navigate({ name: "context", query })} onOpenNote={openNote} enabled={garden.capabilities.context} verifySession={verifySession} />; break;
       case "sources": content = <SourcesView connectors={connectors} error={connectorError} />; break;
       case "chat": {
         content = <ChatView garden={garden} chat={chat} onOpenNote={openNote}
@@ -462,23 +534,23 @@ export function Studio({ client }: { client: GardenClient }) {
       }
       case "booklet": content = <BookletView booklet={booklet} canCorrect={garden.capabilities.booklet_correction === true} />; break;
       case "models": content = <ModelsView client={client} onOpenDiagnostics={() => navigate({ name: "diagnostics" })} />; break;
-      case "diagnostics": content = <DiagnosticsPanel client={client} browserEvents={browserEvents} />; break;
+      case "diagnostics": content = <DiagnosticsPanel client={client} browserEvents={browserEvents} verifySession={verifySession} />; break;
     }
   }
 
   return (
     <div className="studio-app">
       <a className="studio-skip" href="#main">Skip to content</a>
-      <Sidebar route={route} garden={garden} navigate={navigate} />
+      <Sidebar route={route} garden={sessionError ? undefined : garden} navigate={navigate} />
       <div className="studio-workspace min-w-0">
         <header className="studio-topbar">
           <div className="studio-location">
             <span className="studio-workspace-icon"><Sprout size={19} strokeWidth={1.8} aria-hidden="true" /></span>
-            <div className="min-w-0"><strong>{garden?.title || "Mindgarden"}</strong><span>{currentSection(route)}</span></div>
+            <div className="min-w-0"><strong>{(!sessionError && garden?.title) || "Mindgarden"}</strong><span>{currentSection(route)}</span></div>
           </div>
-          {garden?.capabilities.search && <SearchDialog open={searchOpen} onOpen={setSearchOpen} onSearch={search} />}
+          {!sessionError && garden?.capabilities.search && <SearchDialog open={searchOpen} onOpen={setSearchOpen} onSearch={search} />}
         </header>
-        <main id="main" ref={main} tabIndex={-1} aria-busy={!garden && !error}>
+        <main id="main" ref={main} tabIndex={-1} aria-busy={!garden && !error && !sessionError}>
           {garden ? (
             <motion.div key={route.name} initial={reducedMotion ? false : { opacity: 0.75, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.26 }}>
               {content}
@@ -487,7 +559,7 @@ export function Studio({ client }: { client: GardenClient }) {
         </main>
         <footer className="studio-footer">
           <span>Mindgarden Studio</span>
-          <span>{garden ? accessDescription(garden) : "Local workspace"}</span>
+          <span>{garden && !sessionError ? accessDescription(garden) : "Local workspace"}</span>
           <Ecosystem />
         </footer>
       </div>

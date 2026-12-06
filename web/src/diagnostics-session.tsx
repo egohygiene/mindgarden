@@ -59,9 +59,10 @@ export function useBrowserDiagnostics(enabled: boolean) {
   return enabled ? events : [];
 }
 
-export function DiagnosticsPanel({ client, browserEvents }: {
+export function DiagnosticsPanel({ client, browserEvents, verifySession }: {
   client: GardenClient;
   browserEvents: readonly DiagnosticEvent[];
+  verifySession: () => Promise<void>;
 }) {
   const [report, setReport] = useState<StudioDiagnostics>();
   const [error, setError] = useState(false);
@@ -98,5 +99,6 @@ export function DiagnosticsPanel({ client, browserEvents }: {
     loading={!report && !error}
     error={error}
     onRefresh={() => refresh((previous) => previous + 1)}
+    verifySession={verifySession}
   />;
 }

@@ -65,6 +65,24 @@ describe("local browser launch authority", () => {
 });
 
 describe("typed read client", () => {
+  it("checks live authority without accepting record metadata or echoing an error message", async () => {
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(JSON.stringify({ active: true })))
+      .mockResolvedValueOnce(jsonResponse(JSON.stringify({ active: true, private: "revision-canary" })))
+      .mockResolvedValueOnce(jsonResponse(JSON.stringify({ error: { code: "SESSION_EXPIRED", message: "revision-canary" } }), 403));
+    vi.stubGlobal("fetch", fetch);
+    const client = createGardenClient(access);
+    await expect(client.verifySession()).resolves.toBeUndefined();
+    await expect(client.verifySession()).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+    await expect(client.verifySession()).rejects.toMatchObject({
+      code: "SESSION_EXPIRED", status: 403, message: "Restart Mindgarden with an active local session.",
+    });
+    expect(fetch).toHaveBeenCalledWith("/api/session", expect.objectContaining({
+      method: "GET", cache: "no-store", credentials: "omit",
+      headers: { Accept: "application/json", Authorization: `Bearer ${access}` },
+    }));
+  });
+
   it("asks for bounded connector evidence without including paths or token parameters", async () => {
     const body = {
       google_drive: { state: "captured", citation_count: 2 },

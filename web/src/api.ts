@@ -410,6 +410,7 @@ export class GardenApiError extends Error {
 }
 
 const errorEnvelope = z.object({ error: z.object({ code: z.string() }) });
+const activeSession = z.strictObject({ active: z.literal(true) });
 
 function remoteError(value: unknown, status: number): GardenApiError {
   const parsed = errorEnvelope.safeParse(value);
@@ -417,7 +418,7 @@ function remoteError(value: unknown, status: number): GardenApiError {
   return new GardenApiError(Object.hasOwn(diagnostics, code) ? code as DiagnosticCode : "WEB_UNAVAILABLE", status);
 }
 
-type Endpoint = "garden" | "search" | "note" | "evidence" | "context" | "connectors"
+type Endpoint = "garden" | "session" | "search" | "note" | "evidence" | "context" | "connectors"
   | "assistant/preview" | "assistant/run" | "booklet/preview" | "booklet/artifact" | "booklet/correction"
   | "models" | "models/check" | "models/preview" | "models/run" | "models/install/preview" | "models/install"
   | "diagnostics" | "models/chatgpt/connection" | `models/chatgpt/${ChatGPTConnectionAction}`;
@@ -542,6 +543,9 @@ function readValue<Schema extends z.ZodType>(schema: Schema, response: { value: 
 
 export function createGardenClient(access: string | null) {
   return {
+    async verifySession(signal?: AbortSignal): Promise<void> {
+      readValue(activeSession, await request(access, "session", {}, signal));
+    },
     async garden(signal?: AbortSignal): Promise<GardenOverview> {
       return readValue(gardenOverview, await request(access, "garden", {}, signal));
     },
