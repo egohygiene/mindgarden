@@ -4,6 +4,13 @@
   window.mindgardenGraphInstalled = true;
   const base = new URL("../../", document.currentScript.src);
   const namespace = "http://www.w3.org/2000/svg";
+  // A fresh Explorer 0.1.0 otherwise scrolls its active link into view and
+  // moves Chromium's sequential focus start past the page's skip link.
+  try {
+    if (sessionStorage.getItem("explorerScrollTop") === null) sessionStorage.setItem("explorerScrollTop", "0");
+  } catch (_) {
+    // Storage can be disabled. The static skip link and reading remain usable.
+  }
   // Native Quartz plugins use full slugs ending in /index. Keep their IDs and
   // backlink metadata while translating owned URLs to ordinary static routes.
   function canonicalLocation(value) {
@@ -119,14 +126,14 @@
       for (const edge of graph.edges) {
         const from = positions.get(edge.source.id), to = positions.get(edge.target.id);
         if (from && to) {
-          const line = element("line", {x1: from.x, y1: from.y, x2: to.x, y2: to.y, class: "mindgarden-edge"});
+          const line = element("line", {x1: from.x, y1: from.y, x2: to.x, y2: to.y, class: "mindgarden-edge", "aria-hidden": "true"});
           line.append(element("title", {}, edge.type));
           svg.append(line);
         }
       }
       for (const node of nodes) {
         const position = positions.get(node.id), record = records.get(node.id);
-        const link = element("a", {href: new URL("notes/" + encodeURIComponent(node.id) + "/", base).href, "aria-label": record.title, tabindex: 0});
+        const link = element("a", {href: new URL("notes/" + encodeURIComponent(node.id) + "/", base).href, "aria-label": `${node.id}: ${record.title}`, tabindex: 0});
         link.append(element("circle", {cx: position.x, cy: position.y, r: 13, class: "mindgarden-node"}));
         link.append(element("text", {x: position.x, y: position.y + 32, "text-anchor": "middle", class: "mindgarden-node-label"}, node.id));
         svg.append(link);

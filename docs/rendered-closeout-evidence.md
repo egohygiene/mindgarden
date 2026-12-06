@@ -5,6 +5,59 @@ The operational review stack is #110 → #111 → the rendered closeout draft.
 TypeSafe is independent of the public renderer; stacking preserves one combined
 checkout rather than asserting a new semantic prerequisite.
 
+## Public reading qualification — 2026-12-06
+
+The pinned Quartz adapter now points tag links at files ordinary static hosts
+can serve. Tag results stay visible inside the main landmark. The note and tag
+indexes, tag pages, note pages, relationship page, and home publish matching
+canonical, sitemap, and social metadata. The missing-page document stays out of
+the sitemap and links back to the canonical home. The adapter keeps reviewed
+note URLs and the existing exact public evidence references.
+
+The public reading check reproduced two issues in the pinned components. Note
+pages reused `list-0` for Explorer, the table of contents, and backlinks, so the
+table of contents could name the wrong control target. An initial Explorer
+scroll also moved Chromium's keyboard starting point past the skip link. The
+owned adapter assigns separate list IDs and starts a fresh Explorer at the top.
+Reading still uses the pinned components. The graph adds distinct accessible
+link names and a visible node focus indicator. The complete textual list works
+with JavaScript disabled, when the interactive view is unavailable, and above
+its 200-node budget.
+
+Reproduce with the pinned renderer checkout and npm cache from [renderer
+preparation](v1-site.md#optional-renderer-preparation). The browser check uses
+Playwright 1.62.0, Chromium 151.0.7922.173, and axe-core 4.10.3.
+
+```sh
+python3.12 scripts/site_browser_check.py \
+  --workspace "/tmp/mindgarden-public-reading-new" \
+  --renderer "/prepared/quartz" --npm-cache "/prepared/npm" \
+  --axe-script "/prepared/browser-tools/node_modules/axe-core/axe.min.js" \
+  --chromium "/usr/bin/chromium" \
+  --artifacts "/tmp/mindgarden-public-reading-images" \
+  --report "/tmp/mindgarden-public-reading-report.json"
+```
+
+The four variants are an empty garden, a three-record garden at `/garden/`, a
+205-record garden, and a three-record neutral-themed garden at
+`/handbook/garden/` with its own title. The branded variants select the versioned
+Mindgarden theme. This exercises the existing theme and identity selection
+without changing the renderer or installing a consumer-specific engine.
+
+The browser check exercises Tab and Enter with the skip link, search results,
+graph, backlinks, and tag navigation. It reads Chromium's accessibility tree,
+exercises 320- and 1280-pixel viewports with 200% text and reduced motion, and
+measures contrast for the SVG labels, nodes, and edges in light and dark themes.
+The metadata check resolves the shared social image to a PNG inside the rendered
+artifact and compares canonical and sitemap URLs. Both three-record variants
+must rebuild byte-identically. Browser requests are restricted to loopback and
+the test fails if a page attempts any other request.
+
+These checks cover synthetic public artifacts. A native screen-reader session
+and manual checks across the full WCAG 2.2 AA matrix remain open. The published
+Empathy consumer evidence and its separate dedicated-mount gap are recorded in
+[the consumer journey](consumer-journey.md#accepted-empathy-consumer-and-remaining-integration).
+
 ## Superseding mobile navigation checkpoint — 2026-11-09
 
 The [new receipt](evidence/overnight-rendered-browser-proof.json) supersedes the

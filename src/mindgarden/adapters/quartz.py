@@ -34,15 +34,14 @@ DISTINCT_CACHE_DIRECTORY_COUNT = 3
 MAXIMUM_PORT = 65_535
 
 
-def accessible_navigation(html: str) -> str:
-    """Keep Quartz's article hooks while adding a main landmark and skip target."""
+def accessible_navigation(html: str, *, tag_page: bool = False) -> str:
+    """Place the main landmark around the content emitted by the pinned adapter."""
     import re
 
-    html, articles = re.subn(
-        r"<article(?=[ >])",
-        '<article role="main" id="mindgarden-main" tabindex="-1"',
-        html,
-        count=1,
+    # Quartz emits tag results after an empty article, within its center column.
+    target = r'<div(?= class="center">)' if tag_page else r"<article(?=[ >])"
+    html, landmarks = re.subn(
+        target, r'\g<0> role="main" id="mindgarden-main" tabindex="-1"', html, count=1
     )
     html, bodies = re.subn(
         r"(<body(?: [^>]*)?>)",
@@ -50,8 +49,14 @@ def accessible_navigation(html: str) -> str:
         html,
         count=1,
     )
-    if articles != 1 or bodies != 1:
-        raise ContractError("SITE_RENDERER: pinned page lacks the expected article/body landmarks")
+    if landmarks != 1 or bodies != 1:
+        raise ContractError("SITE_RENDERER: pinned page lacks the expected content/body landmarks")
+    html = html.replace(
+        '<p> ❯ </p>',
+        '<p aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12" '
+        'focusable="false"><path d="M4 2l4 4-4 4" stroke="currentColor" '
+        'stroke-width="1.5" fill="none"/></svg></p>',
+    )
     pending, replacements = None, []
     for match in re.finditer(r"<(?:button|ul)\b[^>]*>", html):
         classes = re.search(r'class="([^"]*)"', match[0])
@@ -61,15 +66,22 @@ def accessible_navigation(html: str) -> str:
         elif "toc-content" in names and pending is not None:
             target = re.search(r'\bid="([^"]+)"', match[0])
             if target:
-                fixed = re.sub(r'aria-controls="[^"]*"', 'aria-controls="' + target[1] + '"', pending[0])
-                replacements.append((pending.start(), pending.end(), fixed))
+                # Explorer, ToC and Backlinks separately generate list-0.
+                # Keep the classes used by the interactive controls.
+                identity = "mindgarden-toc-" + target[1]
+                control = re.sub(r'aria-controls="[^"]*"', f'aria-controls="{identity}"', pending[0])
+                content = match[0][:target.start(1)] + identity + match[0][target.end(1):]
+                replacements.extend(((pending.start(), pending.end(), control), (match.start(), match.end(), content)))
             pending = None
+        elif names == ["overflow"] and match[0].startswith("<ul"):
+            content = re.sub(r'\bid="(list-\d+)"', r'id="mindgarden-backlinks-\1"', match[0])
+            replacements.append((match.start(), match.end(), content))
     for start, end, fixed in reversed(replacements):
         html = html[:start] + fixed + html[end:]
     return html
 
 
-def canonical_navigation(html: str, path: str, base_path: str) -> str:
+def canonical_navigation(html: str, path: str, base_path: str, pages: set[str]) -> str:
     """Make native Quartz links work on ordinary static servers without rewrites."""
     from html import escape, unescape
     import re
@@ -77,18 +89,20 @@ def canonical_navigation(html: str, path: str, base_path: str) -> str:
 
     def replace(match):
         raw = unescape(match[1])
-        if raw.startswith("#"):
+        if not raw or raw.startswith("#"):
             return match[0]
         parts = urlsplit(raw)
         if parts.scheme or parts.netloc:
             return match[0]
         target = urlsplit(urljoin(base_path + path, raw))
-        if not target.path.startswith(base_path):
-            return match[0]
         route = target.path
-        if route.endswith(("/index", "/index.html")):
+        if route == base_path.rstrip("/"):
+            route = base_path
+        elif not route.startswith(base_path):
+            return match[0]
+        elif route.endswith(("/index", "/index.html")):
             route = route.rsplit("/", 1)[0] + "/"
-        elif route == base_path + "relationships":
+        elif route.removeprefix(base_path) + ".html" in pages:
             route += ".html"
         if route == target.path:
             return match[0]
@@ -97,11 +111,36 @@ def canonical_navigation(html: str, path: str, base_path: str) -> str:
     return re.sub(r'href="([^"]*)"', replace, html)
 
 
+def page_metadata(html: str, url: str, *, unavailable: bool = False) -> str:
+    """Use stable rendered URLs for canonical and social metadata."""
+    from html import escape
+    import re
+    from urllib.parse import urlsplit
+
+    canonical = escape(url, quote=True)
+    properties = {
+        "og:url": canonical,
+        "twitter:url": canonical,
+        "twitter:domain": escape(urlsplit(url).hostname or "", quote=True),
+        "og:image:type": "image/png",  # The pinned adapter emits a shared PNG.
+    }
+    html = re.sub(
+        r'(<meta property="(og:url|twitter:url|twitter:domain|og:image:type)" content=")[^"]*',
+        lambda match: match[1] + properties[match[2]],
+        html,
+    )
+    metadata = (
+        '<meta name="robots" content="noindex"/>'
+        if unavailable
+        else f'<link rel="canonical" href="{canonical}"/>'
+    )
+    return html.replace("</head>", metadata + "</head>")
+
+
 def render_public_site(projection, engine_root: Path) -> dict[str, bytes]:
     """Render only generated reviewed content; keep subprocess logs private."""
     from html import escape
     import os
-    import re
     import stat
     import tempfile
 
@@ -171,26 +210,29 @@ def render_public_site(projection, engine_root: Path) -> dict[str, bytes]:
         quiet_command(["node", "quartz/bootstrap-cli.mjs", "build", "--directory", str(content), "--output", str(output)], cwd=engine)
         files = read_site(output)
     from urllib.parse import urlsplit
-    base_path = urlsplit(projection.manifest["base_uri"]).path
+    base_uri = projection.manifest["base_uri"]
+    base_path = urlsplit(base_uri).path
     for name, content in projection.files.items():
         if name.startswith("static/mindgarden/"):
             files[name] = content
-    for name in list(files):
-        if name.endswith(".html"):
-            html = canonical_navigation(accessible_navigation(files[name].decode("utf8")), name, base_path)
-            html = html.replace('<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin="anonymous"/>', "")
-            html = html.replace("</head>", '<link rel="stylesheet" href="' + base_path + 'static/mindgarden/site.css"/>'
-                + ('<link rel="stylesheet" href="' + base_path + 'static/mindgarden/theme.css"/>' if "static/mindgarden/theme.css" in files else '')
-                + '<script id="mindgarden-graph-script" defer src="' + base_path + 'static/mindgarden/graph.js"></script></head>')
-            files[name] = html.encode("utf8")
-    canonical = {"index.html": projection.manifest["base_uri"], "relationships.html": projection.manifest["base_uri"] + "relationships.html",
-                 **{item["path"]: item["url"] for item in projection.manifest["routes"]}}
-    for name, url in canonical.items():
-        if name not in files:
-            raise ContractError("SITE_RENDERER: renderer did not produce every selected canonical route")
-        html = files[name].decode("utf8")
-        html = re.sub(r'(<meta property="(?:og:url|twitter:url)" content=")[^"]*(")', lambda match: match[1] + escape(url, quote=True) + match[2], html)
-        html = html.replace("</head>", '<link rel="canonical" href="' + escape(url, quote=True) + '"/></head>')
+    pages = {name for name in files if name.endswith(".html")}
+    required = {"index.html", "relationships.html", *(item["path"] for item in projection.manifest["routes"])}
+    if not required <= pages:
+        raise ContractError("SITE_RENDERER: renderer did not produce every selected canonical route")
+    canonical = {}
+    for name in sorted(pages):
+        html = accessible_navigation(files[name].decode("utf8"), tag_page=name.startswith("tags/"))
+        html = canonical_navigation(html, name, base_path, pages)
+        html = html.replace('<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin="anonymous"/>', "")
+        unavailable = name == "404.html"
+        route = name.removesuffix("index.html") if name == "index.html" or name.endswith("/index.html") else name
+        url = base_uri + route
+        if not unavailable:
+            canonical[name] = url
+        html = page_metadata(html, url, unavailable=unavailable)
+        html = html.replace("</head>", '<link rel="stylesheet" href="' + base_path + 'static/mindgarden/site.css"/>'
+            + ('<link rel="stylesheet" href="' + base_path + 'static/mindgarden/theme.css"/>' if "static/mindgarden/theme.css" in files else '')
+            + '<script id="mindgarden-graph-script" defer src="' + base_path + 'static/mindgarden/graph.js"></script></head>')
         files[name] = html.encode("utf8")
     # Quartz's index supplies an invented current date when no date transformer
     # exists. Omit that generated field instead of manufacturing source history.
@@ -203,7 +245,7 @@ def render_public_site(projection, engine_root: Path) -> dict[str, bytes]:
     urls = [canonical[name] for name in sorted(canonical)]
     files["sitemap.xml"] = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "".join("<url><loc>" + escape(url) + "</loc></url>\n" for url in urls) + "</urlset>\n").encode()
-    files["robots.txt"] = ("User-agent: *\nAllow: /\nSitemap: " + projection.manifest["base_uri"] + "sitemap.xml\n").encode()
+    files["robots.txt"] = ("User-agent: *\nAllow: /\nSitemap: " + base_uri + "sitemap.xml\n").encode()
     return files
 
 
