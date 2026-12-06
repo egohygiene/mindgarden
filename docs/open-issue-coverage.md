@@ -1,3 +1,8 @@
+**Offline closeout, 2026-12-06:** [Draft #180](https://github.com/egohygiene/mindgarden/pull/180) advances #162 from
+functional revision `79dfda9`. The local review packet is deterministic and retains the candidate's unreviewed state.
+Review order #179 → #180. Exact checks and remaining acceptance are in the
+[continuity handoff](../CONTINUITY.md).
+
 **Offline closeout, 2026-12-06:** [Draft #179](https://github.com/egohygiene/mindgarden/pull/179) advances #48 from
 functional revision `05929b9`. The owner delta and freshness packages can be exercised in a bounded private synthetic repeat-capture and re-import proof.
 Review order #179. Exact checks and remaining acceptance are in the
@@ -82,7 +87,7 @@ PDF and its eight ledger citations. Use
 | Issue and purpose | Status | Current evidence | Remaining acceptance and dependencies |
 | --- | --- | --- | --- |
 | [#161](https://github.com/egohygiene/mindgarden/issues/161) — local Studio chat and cited booklet | umbrella | Five native sub-issues, #87 source track, closed #90 packet proof, and the draft #167–#172 rehearsals | Test the selected owner's provider connections and later authorize a selected Drive capture |
-| [#162](https://github.com/egohygiene/mindgarden/issues/162) — reviewed garden brief and assistant entry point | partial | Draft [#167](https://github.com/egohygiene/mindgarden/pull/167) adds the [fictional first sweep](garden-brief.md) using existing curation and scoped retrieval | Review the draft and qualify the operator's selected local workspace; optional graph format remains with #91 |
+| [#162](https://github.com/egohygiene/mindgarden/issues/162) — reviewed garden brief and assistant entry point | partial | Merged [#167](https://github.com/egohygiene/mindgarden/pull/167) adds the [fictional first sweep](garden-brief.md) using existing curation and scoped retrieval [Draft #180](https://github.com/egohygiene/mindgarden/pull/180) adds the offline closeout checkpoint. | Review the draft and qualify the operator's selected local workspace; optional graph format remains with #91 |
 | [#163](https://github.com/egohygiene/mindgarden/issues/163) — first Studio provider connection | partial | Merged #168 and #170 verify the pinned Linux handshake and Codex account check. Merged #171–#173 add ChatGPT plan consent and in-app login. Merged #175 fixes the callback and the owner reported successful Mac sign-in. Draft #178 classifies catalog outcomes in the local Diagnostics view | Record the exact live model-catalog outcome and finish one approved fictional response. Qualify native Codex isolation, App Server interruption and recovery independently |
 | [#164](https://github.com/egohygiene/mindgarden/issues/164) — scoped Studio chat | partial | Draft #169 exercises context approval, Finance lens, citation navigation, cancellation, and revocation offline | Qualify live Codex behavior under #163 and verify provider status in Sources |
 | [#165](https://github.com/egohygiene/mindgarden/issues/165) — monthly cited booklet | partial | Draft #169 uses #90 to render January in Studio with exact ledger evidence, an approval gate, and stale input tests | Confirm a selected period, timezone, and accounts with the operator. Exercise live authoring and edition review with scoped inputs |
