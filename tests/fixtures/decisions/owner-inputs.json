@@ -69,6 +69,10 @@
     },
     "relay": {
       "files": {
+        "actions/repository-intelligence/assets/egohygiene.png": "cc09173cd26cade507423c22c5cca914cc424563d402341310fbe796ce81951a",
+        "actions/repository-intelligence/assets/github.svg": "a4113cf2c6e0e6fba99a85498e6b7c84c42d8c13928f89e0eede78bc596e0add",
+        "actions/repository-intelligence/assets/site.css": "29554df761c8e3595192fe8b8dd9a3ecaebd6d199159bfc5450f77aa62021ce9",
+        "actions/repository-intelligence/assets/site.js": "82a0c784169bf451b3f20fb291de6e22a205e7ddc8a17371253eb16102ca6c2a",
         "actions/repository-intelligence/contracts/adr-collector.v1.lock.json": "44e9b34d5c2531c5c8c4cae83111146f4e812a0188bb665288e69af4bfdfdb6c",
         "actions/repository-intelligence/contracts/dependency-collector.v1.lock.json": "4f58cc836b1ad509c374c4495a365574a905fe7599e17e119be1c0e5c7e76667",
         "actions/repository-intelligence/contracts/dependency-source.v1.lock.json": "e487a94cf5b73c4b5ff49530c01a43f54bafa6d38d482036644c3b466efafca2",

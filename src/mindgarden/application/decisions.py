@@ -78,7 +78,16 @@ def public_sources(graph):
             or not re.fullmatch(r"[0-9a-f]{40}", source["revision"])
         ):
             continue
-        path = urlsplit(source["url"]).path
+        parsed = urlsplit(source["url"])
+        path = parsed.path
+        if parsed.hostname == "github.com":
+            repository = source.get("repository")
+            url_repository = "/".join(path.split("/", 3)[1:3])
+            if (
+                not isinstance(repository, str)
+                or url_repository.casefold() != repository.casefold()
+            ):
+                continue
         if any(part in path for part in ("/blob/", "/commit/", "/tree/")):
             pin = re.search(r"/(?:blob|commit|tree)/([0-9a-f]{40})(?:/|$)", path)
             if pin is None or pin[1] != source.get("revision"):

@@ -173,6 +173,32 @@ class DecisionRelationshipTests(unittest.TestCase):
             )
             self.assertNotIn(b"CANARY", canonical_json(result))
 
+    def test_github_source_ownership_matches_the_declared_repository(self):
+        original = deepcopy(self.snapshot)
+        for kind, repository in (
+            ("architecture_decision", "egohygiene/hygiene"),
+            ("issue", "egohygiene/relay"),
+        ):
+            with self.subTest(kind=kind):
+                self.snapshot = deepcopy(original)
+                item = next(
+                    member
+                    for member in self.snapshot["graph"]["entities"]
+                    if member["kind"] == kind and member["repository"] == repository
+                )
+                source = next(
+                    member
+                    for member in self.snapshot["graph"]["sources"]
+                    if member["id"] == item["provenance"][0]
+                )
+                wrong_owner = source["url"].replace(
+                    repository, "egohygiene/OTHER-CANARY"
+                )
+                source["url"] = item["canonical_url"] = wrong_owner
+                result = self.project()
+                self.assertNotIn(item["id"], result["backlinks"])
+                self.assertNotIn(b"OTHER-CANARY", canonical_json(result))
+
     def test_proposal_selection_is_explicit_and_does_not_create_approval(self):
         for item in self.snapshot["graph"]["entities"]:
             if (
