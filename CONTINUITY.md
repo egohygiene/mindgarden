@@ -7,13 +7,13 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-11-22T00:57:59Z'
+  updated_at: '2026-12-06T17:19:01Z'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Inspect provider connection outcomes in the local Studio Diagnostics panel.
+  purpose: Prove the reviewed private bookmark repeat-capture handoff.
   includes:
   - listed-criteria acceptance audit
   - bounded ready integration checkpoints and tested merges
@@ -56,73 +56,66 @@ scope:
   - docs/extraction-producers.md
   - docs/private-routing.md
   - docs/compaction-retention.md
+  - docs/evidence/bookmark-incremental-replay.json
 work:
-  objective: Inspect provider connection outcomes in the local Studio Diagnostics panel.
+  objective: Prove the reviewed private bookmark repeat-capture handoff.
   success_conditions:
   - Complete bounded synthetic checkpoints with exact evidence and explicit review authority.
   - Preserve Python/v0, original sources, live scope enforcement and proposed ADR status.
   - Keep real inputs/credentials outside the repository and report unavailable live/private contracts honestly.
   active_issue:
     provider: github
-    id: egohygiene/mindgarden#163
-    url: https://github.com/egohygiene/mindgarden/issues/163
+    id: egohygiene/mindgarden#48
+    url: https://github.com/egohygiene/mindgarden/issues/48
   next:
     kind: action
-    id: read-owner-model-catalog-diagnostic
-    description: 'Activate the Models demo from #178 on the owner Mac, check the ChatGPT plan connection and read the
-      latest diagnostic code.'
+    id: review-private-bookmark-handoff
+    description: Review the pinned private handoff proof and continue the independent Studio and public rendering checks.
     readiness: ready
     references:
-    - docs/studio-model-connections.md#diagnose-a-connection
+    - docs/bookmark-pilot.md
+    - docs/evidence/bookmark-incremental-replay.json
     depends_on: []
 state:
   base:
-    revision: 75977289aa2a646e3df4bc51a0a5bf0882d055bd
+    revision: 410e038a693e94568c2e4e1b4c14d5d08abd5232
     ref: refs/heads/main
-    verified_at: '2026-11-22T00:57:59Z'
+    verified_at: '2026-12-06T17:19:01Z'
   candidate:
-    branch: feature/studio-diagnostics
-    revision: 3168e6e281f0ff91ab50ddbf7b652d1ff26a2bc5
+    branch: test/48-bookmark-incremental-replay
+    revision: 05929b9843ec61b64364e26dda308137ce57d1b2
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#178
-      url: https://github.com/egohygiene/mindgarden/pull/178
+      id: egohygiene/mindgarden#179
+      url: https://github.com/egohygiene/mindgarden/pull/179
     handoff_state: ready-for-review
   live:
     status: verified
-    observed_at: '2026-11-22T00:57:59Z'
-    default_branch_revision: 75977289aa2a646e3df4bc51a0a5bf0882d055bd
+    observed_at: '2026-12-06T17:19:01Z'
+    default_branch_revision: 410e038a693e94568c2e4e1b4c14d5d08abd5232
     issue_state: open
     pull_request_state: draft
-    notes: '#176, #177 and #175 are merged. #13 and #174 closed. Draft #178 advances #163. GitHub showed 33 open issues.'
+    notes: 'Offline closeout draft stack #179. Main includes #178.'
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-11-22T00:57:59Z'
+  reviewed_at: '2026-12-06T17:19:01Z'
   reviewed_by: codex
   evidence:
-  - command: PYTHONPATH=src python -m unittest tests.test_studio_diagnostics tests.test_studio_model_routes tests.test_studio_chatgpt_visit
-      tests.test_studio_chatgpt_login tests.test_chatgpt_callback tests.test_chatgpt_connection tests.test_studio_chatgpt
-      tests.test_studio_model_http tests.test_studio_codex tests.test_model_lab -q
+  - command: PYTHONPATH=src python -m unittest tests.test_bookmarks tests.test_captured_bookmarks tests.test_captured_source
+      -v
     outcome: passed
-    observed_at: '2026-11-22T00:57:59Z'
-    notes: 75 cases on each of Python 3.12.14 and 3.13.5. Covers live local authority, bounded memory, redacted event
-      shape, and fictional HTTP and transport errors.
-  - command: npm --prefix web ci --offline --no-fund --audit=false && npm --prefix web run build && npm --prefix web test
+    notes: 20 tests on each of Python 3.12.14 and 3.13.5.
+    observed_at: '2026-12-06T17:19:01Z'
+  - command: python experiments/capture_handoff/incremental_replay.py --mindcap-checkout <pinned-Mindcap> --akashic-checkout
+      <pinned-Akashic> | cmp - docs/evidence/bookmark-incremental-replay.json
     outcome: passed
-    observed_at: '2026-11-22T00:57:59Z'
-    notes: Production build and ten frontend tests passed on Node 24.19.0. The existing garden-cover.webp warning remains.
-  - command: python scripts/check_studio_model_browser.py --chromium /usr/bin/chromium --axe <axe-core> --artifacts <synthetic-output>
-    outcome: passed
-    observed_at: '2026-11-22T00:57:59Z'
-    notes: 1440 and 390 px, offline fixtures. Catalog outcome timeline, sign-in, console warning, fixed-code clipboard
-      redaction, keyboard, refresh, and axe passed.
+    notes: Pinned revisions and exact owner-specific test commands are in the bookmark pilot guide. Receipt matches.
+    observed_at: '2026-12-06T17:19:01Z'
   environment_limitations:
-  - The original live model check error on the owner Mac is still unclassified. The new diagnostics were exercised with
-    synthetic providers.
-  - The panel is available in the Models-enabled Studio visit. Source status reflects the reviewed capture, and CLI Drive
-    capture retains its own workflow.
-  - Hosted checks run separately.
+  - Chromium 151 disables native import under its managed policy. Native browser import, private recurring queue adoption,
+    and approved public Akashic intake remain open.
+  - Hosted workflow results are verified separately.
 privacy:
   classification: public-repository
   contains_sensitive_data: false
@@ -142,48 +135,48 @@ privacy:
 
 ## Purpose and precedence
 
-Inspect provider connection outcomes in the local Studio Diagnostics panel.
+Prove the reviewed private bookmark repeat-capture handoff.
 
 ## Resume protocol
 
-Refresh GitHub state and open [draft #178](https://github.com/egohygiene/mindgarden/pull/178). Use the [Models guide](docs/studio-model-connections.md#diagnose-a-connection) to reproduce the panel.
+Refresh GitHub before acting. Review [Draft #179](https://github.com/egohygiene/mindgarden/pull/179) and its exact local evidence.
 
 ## Current objective and success conditions
 
-Show which provider or local source-status operation ran, its result and elapsed time. Keep the diagnostic history bounded and available only through the authorized local visit.
+Advance the approved offline closeout work for #48, preserving existing public and private authority.
 
 ## State snapshot
 
-Main `7597728` contains #176, #177 and #175. #13 and #174 are closed. Draft #178 on `feature/studio-diagnostics` implements the first panel at `3168e6e`.
+Main `410e038` contains the merged Studio Diagnostics panel. Draft #179 on `test/48-bookmark-incremental-replay` has functional revision `05929b9`.
 
 ## Completed and material changes
 
-Studio shows recent consent stages, provider checks and runs, local source-status reads, and browser warning and error categories. Filters, duration bars and redacted clipboard output use fixed diagnostic events. The ChatGPT catalog separates empty, ineligible, permission, service, transport and invalid responses.
+Verified two synthetic Chrome snapshots, their separately bound Mindcap delta, stale approval rejection, and exact reviewed Netscape HTML re-import through the pinned Akashic parser and freshness reducer.
 
 ## Validation and review evidence
 
-Each supported Python passed 75 focused tests. The production build and ten frontend cases passed. Chromium and axe passed at 1440 and 390 px with fictional OAuth, provider faults, navigation and clipboard redaction. Hosted results remain separate.
+Twenty focused Mindgarden tests passed per supported Python. Pinned Mindcap passed 36 tests and pinned Akashic passed 18 tests. The offline receipt replay was byte-identical.
 
 ## Blockers, risks, unknowns, and deferred work
 
-The owner reported successful Mac sign-in. The exact live model catalog outcome and first approved model response remain open under #163. Native Codex runtime and actual Drive capture retain their existing acceptance.
+Chromium 151 disables native import under its managed policy. Native browser import, private recurring queue adoption, and approved public Akashic intake remain open.
 
 ## Next dependency-ready work
 
-Build the branch and start the Models demo on the owner Mac. Run **ChatGPT plan → Check connection**, select **Diagnostics**, filter to **ChatGPT plan**, and copy the visible events if needed. Use the latest connection-check code to choose the next test.
+Review the pinned private handoff proof and continue the independent Studio and public rendering checks.
 
 ## Parallel changes and reconciliation
 
-Draft #178 targets main directly. The prior closeout order `#176 → #177 → #175` is merged.
+Review the stack in order #179. The combined checkout for this checkpoint is `test/48-bookmark-incremental-replay`.
 
 ## Privacy and redaction
 
-Use synthetic public evidence. The local event rings contain fixed categories and timing. Raw console text, credentials and private garden content stay outside the diagnostic feed.
+The branch uses synthetic fixtures and public contract inputs. Personal and secret material stays outside the repository.
 
 ## Handoff update protocol
 
-Record the exact branch, PR, implementation head, fixtures, results and next operation. Refresh live state before acting.
+Record the branch, PR, functional commit, exact tests, remaining acceptance and next operation. Refresh live state before acting.
 
 ## Compaction and supersession
 
-The [coverage ledger](docs/open-issue-coverage.md) retains earlier evidence and the remaining acceptance by issue.
+The [coverage ledger](docs/open-issue-coverage.md) retains the earlier evidence, open criteria and every previous draft in this batch.
