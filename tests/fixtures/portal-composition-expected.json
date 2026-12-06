@@ -23,7 +23,7 @@
     "owned": [
       {
         "path": "garden/.mindgarden-site.json",
-        "sha256": "4108307f2bb6b1bd92f0ca3365b263ff47473b984e14a46aac0c26ae3d5ad546",
+        "sha256": "27d146a6d5fde26fdfe5396a341b52b02e85004c72fc75062fb9e9e219c85399",
         "size_bytes": 2905
       },
       {
@@ -67,11 +67,11 @@
         "size_bytes": 50
       }
     ],
-    "revision": "sha256:fc6640052bf9b7d296c138a2124e471f99e9e59f9219de4bc5b9f221031f4ecd",
+    "revision": "sha256:1adf30fac7184bcc787f0fb4007d26a7e1b162064b8d0ab78bc198f2ea176e91",
     "schema": "mindgarden.portal-manifest/v1",
     "site": {
       "base_uri": "https://repository-garden.example.test/garden/",
-      "manifest_sha256": "4108307f2bb6b1bd92f0ca3365b263ff47473b984e14a46aac0c26ae3d5ad546",
+      "manifest_sha256": "27d146a6d5fde26fdfe5396a341b52b02e85004c72fc75062fb9e9e219c85399",
       "renderer": {
         "commit": "075afd3f712da0088a07f5284a7b3aba37dd61b6",
         "description": "Reviewed prompts with exact evidence and typed relationships.",
@@ -81,7 +81,7 @@
         "schema": "mindgarden.site-adapter/v1",
         "title": "Synthetic prompt bank"
       },
-      "revision": "sha256:db35a001e37a545e3051ea7f4e1f1cea3cd701ce68a088c9129ae7a2bf4e1f41"
+      "revision": "sha256:9c84ee13857a9fa2cf8a2360a1d57cb05a7854ceaa84854ee1c43894ec288b90"
     }
   },
   "renderer": "authored-contract-fixture-no-renderer-invocation",

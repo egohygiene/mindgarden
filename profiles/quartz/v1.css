@@ -19,5 +19,8 @@ body:not([data-slug^="tags/"]) .page-listing { display: none; }
 .mindgarden-skip-link { position: fixed; top: .5rem; left: .5rem; z-index: 10000; padding: .75rem; background: var(--light); color: var(--dark); border: 2px solid var(--secondary); transform: translateY(-200%); }
 .mindgarden-skip-link:focus { transform: translateY(0); }
 #mindgarden-graph button:disabled { cursor: default; opacity: .65; }
-@media (max-width: 630px) { .mindgarden-node-label { font-size: 32px; } }
+@media (max-width: 630px) {
+  .page-title { min-width: 0; max-width: 100%; }
+  .mindgarden-node-label { font-size: 32px; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }

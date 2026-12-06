@@ -101,8 +101,7 @@ def fixture(root, variant):
         data["export"].mkdir()
         data["profile"]["base_uri"] = "https://consumer.example.test/handbook/garden/"
         data["profile"]["x-site"]["title"] = "Synthetic handbook"
-    else:
-        data["profile"]["x-site"]["theme"] = "mindgarden-v1"
+    data["profile"]["x-site"]["theme"] = "mindgarden-v1"
     write_json(data["profile_path"], data["profile"])
     return data
 

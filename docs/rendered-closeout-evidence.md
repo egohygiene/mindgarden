@@ -39,10 +39,18 @@ python3.12 scripts/site_browser_check.py \
 ```
 
 The four variants are an empty garden, a three-record garden at `/garden/`, a
-205-record garden, and a three-record neutral-themed garden at
-`/handbook/garden/` with its own title. The branded variants select the versioned
-Mindgarden theme. This exercises the existing theme and identity selection
-without changing the renderer or installing a consumer-specific engine.
+205-record garden, and a three-record garden at `/handbook/garden/` with its own
+title. They select the versioned `mindgarden-v1` theme. This exercises the
+existing theme and identity selection without a consumer-specific engine. At
+320 pixels and 200% text, the handbook title exposed an oversized flex item.
+The shared mobile title now wraps within the sidebar.
+
+A separate nested build with `x-site.theme` omitted reproduced the same
+canonical and social metadata across two renders. The neutral Quartz theme
+overflows its mobile toolbar by 1 pixel at 320 pixels. Axe `color-contrast`
+also found 2.44:1 for search and note-property labels `#aa9bb8` against
+`#faf7ff`, and 4.39:1 for highlighted links `#7c3aed` against `#e8ddfc`.
+Both text cases require 4.5:1. Neutral-theme accessibility remains open.
 
 The browser check exercises Tab and Enter with the skip link, search results,
 graph, backlinks, and tag navigation. It reads Chromium's accessibility tree,
@@ -55,8 +63,10 @@ the test fails if a page attempts any other request.
 
 These checks cover synthetic public artifacts. A native screen-reader session
 and manual checks across the full WCAG 2.2 AA matrix remain open. The published
-Empathy consumer evidence and its separate dedicated-mount gap are recorded in
-[the consumer journey](consumer-journey.md#accepted-empathy-consumer-and-remaining-integration).
+Empathy consumer returned HTTP 200 at `/empathy/` and `/empathy/intelligence/`
+and HTTP 404 at `/empathy/garden/` in a separate December 6 HEAD check. The
+dedicated mount remains tracked under #18 and #20.
+[Consumer journey](consumer-journey.md#accepted-empathy-consumer-and-remaining-integration)
 
 ## Superseding mobile navigation checkpoint — 2026-11-09
 
