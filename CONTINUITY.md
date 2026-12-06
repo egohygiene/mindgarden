@@ -7,13 +7,13 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-06T17:24:48Z'
+  updated_at: '2026-12-06T17:26:03Z'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Discard resident Studio views when local authorization expires or changes.
+  purpose: Replay scoped Studio chat end to end with the offline adapter.
   includes:
   - listed-criteria acceptance audit
   - bounded ready integration checkpoints and tested merges
@@ -59,66 +59,62 @@ scope:
   - docs/evidence/bookmark-incremental-replay.json
   - docs/adr-projections.md
 work:
-  objective: Discard resident Studio views when local authorization expires or changes.
+  objective: Replay scoped Studio chat end to end with the offline adapter.
   success_conditions:
   - Complete bounded synthetic checkpoints with exact evidence and explicit review authority.
   - Preserve Python/v0, original sources, live scope enforcement and proposed ADR status.
   - Keep real inputs/credentials outside the repository and report unavailable live/private contracts honestly.
   active_issue:
     provider: github
-    id: egohygiene/mindgarden#31
-    url: https://github.com/egohygiene/mindgarden/issues/31
+    id: egohygiene/mindgarden#164
+    url: https://github.com/egohygiene/mindgarden/issues/164
   next:
     kind: action
-    id: review-studio-scope-revocation
-    description: Review the compiled browser regression and continue any host policy proofs once their owner contracts
-      are ready.
+    id: review-offline-studio-assistant
+    description: Review the offline browser trace and use the same turn criteria when qualifying Codex with approved fictional
+      disclosure.
     readiness: ready
     references:
-    - docs/mindgarden-studio.md
+    - docs/studio-assistant-pilot.md
     depends_on: []
 state:
   base:
-    revision: 92075377fb165cf0a702ccb9160d2c74d1446cc3
-    ref: refs/heads/fix/165-booklet-selection
-    verified_at: '2026-12-06T17:24:48Z'
+    revision: e9367f7aa483e10710667013585ca219059dceab
+    ref: refs/heads/fix/31-studio-scope-revocation
+    verified_at: '2026-12-06T17:26:03Z'
   candidate:
-    branch: fix/31-studio-scope-revocation
-    revision: 286cff927a458567da127babc9efa811cd99e768
+    branch: test/164-offline-studio-chat
+    revision: ad12247eb8d61580ec3e798c068a61083d11c2ae
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#183
-      url: https://github.com/egohygiene/mindgarden/pull/183
+      id: egohygiene/mindgarden#184
+      url: https://github.com/egohygiene/mindgarden/pull/184
     handoff_state: ready-for-review
   live:
     status: verified
-    observed_at: '2026-12-06T17:24:48Z'
+    observed_at: '2026-12-06T17:26:03Z'
     default_branch_revision: 410e038a693e94568c2e4e1b4c14d5d08abd5232
     issue_state: open
     pull_request_state: draft
-    notes: "Offline closeout draft stack #179 \u2192 #180 \u2192 #181 \u2192 #182 \u2192 #183. Main includes #178."
+    notes: "Offline closeout draft stack #179 \u2192 #180 \u2192 #181 \u2192 #182 \u2192 #183 \u2192 #184. Main includes\
+      \ #178."
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-06T17:24:48Z'
+  reviewed_at: '2026-12-06T17:26:03Z'
   reviewed_by: codex
   evidence:
-  - command: PYTHONPATH=src python -m unittest tests.test_local_web tests.test_studio_model_routes -q
-    outcome: passed
-    notes: 19 cases passed.
-    observed_at: '2026-12-06T17:24:48Z'
   - command: npm --prefix web run build && npm --prefix web test
     outcome: passed
-    notes: 11 web tests passed and the production build succeeded.
-    observed_at: '2026-12-06T17:24:48Z'
-  - command: python scripts/check_studio_scope_browser.py --chromium /usr/bin/chromium
+    notes: Production build and 10 UI cases passed on the isolated checkpoint.
+    observed_at: '2026-12-06T17:26:03Z'
+  - command: python scripts/check_studio_assistant_browser.py --chromium /usr/bin/chromium
     outcome: passed
-    notes: All three real-browser revocation, scope-change and expiry cases passed. Main baseline wrote the cached context
-      after the scope file changed.
-    observed_at: '2026-12-06T17:24:48Z'
+    notes: Isolated run at both widths included graph, cancel, resume, evidence, provider failure and context fallback.
+    observed_at: '2026-12-06T17:26:03Z'
   environment_limitations:
-  - Broader host policy and cross-organization declassification remain open. Files and clipboard copies already saved
-    remain under operator control.
+  - 'Native live Codex authorization and provider behavior under #163 and owner-selected source capture under #87 remain
+    open.'
   - Hosted workflow results are verified separately.
 privacy:
   classification: public-repository
@@ -139,39 +135,39 @@ privacy:
 
 ## Purpose and precedence
 
-Discard resident Studio views when local authorization expires or changes.
+Replay scoped Studio chat end to end with the offline adapter.
 
 ## Resume protocol
 
-Refresh GitHub before acting. Review [Draft #183](https://github.com/egohygiene/mindgarden/pull/183) and its exact local evidence.
+Refresh GitHub before acting. Review [Draft #184](https://github.com/egohygiene/mindgarden/pull/184) and its exact local evidence.
 
 ## Current objective and success conditions
 
-Advance the approved offline closeout work for #31, preserving existing public and private authority.
+Advance the approved offline closeout work for #164, preserving existing public and private authority.
 
 ## State snapshot
 
-Main `410e038` contains the merged Studio Diagnostics panel. Draft #183 on `fix/31-studio-scope-revocation` has functional revision `286cff9`.
+Main `410e038` contains the merged Studio Diagnostics panel. Draft #184 on `test/164-offline-studio-chat` has functional revision `ad12247`.
 
 ## Completed and material changes
 
-Revalidate Studio authority without returning source metadata. Clear resident views and caches after it changes, and recheck click-time clipboard and context downloads.
+Exercise Studio's graph focus, canceled and resumed fictional turns, opposing dates, exact evidence reopen, denied response shapes and deterministic fallback in Chromium.
 
 ## Validation and review evidence
 
-Chromium reproduced the stale download at the old head. The fixed build removed revoked citations and blocked changed-scope downloads and expired clipboard writes. Nineteen Python and eleven web tests passed.
+The isolated Chromium replay passed at 1440 and 390 pixels. It kept unreviewed content out of preview metadata and reopened a cited excerpt with the exact digest. The same harness retains the fictional booklet review.
 
 ## Blockers, risks, unknowns, and deferred work
 
-Broader host policy and cross-organization declassification remain open. Files and clipboard copies already saved remain under operator control.
+Native live Codex authorization and provider behavior under #163 and owner-selected source capture under #87 remain open.
 
 ## Next dependency-ready work
 
-Review the compiled browser regression and continue any host policy proofs once their owner contracts are ready.
+Review the offline browser trace and use the same turn criteria when qualifying Codex with approved fictional disclosure.
 
 ## Parallel changes and reconciliation
 
-Review the stack in order #179 → #180 → #181 → #182 → #183. The combined checkout for this checkpoint is `fix/31-studio-scope-revocation`.
+Review the stack in order #179 → #180 → #181 → #182 → #183 → #184. The combined checkout for this checkpoint is `test/164-offline-studio-chat`.
 
 ## Privacy and redaction
 
