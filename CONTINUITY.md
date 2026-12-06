@@ -7,13 +7,13 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-06T17:23:05Z'
+  updated_at: '2026-12-06T17:24:38Z'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Verify ADR evidence ownership and qualify the local Decisions preview.
+  purpose: Review the fictional monthly booklet and prove its corrected edition.
   includes:
   - listed-criteria acceptance audit
   - bounded ready integration checkpoints and tested merges
@@ -59,69 +59,67 @@ scope:
   - docs/evidence/bookmark-incremental-replay.json
   - docs/adr-projections.md
 work:
-  objective: Verify ADR evidence ownership and qualify the local Decisions preview.
+  objective: Review the fictional monthly booklet and prove its corrected edition.
   success_conditions:
   - Complete bounded synthetic checkpoints with exact evidence and explicit review authority.
   - Preserve Python/v0, original sources, live scope enforcement and proposed ADR status.
   - Keep real inputs/credentials outside the repository and report unavailable live/private contracts honestly.
   active_issue:
     provider: github
-    id: egohygiene/mindgarden#43
-    url: https://github.com/egohygiene/mindgarden/issues/43
+    id: egohygiene/mindgarden#165
+    url: https://github.com/egohygiene/mindgarden/issues/165
   next:
     kind: action
-    id: review-decisions-preview-and-owner-boundary
-    description: Review the owner-boundary fix and send the documented presentation findings through the shared Observatory
-      and Relay review process.
+    id: review-fictional-booklet-editions
+    description: Review the original and corrected sample PDFs, manifests and selection UI.
     readiness: ready
     references:
-    - docs/adr-projections.md
+    - docs/studio-assistant-pilot.md
     depends_on: []
 state:
   base:
-    revision: ccccb8682daf675ff2673b12174994825d46fca9
-    ref: refs/heads/test/162-fictional-brief-review
-    verified_at: '2026-12-06T17:23:05Z'
+    revision: 3bb06cce94404bff5d26439bb659c365fcf4ccc1
+    ref: refs/heads/test/43-44-decisions-projections
+    verified_at: '2026-12-06T17:24:38Z'
   candidate:
-    branch: test/43-44-decisions-projections
-    revision: 21d05d6014e8cafa1d0579810b3d7fab621e7e97
+    branch: fix/165-booklet-selection
+    revision: 9f7b9a085fe6630fd7a27b88dbf339b0371839fc
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#181
-      url: https://github.com/egohygiene/mindgarden/pull/181
+      id: egohygiene/mindgarden#182
+      url: https://github.com/egohygiene/mindgarden/pull/182
     handoff_state: ready-for-review
   live:
     status: verified
-    observed_at: '2026-12-06T17:23:05Z'
+    observed_at: '2026-12-06T17:24:38Z'
     default_branch_revision: 410e038a693e94568c2e4e1b4c14d5d08abd5232
     issue_state: open
     pull_request_state: draft
-    notes: "Offline closeout draft stack #179 \u2192 #180 \u2192 #181. Main includes #178."
+    notes: "Offline closeout draft stack #179 \u2192 #180 \u2192 #181 \u2192 #182. Main includes #178."
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-06T17:23:05Z'
+  reviewed_at: '2026-12-06T17:24:38Z'
   reviewed_by: codex
   evidence:
-  - command: PYTHONPATH=src python -m unittest tests.test_decisions tests.test_decision_relationships tests.test_portal
-      -q
+  - command: PYTHONPATH=src python -m unittest tests.test_studio_assistant.StudioAssistantTests.test_booklet_correction_requires_new_review_and_keeps_prior_downloads
+      tests.test_visit_launch -q
     outcome: passed
-    notes: 26 cases on each Python interpreter. New mismatch regression fails twice at baseline.
-    observed_at: '2026-12-06T17:23:05Z'
-  - command: python scripts/verify_decision_relationships.py --owner-sources "$DECISIONS_OWNER_SOURCES" --require-source
-      | cmp - tests/fixtures/decisions/owner-proof.json
+    notes: 6 HTTP and launcher checks. The correction invalidates previous PDF and manifest approval and preserves the
+      saved copy.
+    observed_at: '2026-12-06T17:24:38Z'
+  - command: npm --prefix web run build && npm --prefix web test
     outcome: passed
-    notes: Owner golden rebuilt identically on 3.12 and 3.13.
-    observed_at: '2026-12-06T17:23:05Z'
-  - command: python scripts/check_decisions_preview_browser.py --owner-sources "$DECISIONS_OWNER_SOURCES" --chromium /usr/bin/chromium
-      --axe-script "$DECISIONS_AXE_SCRIPT"
-    outcome: limited
-    notes: Keyboard, exact links, route siblings, static rendering and widths passed. Exit 1 recorded shared renderer
-      provenance labels and three landmark violations.
-    observed_at: '2026-12-06T17:23:05Z'
+    notes: Production build and 10 web tests passed.
+    observed_at: '2026-12-06T17:24:38Z'
+  - command: python scripts/check_studio_assistant_browser.py --chromium /usr/bin/chromium --artifacts <local-artifacts-directory>
+    outcome: passed
+    notes: Original and corrected downloads passed on Chromium at 1440 and 390 pixels. Independent PDF extraction checked
+      the totals and exact source locators.
+    observed_at: '2026-12-06T17:24:38Z'
   environment_limitations:
-  - Hosted Decisions composition, manual accessibility, two shared provenance display gaps, and the full narrative and
-    private relationship contracts remain open.
+  - Owner-selected private inputs and broader account and calendar configuration remain outside the shipped fictional
+    fixture.
   - Hosted workflow results are verified separately.
 privacy:
   classification: public-repository
@@ -142,39 +140,39 @@ privacy:
 
 ## Purpose and precedence
 
-Verify ADR evidence ownership and qualify the local Decisions preview.
+Review the fictional monthly booklet and prove its corrected edition.
 
 ## Resume protocol
 
-Refresh GitHub before acting. Review [Draft #181](https://github.com/egohygiene/mindgarden/pull/181) and its exact local evidence.
+Refresh GitHub before acting. Review [Draft #182](https://github.com/egohygiene/mindgarden/pull/182) and its exact local evidence.
 
 ## Current objective and success conditions
 
-Advance the approved offline closeout work for #43, #44, preserving existing public and private authority.
+Advance the approved offline closeout work for #165, preserving existing public and private authority.
 
 ## State snapshot
 
-Main `410e038` contains the merged Studio Diagnostics panel. Draft #181 on `test/43-44-decisions-projections` has functional revision `21d05d6`.
+Main `410e038` contains the merged Studio Diagnostics panel. Draft #182 on `fix/165-booklet-selection` has functional revision `9f7b9a0`.
 
 ## Completed and material changes
 
-Verify owner repository identity before emitting GitHub evidence and qualify the pinned shared Decisions preview.
+Show the fictional booklet's reviewed period, timezone and account choices. A simulated source revision expires prior approval and produces a distinct corrected edition.
 
 ## Validation and review evidence
 
-On Python 3.12 and 3.13 all 26 focused tests passed and the owner proof rebuilt identically. The local pinned view built 22 identical files and exposed reproducible shared renderer findings.
+Six focused HTTP checks and ten web tests passed. Chromium at both widths and independent PDF extraction verified both reviewed editions, exact evidence and separate USD and EUR totals.
 
 ## Blockers, risks, unknowns, and deferred work
 
-Hosted Decisions composition, manual accessibility, two shared provenance display gaps, and the full narrative and private relationship contracts remain open.
+Owner-selected private inputs and broader account and calendar configuration remain outside the shipped fictional fixture.
 
 ## Next dependency-ready work
 
-Review the owner-boundary fix and send the documented presentation findings through the shared Observatory and Relay review process.
+Review the original and corrected sample PDFs, manifests and selection UI.
 
 ## Parallel changes and reconciliation
 
-Review the stack in order #179 → #180 → #181. The combined checkout for this checkpoint is `test/43-44-decisions-projections`.
+Review the stack in order #179 → #180 → #181 → #182. The combined checkout for this checkpoint is `fix/165-booklet-selection`.
 
 ## Privacy and redaction
 
