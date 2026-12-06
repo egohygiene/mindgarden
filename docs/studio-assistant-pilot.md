@@ -107,6 +107,17 @@ npm --prefix web test
 python scripts/check_studio_assistant_browser.py --chromium /usr/bin/chromium
 ```
 
+The browser rehearsal starts in **Connections**, opens the focused note, and
+checks that **Ask about this note** selects the same exact reference in Chat.
+It stops a streamed answer, starts a new response with the same reviewed
+preview, then reopens the cited note and verifies the source excerpt checksum.
+**Back to chat** returns to the completed answer. It also checks that the
+two disputed dates and their uncertainty stay visible, an unreviewed note
+looks the same as a missing one, and a question without evidence returns an
+explicit gap. When the rehearsal simulates an unavailable provider, the
+operator can use **Context packs** for the same reviewed citation within the
+pack's byte budget.
+
 The suites cover stale context and financial inputs, revocation,
 stream interruption, a second offline adapter, and the classic
 launcher. A fresh Git checkout reproduced the two-page Letter PDF
