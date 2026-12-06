@@ -24,10 +24,13 @@ class GardenBriefTests(unittest.TestCase):
             "brief", "--local-config", str(self.configuration), "--scope", str(self.session_path),
         ]
 
-    def invoke(self, *arguments):
+    def invoke(self, *arguments, projection="brief"):
         stdout, stderr = StringIO(), StringIO()
+        shared = self.arguments[1:]
+        if projection == "llms":
+            shared = [*shared, "--repository-root", str(self.workspace)]
         with redirect_stdout(stdout), redirect_stderr(stderr):
-            code = main([*self.arguments, *arguments])
+            code = main([projection, *shared, *arguments])
         return code, stdout.getvalue(), stderr.getvalue()
 
     def refresh(self, **changes):
@@ -40,8 +43,13 @@ class GardenBriefTests(unittest.TestCase):
         self.assertEqual((code, errors), (ExitCode.SUCCESS, ""))
         return output
 
-    def fail(self, failure, *arguments):
-        code, output, errors = self.invoke(*arguments, "--diagnostic-format", "json")
+    def entrypoint(self):
+        code, output, errors = self.invoke(projection="llms")
+        self.assertEqual((code, errors), (ExitCode.SUCCESS, ""))
+        return output
+
+    def fail(self, failure, *arguments, projection="brief"):
+        code, output, errors = self.invoke(*arguments, "--diagnostic-format", "json", projection=projection)
         self.assertEqual((code, output), (ExitCode.CONTRACT, ""))
         self.assertEqual(json.loads(errors)["diagnostics"][0]["code"], failure)
         self.assertNotIn(str(self.root), errors)
@@ -69,6 +77,9 @@ class GardenBriefTests(unittest.TestCase):
         source = citation["source"]
         for exact in (f"{source['garden']}/{source['id']}", source["revision"], citation["locator"], citation["content_sha256"]):
             self.assertIn(f"`{exact}`", output)
+        entrypoint = json.loads(self.entrypoint().partition("```json\n")[2].removesuffix("```\n"))
+        record = next(item for item in entrypoint["records"] if item["reference"]["id"] == "synthetic-prompt")
+        self.assertIn(citation, record["sources"])
         self.assertIn("`mindgarden llms`", output)
         self.assertIn("`mindgarden research`", output)
         self.assertNotIn("<img", output)
@@ -78,14 +89,15 @@ class GardenBriefTests(unittest.TestCase):
         self.assertNotIn(str(self.root), output)
 
     def test_denied_changes_do_not_affect_text_revisions_or_counts(self):
-        baseline = self.brief()
+        baseline = (self.brief(), self.entrypoint())
         add_knowledge(self.workspace, "private-canary-unreviewed", body="private-canary-body", reviewed=False)
         denied = add_knowledge(self.workspace, "private-canary-restricted", body="private-canary-body")
         denied["scope"] = local_scope("restricted")
         write_json(self.workspace / ".garden/knowledge/private-canary-restricted.json", denied)
-        self.assertEqual(self.brief(), baseline)
-        self.assertNotIn("unreviewed-unique-marker", baseline)
-        self.assertNotIn("private-canary", baseline)
+        self.assertEqual((self.brief(), self.entrypoint()), baseline)
+        for projection in baseline:
+            self.assertNotIn("unreviewed-unique-marker", projection)
+            self.assertNotIn("private-canary", projection)
 
     def test_projection_gates_and_tight_budgets(self):
         budgets = self.context.session["budgets"]
@@ -113,6 +125,7 @@ class GardenBriefTests(unittest.TestCase):
     def test_check_requires_fresh_authority_then_current_bytes(self):
         output_path = self.root / "private-canary-brief.md"
         unchecked = self.brief().encode("utf8")
+        prior_ledger = json.loads(self.entrypoint().partition("```json\n")[2].removesuffix("```\n"))
         output_path.write_bytes(unchecked)
         self.assertEqual(self.invoke("--check", str(output_path)), (ExitCode.SUCCESS, "mindgarden brief is current\n", ""))
         output_path.write_bytes(unchecked + b"\nprivate-canary")
@@ -123,8 +136,12 @@ class GardenBriefTests(unittest.TestCase):
         note = json.loads(record_path.read_bytes())
         write_json(record_path, {**note, "title": "Revised approved synthetic prompt"})
         self.fail("SESSION_REVISION", "--check", str(output_path))
+        self.fail("SESSION_REVISION", projection="llms")
         self.refresh()
         self.fail("PROJECTION_STALE", "--check", str(output_path))
+        current_ledger = json.loads(self.entrypoint().partition("```json\n")[2].removesuffix("```\n"))
+        self.assertNotEqual(prior_ledger["inputs"], current_ledger["inputs"])
+        self.assertIn("Revised approved synthetic prompt", [item["title"] for item in current_ledger["records"]])
         self.assertEqual(output_path.read_bytes(), unchecked)
         updated = self.brief().encode("utf8")
         self.assertIn(b"Revised approved synthetic prompt", updated)
@@ -136,3 +153,4 @@ class GardenBriefTests(unittest.TestCase):
         config["revoked_sessions"] = [self.context.session["id"]]
         write_json(self.configuration, config)
         self.fail("SESSION_REVOKED", "--check", str(output_path))
+        self.fail("SESSION_REVOKED", projection="llms")
