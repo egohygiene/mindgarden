@@ -7,8 +7,7 @@ selecting real sources. [Workflow #161](https://github.com/egohygiene/mindgarden
 
 ## Start the fictional pilot
 
-From a clean checkout of `feature/scoped-studio-assistant-pilot`, use
-Node 24 for the build and Python 3.12 or 3.13 for the visit.
+From a clean checkout, use Node 24 for the build and Python 3.12 or 3.13 for the visit.
 
 ```bash
 npm --prefix web ci
@@ -33,11 +32,18 @@ same workspace for another visit or choose a new empty private directory.
    to leave the career note. Ask what the spending notes say about
    monthly finances. Review the context and run the fictional reply,
    then choose **Open consultation booklet**.
-3. Preview the January 2026 fictional packet. Check the reviewed period,
-   supplied and missing accounts, totals by currency, unresolved items
-   and open questions. Expand the transaction list and citations to
-   check the individual rows. Approve the preview to download the PDF
-   and its evidence manifest.
+3. In the **Finance** lens, ask “Make me a simple booklet for last month.”
+   Run the fictional reply and open **Consultation booklet**. The
+   rehearsal treats January 2026 as last month. Confirm the month,
+   UTC timezone, and the three named accounts. Preview the packet.
+   Review the coverage, totals by currency, unresolved items and open
+   questions. Expand the transactions and exact source citations.
+   Approve the preview and download the PDF and its evidence manifest.
+4. Select **Open fictional correction**. The correction replaces the
+   reviewed USD payroll and adds two EUR rows. The original preview is
+   superseded for this visit. Approve the corrected draft and download
+   its separate PDF and manifest. An already downloaded original
+   stays available at its original path.
 
 The assistant is fictional and runs offline. This visit uses the same
 reviewed source boundaries as search and context, plus the existing
@@ -70,11 +76,17 @@ flowchart LR
   downloads inherit the session boundary.
 - The fixture sends text and citations from the approved context. It
   reports gaps and qualifications. The UI treats its text as data.
-- The booklet uses the verified January ledger result in the bundled
-  fictional fixture. It requires an approved current preview digest
-  for both downloads. The renderer uses the existing exact
-  calculations and the approved inputs. It performs no automatic
-  sharing.
+- The booklet uses the reviewed January request and the exact scope
+  for the corresponding bundled edition. It binds the month, UTC
+  timezone, accounts, calculation, source revisions and rendered PDF
+  to the approval digest. The correction verifies the prior plan and
+  switches the active edition for the running visit. The corrected
+  manifest records the superseded plan digest. The renderer remains
+  offline and performs no automatic sharing.
+- A newly initialized demo workspace includes both editions. An
+  existing demo workspace from before this change still supports
+  its original booklet. Start another visit in an empty workspace to
+  add the correction rehearsal without editing the old workspace.
 - Fictional assistant mode uses a separately pinned source grant for
   the exact booklet inputs. The ordinary demo scope and other users'
   local scopes remain independently configured.
@@ -98,9 +110,13 @@ python scripts/check_studio_assistant_browser.py --chromium /usr/bin/chromium
 The suites cover stale context and financial inputs, revocation,
 stream interruption, a second offline adapter, and the classic
 launcher. A fresh Git checkout reproduced the two-page Letter PDF
-and evidence manifest byte for byte. The fictional worksheet
-reconciles eight USD movements to a net of 2,259.76 and identifies
-the missing account.
+and evidence manifest byte for byte. The original worksheet
+reconciles eight USD movements to a net of 2,259.76. The corrected
+edition reconciles USD 2,159.76 and EUR 79.50 separately. The original
+and corrected editions both identify the missing account, the partial
+January coverage, the refund, paired transfers, and the unresolved
+movement. Source IDs, represented revisions, locators and SHA-256
+checksums accompany both editions.
 
 ## Move from the rehearsal to the real pilot
 

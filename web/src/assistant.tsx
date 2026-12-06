@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { GardenApiError, QUERY_MAX_LENGTH, referenceKey } from "./api";
 import type {
-  AssistantCitation, AssistantInput, AssistantLens, AssistantPreview, BookletFormat, BookletMonth,
+  AssistantCitation, AssistantInput, AssistantLens, AssistantPreview, BookletFormat, BookletSelection,
   BookletPreview, GardenClient, GardenOverview, SourceCitation,
 } from "./api";
 import "./assistant.css";
@@ -14,7 +14,9 @@ import "./assistant.css";
 type ReadNote = (ref: string) => void;
 
 const initialChat: AssistantInput = { lens: "garden", question: "", focus: null };
-const bookletMonth: BookletMonth = "2026-01";
+const bookletSelection: BookletSelection = {
+  month: "2026-01", timezone: "UTC", accounts: ["account-a", "account-b", "missing-account"],
+};
 
 export function useOperation<Kind extends string>() {
   const current = useRef<{ controller: AbortController; kind: Kind } | null>(null);
@@ -184,7 +186,8 @@ function saveArtifact(blob: Blob, filename: string) {
 }
 
 export function useStudioBooklet(client: GardenClient) {
-  const operation = useOperation<"preview" | BookletFormat>();
+  const operation = useOperation<"preview" | "correction" | BookletFormat>();
+  const [confirmed, setConfirmed] = useState(false);
   const [preview, setPreview] = useState<BookletPreview | null>(null);
   const [approved, setApproved] = useState(false);
   const [error, setError] = useState("");
@@ -194,11 +197,13 @@ export function useStudioBooklet(client: GardenClient) {
     operation.stop();
     setPreview(null);
     setApproved(false);
+    setConfirmed(false);
     setError("");
     setDownloaded("");
   }
 
   async function getPreview() {
+    if (!confirmed) return;
     const controller = operation.start("preview");
     if (!controller) return;
     setPreview(null);
@@ -206,12 +211,32 @@ export function useStudioBooklet(client: GardenClient) {
     setError("");
     setDownloaded("");
     try {
-      const next = await client.bookletPreview(bookletMonth, controller.signal);
+      const next = await client.bookletPreview(bookletSelection, controller.signal);
       controller.signal.throwIfAborted();
       setPreview(next);
     } catch (problem) {
       if (controller.signal.aborted) return;
       if (sessionDenied(problem)) clear();
+      setError(errorText(problem));
+    } finally {
+      operation.finish(controller);
+    }
+  }
+
+  async function openCorrection() {
+    if (!preview || !approved || preview.edition !== "original") return;
+    const controller = operation.start("correction");
+    if (!controller) return;
+    setApproved(false);
+    setError("");
+    setDownloaded("");
+    try {
+      const next = await client.bookletCorrection(preview, controller.signal);
+      controller.signal.throwIfAborted();
+      setPreview(next);
+    } catch (problem) {
+      if (controller.signal.aborted) return;
+      if (sessionDenied(problem) || (problem instanceof GardenApiError && problem.code === "BOOKLET_REVIEW")) clear();
       setError(errorText(problem));
     } finally {
       operation.finish(controller);
@@ -227,7 +252,8 @@ export function useStudioBooklet(client: GardenClient) {
     try {
       const artifact = await client.bookletArtifact(preview, format, controller.signal);
       controller.signal.throwIfAborted();
-      saveArtifact(artifact, `mindgarden-booklet-${preview.month}${format === "pdf" ? ".pdf" : "-evidence.json"}`);
+      const edition = preview.edition === "corrected" ? "-corrected" : "";
+      saveArtifact(artifact, `mindgarden-booklet-${preview.month}${edition}${format === "pdf" ? ".pdf" : "-evidence.json"}`);
       setDownloaded(format === "pdf" ? "PDF download started." : "Evidence download started.");
     } catch (problem) {
       if (controller.signal.aborted) return;
@@ -238,7 +264,7 @@ export function useStudioBooklet(client: GardenClient) {
     }
   }
 
-  return { preview, approved, setApproved, error, downloaded, busy: operation.busy, getPreview, download, cancel: operation.stop, clear };
+  return { preview, approved, setApproved, confirmed, setConfirmed, error, downloaded, busy: operation.busy, getPreview, openCorrection, download, cancel: operation.stop, clear };
 }
 
 function countLabel(count: number, item: string) {
@@ -330,7 +356,7 @@ function ChatAnswer({ answer, running, onOpenNote, onOpenBooklet }: {
         })}
       </ul>
     </details>}
-    {answer.lens === "finance" && !running && !!answer.citations.length && onOpenBooklet && (
+    {answer.lens === "finance" && !running && (answer.citations.length > 0 || /\bbooklet\b/i.test(answer.question)) && onOpenBooklet && (
       <button className="button pilot-booklet-link" type="button" onClick={onOpenBooklet}>
         <ScrollText size={17} aria-hidden="true" /> Open consultation booklet <ArrowRight size={16} aria-hidden="true" />
       </button>
@@ -505,21 +531,37 @@ function BookletSheet({ preview }: { preview: BookletPreview }) {
   </article>;
 }
 
-export function BookletView({ booklet }: { booklet: ReturnType<typeof useStudioBooklet> }) {
+export function BookletView({ booklet, canCorrect }: {
+  booklet: ReturnType<typeof useStudioBooklet>; canCorrect: boolean;
+}) {
   return <>
     <PageHeading title="Consultation booklet" description="Preview the fictional monthly financial record. After review, download the PDF and exact source evidence." />
     <div className="pilot-grid pilot-booklet-grid">
       <section className="panel pilot-panel pilot-booklet-control" aria-label="Booklet controls">
         <div className="pilot-section-heading">
           <div className="pilot-icon"><ScrollText size={21} aria-hidden="true" /></div>
-          <div><h2>Review and download</h2><p>January 2026 · Fictional financial records</p></div>
+          <div><h2>Review and download</h2><p>Fictional financial records</p></div>
+        </div>
+        <div className="pilot-details">
+          <p><strong>Month:</strong> January 2026 · <strong>Timezone:</strong> {bookletSelection.timezone}</p>
+          <p><strong>Accounts:</strong> {bookletSelection.accounts.join(", ")}</p>
+          <label>
+            <input type="checkbox" checked={booklet.confirmed} disabled={booklet.busy !== null}
+              onChange={(event) => {
+                if (event.currentTarget.checked) booklet.setConfirmed(true);
+                else booklet.clear();
+              }} /> Confirm month, timezone and accounts
+          </label>
         </div>
         <div className="pilot-buttons">
-          <button className="button" type="button" disabled={booklet.busy !== null} onClick={() => void booklet.getPreview()}>
+          <button className="button" type="button" disabled={!booklet.confirmed || booklet.busy !== null} onClick={() => void booklet.getPreview()}>
             {booklet.busy === "preview" ? "Building preview…" : "Preview booklet"} <ArrowRight size={16} aria-hidden="true" />
           </button>
         </div>
         {booklet.preview && <div className="pilot-review">
+          {booklet.preview.edition === "corrected" && <p className="pilot-message" role="status">
+            The original edition is superseded. Review the corrected draft before downloading it.
+          </p>}
           <p className="pilot-muted">Review the figures, selected transactions, open questions, and source citations before downloading.</p>
           <button className="pilot-check" type="button" aria-pressed={booklet.approved} disabled={booklet.busy !== null}
             onClick={() => booklet.setApproved(!booklet.approved)}>
@@ -533,6 +575,10 @@ export function BookletView({ booklet }: { booklet: ReturnType<typeof useStudioB
             <button className="button" type="button" disabled={!booklet.approved || booklet.busy !== null}
               onClick={() => void booklet.download("evidence")}><FileText size={15} aria-hidden="true" /> Download evidence</button>
           </div>
+          {canCorrect && booklet.preview.edition === "original" && <button className="button" type="button"
+            disabled={!booklet.approved || booklet.busy !== null} onClick={() => void booklet.openCorrection()}>
+            {booklet.busy === "correction" ? "Checking corrected sources…" : "Open fictional correction"}
+          </button>}
         </div>}
         {booklet.error && <p className="pilot-message pilot-error" role="alert">{booklet.error}</p>}
         {booklet.downloaded && <p className="pilot-message" role="status">{booklet.downloaded}</p>}

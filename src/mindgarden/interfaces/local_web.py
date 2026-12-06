@@ -9,6 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import re
 from secrets import compare_digest, token_urlsafe
+from threading import Lock
 from time import sleep
 from typing import TYPE_CHECKING
 from urllib.parse import parse_qs, urlsplit
@@ -72,7 +73,7 @@ JSON = "application/json; charset=utf-8"
 NDJSON = "application/x-ndjson; charset=utf-8"
 MAX_POST_BYTES = 4096
 STREAM_PAUSE_SECONDS = 0.14
-PILOT_POST = frozenset({"/api/assistant/preview", "/api/assistant/run", "/api/booklet/preview", "/api/booklet/artifact"})
+PILOT_POST = frozenset({"/api/assistant/preview", "/api/assistant/run", "/api/booklet/preview", "/api/booklet/artifact", "/api/booklet/correction"})
 MODEL_POST = {
     "/api/models/check": ("check", {"provider"}),
     "/api/models/preview": ("preview", {"provider", "model"}),
@@ -209,7 +210,8 @@ def overview_limit(context: QueryContext) -> int:
     return min(MAX_OVERVIEW_NOTES, context.session["budgets"]["max_results"])
 
 
-def garden_payload(context: QueryContext, demo: bool, *, assistant: bool = False, models: bool = False) -> dict:
+def garden_payload(context: QueryContext, demo: bool, *, assistant: bool = False, models: bool = False,
+                   booklet_correction: bool = False) -> dict:
     index = build_index(context, enforce_bytes=False)
     capabilities = {
         name: name in context.session["projections"]
@@ -218,6 +220,7 @@ def garden_payload(context: QueryContext, demo: bool, *, assistant: bool = False
     projections = set(context.session["projections"])
     capabilities["assistant"] = assistant and REQUIRED_PROJECTIONS <= projections
     capabilities["booklet"] = assistant and {"context", "source-evidence"} <= projections
+    capabilities["booklet_correction"] = capabilities["booklet"] and booklet_correction
     capabilities["models"] = models
     maximum = overview_limit(context)
     notes = [note_summary(record) for record in index["records"][:maximum]]
@@ -309,13 +312,16 @@ class GardenServer(ThreadingHTTPServer):
 
     def __init__(self, port: int, context: QueryContext, demo: bool, assets: dict[str, tuple[str, str]],
                  assistant: AssistantProvider | None = None, model_lab: ModelLab | None = None,
-                 chatgpt_login: StudioChatGPTLogin | None = None):
+                 chatgpt_login: StudioChatGPTLogin | None = None, *, booklet_correction=None):
         self.context = context
         self.demo = demo
         self.assets = assets
         self.assistant = assistant
         self.model_lab = model_lab
         self.chatgpt_login = chatgpt_login
+        self.booklet_correction = booklet_correction
+        self.booklet_prior_plan = None
+        self.booklet_lock = Lock()
         self.diagnostics = StudioDiagnostics() if model_lab is not None else None
         if chatgpt_login is not None and self.diagnostics is not None:
             chatgpt_login.attach_diagnostics(self.diagnostics.sign_in)
@@ -407,6 +413,7 @@ class GardenHandler(BaseHTTPRequestHandler):
             body = canonical_json(garden_payload(
                 context, self.server.demo, assistant=self.server.assistant is not None,
                 models=self.server.model_lab is not None,
+                booklet_correction=self.server.booklet_correction is not None,
             ))
         elif path == "/api/models" and self.server.model_lab is not None:
             parameters(raw_query, set())
@@ -504,22 +511,67 @@ class GardenHandler(BaseHTTPRequestHandler):
             return
 
     def booklet_post(self, context: QueryContext, value: dict) -> tuple[str, bytes, str | None]:
+        context.require("source-evidence")
+        action = self.path.rsplit("/", 1)[-1]
+        expected = {"month"}
+        if action in {"artifact", "correction"}:
+            expected.add("plan_sha256")
+        if action == "artifact":
+            expected.add("format")
+        explicit = {"timezone", "accounts"}
+        month = value.get("month")
+        if (value.keys() not in (expected, expected | explicit)
+                or not isinstance(month, str) or not BOOKLET_MONTH.fullmatch(month)):
+            raise bad_query()
+        selection = {}
+        if explicit <= value.keys():
+            timezone, accounts = value["timezone"], value["accounts"]
+            if (not isinstance(timezone, str) or not isinstance(accounts, list)
+                    or not accounts or len(accounts) > 8
+                    or any(not isinstance(account, str) for account in accounts)):
+                raise bad_query()
+            selection = {"timezone": timezone, "accounts": accounts}
+        elif action == "correction":
+            raise bad_query()
+        digest = value.get("plan_sha256")
+        if action != "preview" and (not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest)):
+            raise bad_query()
+        with self.server.booklet_lock:
+            return self.booklet_edition(context, action, month, digest, value.get("format"), selection)
+
+    def booklet_edition(self, context, action, month, digest, format, selection):
         from ..application.booklet import booklet_artifact, booklet_preview
 
-        context.require("source-evidence")
-        artifact = self.path == "/api/booklet/artifact"
-        expected = {"month", "plan_sha256", "format"} if artifact else {"month"}
-        month = value.get("month")
-        if value.keys() != expected or not isinstance(month, str) or not BOOKLET_MONTH.fullmatch(month):
+        prior = self.server.booklet_prior_plan
+        corrected = self.server.booklet_correction
+        if action == "correction":
+            if corrected is None:
+                raise ContractError("BOOKLET_UNAVAILABLE: start a new fictional demo to rehearse the correction")
+            if prior is not None:
+                raise ContractError("BOOKLET_REVIEW: the correction already superseded this edition")
+            current = booklet_preview(context, month, **selection)
+            if not compare_digest(current["plan_sha256"], digest):
+                raise ContractError("BOOKLET_REVIEW: preview the original edition before opening the correction")
+            corrected_context, request = corrected
+            preview = booklet_preview(deepcopy(corrected_context), month, correction=(request, digest), **selection)
+            body = canonical_json(preview)
+            context.ensure_output(body)
+            self.server.booklet_prior_plan = digest
+            return JSON, body, None
+        if prior is not None:
+            if action == "artifact" and compare_digest(prior, digest):
+                raise ContractError("BOOKLET_REVIEW: the correction superseded this edition")
+            corrected_context, request = corrected
+            context = deepcopy(corrected_context)
+            selection = {**selection, "correction": (request, prior)}
+        if action == "preview":
+            return JSON, canonical_json(booklet_preview(context, month, **selection)), None
+        if format not in ("pdf", "evidence"):
             raise bad_query()
-        if not artifact:
-            return JSON, canonical_json(booklet_preview(context, month)), None
-        format = value["format"]
-        if format not in ("pdf", "evidence") or not isinstance(value["plan_sha256"], str) or not re.fullmatch(r"[a-f0-9]{64}", value["plan_sha256"]):
-            raise bad_query()
-        mime, data = booklet_artifact(context, month, value["plan_sha256"], format)
+        mime, data = booklet_artifact(context, month, digest, format, **selection)
+        edition = "" if prior is None else "-corrected"
         suffix = ".pdf" if format == "pdf" else "-evidence.json"
-        return mime, data, "mindgarden-booklet-" + month + suffix
+        return mime, data, "mindgarden-booklet-" + month + edition + suffix
 
     def models_post(self, context: QueryContext, lab: ModelLab, value: dict) -> bytes:
         method, fields = MODEL_POST[self.path]
@@ -648,9 +700,13 @@ def make_server(local_config: Path, scope: Path, *, port: int = 0, demo: bool = 
     provider = None
     lab = None
     login = None
+    booklet_correction = None
     if assistant != "off":
         require_private(context)
         provider = FixtureAssistant()
+        from .visit_demo import prepared_booklet_correction
+
+        booklet_correction = prepared_booklet_correction(context)
     if assistant == "providers":
         from ..application.model_lab import ModelLab
 
@@ -661,7 +717,7 @@ def make_server(local_config: Path, scope: Path, *, port: int = 0, demo: bool = 
 
             lab = ModelLab(chatgpt_state_directory=chatgpt_state_directory)
             login = StudioChatGPTLogin(chatgpt_state_directory)
-    return GardenServer(port, context, demo, assets, provider, lab, login)
+    return GardenServer(port, context, demo, assets, provider, lab, login, booklet_correction=booklet_correction)
 
 
 def serve_garden(local_config: Path, scope: Path, *, port: int = 0, demo: bool = False,

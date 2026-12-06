@@ -7,13 +7,19 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 
-from ..adapters.registry_files import control_path, create_control
+from ..adapters.registry_files import control_path, create_control, read_control
 from ..application.pilot import private_control, private_root
 from ..application.sessions import bind_session_revisions
-from ..domain.contracts import canonical_json, read_object, strict_json
+from ..domain.contracts import canonical_json, digest_bytes, read_object, strict_json
 from ..domain.scope import local_scope
 from ..domain.validation import ContractError
 from ..domain.zip_package import read_zip, verify_inventory
+
+
+CORRECTION_REQUEST = "booklet-corrected-request.json"
+CORRECTION_SCOPE = "booklet-corrected-scope.json"
+CORRECTION_SHA256 = "c478b66c103e62c7fed6e8487cea19031d63c6749eae7c7719e65739754dc89c"
+DEMO_CONTROLS = {"scope.json", CORRECTION_REQUEST, CORRECTION_SCOPE}
 
 
 def shipped_demo() -> dict[str, bytes]:
@@ -32,7 +38,7 @@ def shipped_demo() -> dict[str, bytes]:
             if (
                 not {"scope.json", "garden/.garden/garden.json", "vault/vault.json"} <= inventory.keys()
                 or any(
-                    name != "scope.json" and not name.startswith(("garden/.garden/", "vault/"))
+                    name not in DEMO_CONTROLS and not name.startswith(("garden/.garden/", "vault/"))
                     for name in inventory
                 )
             ):
@@ -110,3 +116,27 @@ def prepare_demo(workspace: Path, *, assistant: bool = False) -> tuple[Path, Pat
     if citations is not None:
         scope = _fixture_assistant_scope(config, base, citations)
     return config, scope
+
+
+def prepared_booklet_correction(context):
+    """Read the shipped reviewed correction from a new fictional visit workspace."""
+    from ..application.query import QueryContext
+
+    if context.session_path.name != "assistant-scope.json":
+        return None
+    request_path = context.session_path.with_name(CORRECTION_REQUEST)
+    scope_path = context.session_path.with_name(CORRECTION_SCOPE)
+    if not request_path.exists() and not scope_path.exists():
+        return None  # Earlier installations can still use the original booklet.
+    raw = read_control(private_control(request_path))
+    if digest_bytes(raw) != CORRECTION_SHA256:
+        raise ContractError("BOOKLET_UNAVAILABLE: the installed fictional correction was changed")
+    request = strict_json(raw)
+    corrected = QueryContext.load(context.bindings.path, private_control(scope_path))
+    if corrected.session != {
+        **context.session,
+        "readable": corrected.session["readable"],
+        "source_grants": [item["source"] for item in request["sources"]],
+    }:
+        raise ContractError("BOOKLET_UNAVAILABLE: the installed correction scope does not match this visit")
+    return corrected, request

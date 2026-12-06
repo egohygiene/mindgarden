@@ -90,12 +90,19 @@ def check_studio(url, chromium, axe, artifacts):
             assert finance_context["lens"] == "finance"
             assert finance_context["records"] and all(record["sources"] for record in finance_context["records"])
             assert all(record["title"] != CAREER for record in finance_context["records"])
+            question.fill("Make me a simple booklet for last month.")
+            with page.expect_response("**/api/assistant/preview"):
+                page.get_by_role("button", name="Preview context").click()
             page.get_by_role("button", name="Run fictional assistant").click()
             page.get_by_role("button", name="Open consultation booklet", exact=True).click()
+            expect(page.get_by_role("button", name="Preview booklet")).to_be_disabled()
+            expect(page.get_by_text("account-a, account-b, missing-account", exact=False)).to_be_visible()
+            page.get_by_role("checkbox", name="Confirm month, timezone and accounts").check()
             with page.expect_response("**/api/booklet/preview") as preview:
                 page.get_by_role("button", name="Preview booklet").click()
             reviewed = preview.value.json()
-            assert reviewed["month"] == "2026-01"
+            assert reviewed["month"] == "2026-01" and reviewed["timezone"] == "UTC"
+            assert reviewed["accounts"] == ["account-a", "account-b", "missing-account"]
             assert re.fullmatch("[0-9a-f]{64}", reviewed["plan_sha256"])
             assert reviewed["totals"][0]["net_movement"] == "2259.76"
             assert len(reviewed["evidence"]) == 8
@@ -127,6 +134,32 @@ def check_studio(url, chromium, axe, artifacts):
             if artifacts and width == 1440:
                 (artifacts / "fictional-monthly-booklet.pdf").write_bytes(payload)
                 (artifacts / "fictional-booklet-evidence.json").write_bytes(evidence)
+            if width == 390:
+                with page.expect_response("**/api/booklet/correction", timeout=90_000) as correction:
+                    page.get_by_role("button", name="Open fictional correction").click()
+                corrected = correction.value.json()
+                assert corrected["supersedes_plan_sha256"] == reviewed["plan_sha256"]
+                assert {row["currency"]: row["net_movement"] for row in corrected["totals"]} == {
+                    "EUR": "79.50", "USD": "2159.76",
+                }
+                expect(page.get_by_text("The original edition is superseded.", exact=False)).to_be_visible()
+                expect(page.get_by_role("button", name="Download PDF")).to_be_disabled()
+                page.get_by_role("button", name="Approve preview for download").click()
+                with page.expect_download() as corrected_download:
+                    page.get_by_role("button", name="Download PDF").click()
+                updated_path = Path(corrected_download.value.path())
+                updated_bytes = updated_path.read_bytes()
+                assert corrected_download.value.suggested_filename == "mindgarden-booklet-2026-01-corrected.pdf"
+                assert sha256(updated_bytes).hexdigest() == corrected["pdf_sha256"]
+                assert Path(downloaded_pdf.value.path()).read_bytes() == payload
+                with page.expect_download() as corrected_evidence:
+                    page.get_by_role("button", name="Download evidence").click()
+                corrected_manifest = Path(corrected_evidence.value.path()).read_bytes()
+                assert json.loads(corrected_manifest)["evidence"] == corrected["evidence"]
+                audit()
+                if artifacts:
+                    (artifacts / "fictional-corrected-booklet.pdf").write_bytes(updated_bytes)
+                    (artifacts / "fictional-corrected-booklet-evidence.json").write_bytes(corrected_manifest)
             assert not failures, failures
             page.close()
         browser.close()

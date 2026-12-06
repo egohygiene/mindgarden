@@ -80,6 +80,7 @@ const gardenOverview = z.object({
     evidence: z.boolean(),
     assistant: z.boolean().optional(),
     booklet: z.boolean().optional(),
+    booklet_correction: z.boolean().optional(),
     models: z.boolean().optional(),
   }),
   notes: z.array(noteSummary),
@@ -186,6 +187,9 @@ const bookletPreview = z.object({
   schema: z.literal("mindgarden.monthly-booklet-preview/v1"),
   month: bookletMonth,
   timezone: z.literal("UTC"),
+  accounts: z.array(identifier).min(1),
+  edition: z.enum(["original", "corrected"]),
+  supersedes_plan_sha256: digest.optional(),
   scope,
   period,
   totals: z.array(z.object({
@@ -297,6 +301,7 @@ export type ModelResult = z.infer<typeof modelResult>;
 export type ModelInstallPreview = z.infer<typeof modelInstallPreview>;
 
 export type BookletMonth = z.infer<typeof bookletMonth>;
+export type BookletSelection = Pick<BookletPreview, "month" | "timezone" | "accounts">;
 export type BookletPreview = z.infer<typeof bookletPreview>;
 export type BookletFormat = "pdf" | "evidence";
 
@@ -413,7 +418,7 @@ function remoteError(value: unknown, status: number): GardenApiError {
 }
 
 type Endpoint = "garden" | "search" | "note" | "evidence" | "context" | "connectors"
-  | "assistant/preview" | "assistant/run" | "booklet/preview" | "booklet/artifact"
+  | "assistant/preview" | "assistant/run" | "booklet/preview" | "booklet/artifact" | "booklet/correction"
   | "models" | "models/check" | "models/preview" | "models/run" | "models/install/preview" | "models/install"
   | "diagnostics" | "models/chatgpt/connection" | `models/chatgpt/${ChatGPTConnectionAction}`;
 
@@ -595,13 +600,22 @@ export function createGardenClient(access: string | null) {
       }, "application/x-ndjson");
       await readAssistantStream(response, onDelta, signal);
     },
-    async bookletPreview(month: BookletMonth, signal?: AbortSignal): Promise<BookletPreview> {
-      return readValue(bookletPreview, await request(access, "booklet/preview", {}, signal, { month }));
+    async bookletPreview(selection: BookletSelection, signal?: AbortSignal): Promise<BookletPreview> {
+      return readValue(bookletPreview, await request(access, "booklet/preview", {}, signal, selection));
+    },
+    async bookletCorrection(preview: BookletPreview, signal?: AbortSignal): Promise<BookletPreview> {
+      const { month, timezone, accounts, plan_sha256 } = preview;
+      const result = readValue(bookletPreview, await request(access, "booklet/correction", {}, signal, { month, timezone, accounts, plan_sha256 }));
+      if (result.edition !== "corrected" || result.supersedes_plan_sha256 !== plan_sha256) {
+        throw new GardenApiError("INVALID_RESPONSE", 200);
+      }
+      return result;
     },
     async bookletArtifact(preview: BookletPreview, format: BookletFormat, signal?: AbortSignal) {
       const expectedType = format === "pdf" ? "application/pdf" : "application/json";
       const response = await localFetch(access, "booklet/artifact", {}, signal, {
-        month: preview.month, plan_sha256: preview.plan_sha256, format,
+        month: preview.month, timezone: preview.timezone, accounts: preview.accounts,
+        plan_sha256: preview.plan_sha256, format,
       }, expectedType);
       if (!response.ok) await jsonResponse(response, signal);
       if (mediaType(response) !== expectedType) throw new GardenApiError("INVALID_RESPONSE", response.status);
