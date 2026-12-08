@@ -185,6 +185,14 @@ function CitationIdentity({ citation }: { citation: SourceCitation }) {
   </details>;
 }
 
+export function EvidenceExcerpt({ text }: { text: string }) {
+  return <div className="fv-excerpt">
+    <p className="fv-excerpt-label"><Fingerprint aria-hidden="true" size={15} /> Exact source excerpt</p>
+    <blockquote>{text || "This selection contains no text."}</blockquote>
+    <p className="fv-excerpt-trust">Untrusted source text</p>
+  </div>;
+}
+
 function EvidenceBody({ client, reference, ordinal }: {
   client: GardenClient; reference: string; ordinal: number;
 }) {
@@ -196,11 +204,7 @@ function EvidenceBody({ client, reference, ordinal }: {
   if (excerpt.isFetching) return <Feedback loading>Verifying the exact excerpt…</Feedback>;
   if (excerpt.isError) return <Feedback error>{errorMessage(excerpt.error)}</Feedback>;
   if (!excerpt.data) return null;
-  return <div className="fv-excerpt">
-    <p className="fv-excerpt-label"><Fingerprint aria-hidden="true" size={15} /> Exact source excerpt</p>
-    <blockquote>{excerpt.data.text || "This selection contains no text."}</blockquote>
-    <p className="fv-excerpt-trust">Untrusted source text</p>
-  </div>;
+  return <EvidenceExcerpt text={excerpt.data.text} />;
 }
 
 function CitationCard({ citation, ordinal, evidence }: {

@@ -4,11 +4,12 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { GardenApiError, QUERY_MAX_LENGTH, referenceKey } from "./api";
+import { GardenApiError, QUERY_MAX_LENGTH, referenceKey, sameCitation } from "./api";
 import type {
   AssistantCitation, AssistantInput, AssistantLens, AssistantPreview, BookletFormat, BookletSelection,
   BookletPreview, GardenClient, GardenOverview, SourceCitation,
 } from "./api";
+import { EvidenceExcerpt } from "./features";
 import "./assistant.css";
 
 type ReadNote = (ref: string) => void;
@@ -63,13 +64,6 @@ function sessionDenied(error: unknown) {
 
 function requestInput(input: AssistantInput): AssistantInput {
   return { ...input, question: input.question.replace(/[\r\n\t]+/g, " ").trim() };
-}
-
-function sameCitation(first: SourceCitation, second: SourceCitation) {
-  return referenceKey(first.source) === referenceKey(second.source)
-    && first.source.revision === second.source.revision
-    && first.locator === second.locator
-    && first.content_sha256 === second.content_sha256;
 }
 
 interface Answer {
@@ -186,16 +180,22 @@ function saveArtifact(blob: Blob, filename: string) {
 }
 
 export function useStudioBooklet(client: GardenClient) {
-  const operation = useOperation<"preview" | "correction" | BookletFormat>();
+  const operation = useOperation<"preview" | "correction" | "source" | BookletFormat>();
   const [confirmed, setConfirmed] = useState(false);
   const [preview, setPreview] = useState<BookletPreview | null>(null);
   const [approved, setApproved] = useState(false);
   const [error, setError] = useState("");
   const [requestStale, setRequestStale] = useState(false);
   const [downloaded, setDownloaded] = useState("");
+  const [openedSource, setOpenedSource] = useState<{ citation: number; text?: string } | null>(null);
+
+  function cancel() {
+    operation.stop();
+    setOpenedSource(null);
+  }
 
   function clear() {
-    operation.stop();
+    cancel();
     setPreview(null);
     setApproved(false);
     setConfirmed(false);
@@ -216,6 +216,7 @@ export function useStudioBooklet(client: GardenClient) {
     const controller = operation.start("preview");
     if (!controller) return;
     setPreview(null);
+    setOpenedSource(null);
     setApproved(false);
     setError("");
     setDownloaded("");
@@ -236,6 +237,7 @@ export function useStudioBooklet(client: GardenClient) {
     const controller = operation.start("correction");
     if (!controller) return;
     setApproved(false);
+    setOpenedSource(null);
     setError("");
     setDownloaded("");
     try {
@@ -244,6 +246,34 @@ export function useStudioBooklet(client: GardenClient) {
       setPreview(next);
     } catch (problem) {
       if (controller.signal.aborted) return;
+      reportProblem(problem);
+    } finally {
+      operation.finish(controller);
+    }
+  }
+
+  function closeSource() {
+    if (operation.busy === "source") operation.stop();
+    setOpenedSource(null);
+  }
+
+  async function toggleSource(citation: number) {
+    if (!preview?.selection_sha256 || requestStale) return;
+    if (openedSource?.citation === citation) {
+      closeSource();
+      return;
+    }
+    const controller = operation.start("source");
+    if (!controller) return;
+    setOpenedSource({ citation });
+    setError("");
+    try {
+      const excerpt = await client.bookletSource(preview, citation, controller.signal);
+      controller.signal.throwIfAborted();
+      setOpenedSource({ citation, text: excerpt.text });
+    } catch (problem) {
+      if (controller.signal.aborted) return;
+      setOpenedSource(null);
       reportProblem(problem);
     } finally {
       operation.finish(controller);
@@ -272,7 +302,8 @@ export function useStudioBooklet(client: GardenClient) {
     }
   }
 
-  return { preview, approved, setApproved, confirmed, setConfirmed, error, downloaded, requestStale, busy: operation.busy, getPreview, openCorrection, download, cancel: operation.stop, clear };
+  return { preview, approved, setApproved, confirmed, setConfirmed, error, downloaded, requestStale,
+    busy: operation.busy, openedSource, toggleSource, closeSource, getPreview, openCorrection, download, cancel, clear };
 }
 
 function countLabel(count: number, item: string) {
@@ -298,12 +329,34 @@ function SourceDetails({ source }: { source: SourceCitation }) {
   </div>;
 }
 
-function SourceList({ sources, numbered = false }: { sources: SourceCitation[]; numbered?: boolean }) {
+function SourceList({ sources, numbered = false, inspection }: {
+  sources: SourceCitation[];
+  numbered?: boolean;
+  inspection?: Pick<ReturnType<typeof useStudioBooklet>, "busy" | "openedSource" | "toggleSource">;
+}) {
+  const excerptsId = useId();
   return <ul className="pilot-source-list">
-    {sources.map((source, index) => <li key={`${referenceKey(source.source)}:${source.locator}:${index}`}>
-      {numbered && <code className="pilot-evidence-id">[E{String(index + 1).padStart(2, "0")}]</code>}
-      <SourceDetails source={source} />
-    </li>)}
+    {sources.map((source, index) => {
+      const citation = `E${String(index + 1).padStart(2, "0")}`;
+      const opened = inspection?.openedSource?.citation === index ? inspection.openedSource : null;
+      const excerptId = `${excerptsId}-${citation}`;
+      return <li key={`${referenceKey(source.source)}:${source.locator}:${index}`}>
+        {numbered && <code className="pilot-evidence-id">[{citation}]</code>}
+        <SourceDetails source={source} />
+        {inspection && <>
+          <button type="button" className="fv-disclosure-button" aria-controls={excerptId} aria-expanded={!!opened}
+            disabled={inspection.busy !== null && !(opened && inspection.busy === "source")}
+            onClick={() => void inspection.toggleSource(index)}>
+            {opened ? "Hide" : "Open"} source excerpt {citation} <ChevronDown aria-hidden="true" size={16} />
+          </button>
+          <div id={excerptId} hidden={!opened}>
+            {opened && (opened.text === undefined
+              ? <p role="status">Verifying the exact excerpt…</p>
+              : <EvidenceExcerpt text={opened.text} />)}
+          </div>
+        </>}
+      </li>;
+    })}
   </ul>;
 }
 
@@ -503,7 +556,7 @@ function monthLabel(month: string) {
   return formatter.format(new Date(`${month}-01T00:00:00Z`));
 }
 
-function BookletSheet({ preview }: { preview: BookletPreview }) {
+function BookletSheet({ preview, booklet }: { preview: BookletPreview; booklet: ReturnType<typeof useStudioBooklet> }) {
   return <article className="panel pilot-panel pilot-sheet" aria-label="Booklet preview">
     <header className="pilot-sheet-header">
       <div className="pilot-icon"><BookOpenCheck size={23} aria-hidden="true" /></div>
@@ -536,9 +589,11 @@ function BookletSheet({ preview }: { preview: BookletPreview }) {
         <ul>{preview.limitations.map((item) => <li key={item}>{item}</li>)}</ul>
       </section>}
       {!!preview.transactions.length && <BookletTransactions transactions={preview.transactions} />}
-      {!!preview.evidence.length && <details className="pilot-details">
+      {!!preview.evidence.length && <details className="pilot-details" onToggle={(event) => {
+        if (!event.currentTarget.open) booklet.closeSource();
+      }}>
         <summary><Fingerprint size={17} aria-hidden="true" /> {countLabel(preview.evidence.length, "source citation")} <ChevronDown size={15} aria-hidden="true" /></summary>
-        <SourceList sources={preview.evidence} numbered />
+        <SourceList sources={preview.evidence} numbered inspection={preview.selection_sha256 ? booklet : undefined} />
       </details>}
     </div>
   </article>;
@@ -615,7 +670,7 @@ export function BookletView({ booklet, canCorrect, demo, client }: {
         {booklet.error && <p className="pilot-message pilot-error" role="alert">{booklet.error}</p>}
         {booklet.downloaded && <p className="pilot-message" role="status">{booklet.downloaded}</p>}
       </section>
-      {preview ? <BookletSheet preview={preview} /> : (
+      {preview ? <BookletSheet preview={preview} booklet={booklet} /> : (
         <section className="panel pilot-panel pilot-booklet-empty" aria-label="Booklet preview">
           <BookOpen size={30} strokeWidth={1.4} aria-hidden="true" />
           <h2>Booklet preview</h2>

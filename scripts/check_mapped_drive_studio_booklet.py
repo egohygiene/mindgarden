@@ -105,6 +105,14 @@ def check_visit(workspace):
             assert preview["totals"][0]["net_movement"] == "2259.76"
             assert preview["evidence"] == fixture["request"]["sources"]
             download = {**approved, "plan_sha256": preview["plan_sha256"]}
+            source = json.loads(
+                request(url, "/api/booklet/source", {**download, "citation": 0})
+            )
+            citation = preview["evidence"][0]
+            assert {key: source[key] for key in citation} == citation
+            assert digest_bytes(source["text"].encode("utf8")) == citation["content_sha256"]
+            assert source["scope"] == preview["scope"]
+            assert set(source) == {*citation, "text", "scope", "trust", "authorization"}
             pdf = request(url, "/api/booklet/artifact", {**download, "format": "pdf"})
             evidence = request(
                 url, "/api/booklet/artifact", {**download, "format": "evidence"}
@@ -127,6 +135,11 @@ def check_visit(workspace):
                 url, "/api/booklet/artifact", {**download, "format": "pdf"}, status=409
             )
             assert json.loads(stale)["error"]["code"] == "BOOKLET_STALE"
+            stale_source = json.loads(
+                request(url, "/api/booklet/source", {**download, "citation": 0}, status=409)
+            )
+            assert set(stale_source) == {"error"}
+            assert stale_source["error"]["code"] == "BOOKLET_STALE"
         finally:
             if server.poll() is None:
                 server.send_signal(signal.SIGINT)
