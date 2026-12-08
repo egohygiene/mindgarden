@@ -94,8 +94,7 @@ flowchart LR
   CSS define styling, and Motion handles view transitions.
 - `web/src/features.tsx` uses TanStack Query for active read views.
   The query client holds results in memory with no persistent cache.
-  Search terms and note selection stay out of the browser's URL. The
-  application revalidates authority through Python on route changes.
+  Search terms and note selection stay out of the browser's URL.
 - `web/src/api.ts` validates the Python response shapes with Zod, keeps
   the access capability per tab, and preserves the exact bytes of a
   bounded context pack. The existing Python services still verify scope,
@@ -120,6 +119,21 @@ flowchart LR
 The two pinned npm packages can be built independently. This checkpoint
 uses package scripts for task execution. Nx can be assessed when multiple
 production apps need a shared dependency graph and build cache.
+
+### Session changes while Studio is open
+
+Studio verifies local authority on navigation, approximately every five
+seconds while a view is open, and when a tab returns to the foreground.
+The `/api/session` check uses the visit's existing loopback bearer, session
+and represented garden revisions. Its successful response contains only
+an active flag. If verification fails, Studio clears its displayed garden,
+open excerpts, diagnostics, and in-memory results and asks you to reopen
+the visit. A tab's background timers may run less often.
+
+**Download JSON** and **Copy visible events** each check live authority at
+the click before writing a local copy. Files or clipboard content you
+previously saved remain under your local control. This covers Studio's
+local browser boundary in [#31](https://github.com/egohygiene/mindgarden/issues/31).
 
 ## Try Next.js separately
 
@@ -147,11 +161,16 @@ npm --prefix web run build
 npm --prefix web test
 PYTHONPATH=src python3.13 -m unittest tests.test_local_web tests.test_mock_garden -q
 python3.13 scripts/check_studio_browser.py --chromium "/path/to/chromium" --axe "/path/to/axe.min.js"
+python3.13 scripts/check_studio_scope_browser.py --chromium "/path/to/chromium"
 ```
 
 The browser check uses Playwright in the test interpreter. `--webgl`
 exercises the 3D map with Chromium's software WebGL. The default checks
 the 2D fallback. Use `--screenshots` for fictional preview captures.
+The focused scope proof opens a citation, context pack, and diagnostics in
+three independent fictional sessions and then revokes, changes, or expires
+their authority. It verifies that the excerpt disappears and the two local
+copy actions leave the download and clipboard untouched.
 For an operation that changes records, establish and review its
 application-service contract, validation and authority before adding a
 browser entry point.

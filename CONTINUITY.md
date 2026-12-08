@@ -7,13 +7,13 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-06T17:24:38Z'
+  updated_at: '2026-12-06T17:24:48Z'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Review the fictional monthly booklet and prove its corrected edition.
+  purpose: Discard resident Studio views when local authorization expires or changes.
   includes:
   - listed-criteria acceptance audit
   - bounded ready integration checkpoints and tested merges
@@ -59,67 +59,66 @@ scope:
   - docs/evidence/bookmark-incremental-replay.json
   - docs/adr-projections.md
 work:
-  objective: Review the fictional monthly booklet and prove its corrected edition.
+  objective: Discard resident Studio views when local authorization expires or changes.
   success_conditions:
   - Complete bounded synthetic checkpoints with exact evidence and explicit review authority.
   - Preserve Python/v0, original sources, live scope enforcement and proposed ADR status.
   - Keep real inputs/credentials outside the repository and report unavailable live/private contracts honestly.
   active_issue:
     provider: github
-    id: egohygiene/mindgarden#165
-    url: https://github.com/egohygiene/mindgarden/issues/165
+    id: egohygiene/mindgarden#31
+    url: https://github.com/egohygiene/mindgarden/issues/31
   next:
     kind: action
-    id: review-fictional-booklet-editions
-    description: Review the original and corrected sample PDFs, manifests and selection UI.
+    id: review-studio-scope-revocation
+    description: Review the compiled browser regression and continue any host policy proofs once their owner contracts
+      are ready.
     readiness: ready
     references:
-    - docs/studio-assistant-pilot.md
+    - docs/mindgarden-studio.md
     depends_on: []
 state:
   base:
-    revision: 3bb06cce94404bff5d26439bb659c365fcf4ccc1
-    ref: refs/heads/test/43-44-decisions-projections
-    verified_at: '2026-12-06T17:24:38Z'
+    revision: 92075377fb165cf0a702ccb9160d2c74d1446cc3
+    ref: refs/heads/fix/165-booklet-selection
+    verified_at: '2026-12-06T17:24:48Z'
   candidate:
-    branch: fix/165-booklet-selection
-    revision: 9f7b9a085fe6630fd7a27b88dbf339b0371839fc
+    branch: fix/31-studio-scope-revocation
+    revision: 286cff927a458567da127babc9efa811cd99e768
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#182
-      url: https://github.com/egohygiene/mindgarden/pull/182
+      id: egohygiene/mindgarden#183
+      url: https://github.com/egohygiene/mindgarden/pull/183
     handoff_state: ready-for-review
   live:
     status: verified
-    observed_at: '2026-12-06T17:24:38Z'
+    observed_at: '2026-12-06T17:24:48Z'
     default_branch_revision: 410e038a693e94568c2e4e1b4c14d5d08abd5232
     issue_state: open
     pull_request_state: draft
-    notes: "Offline closeout draft stack #179 \u2192 #180 \u2192 #181 \u2192 #182. Main includes #178."
+    notes: "Offline closeout draft stack #179 \u2192 #180 \u2192 #181 \u2192 #182 \u2192 #183. Main includes #178."
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-06T17:24:38Z'
+  reviewed_at: '2026-12-06T17:24:48Z'
   reviewed_by: codex
   evidence:
-  - command: PYTHONPATH=src python -m unittest tests.test_studio_assistant.StudioAssistantTests.test_booklet_correction_requires_new_review_and_keeps_prior_downloads
-      tests.test_visit_launch -q
+  - command: PYTHONPATH=src python -m unittest tests.test_local_web tests.test_studio_model_routes -q
     outcome: passed
-    notes: 6 HTTP and launcher checks. The correction invalidates previous PDF and manifest approval and preserves the
-      saved copy.
-    observed_at: '2026-12-06T17:24:38Z'
+    notes: 19 cases passed.
+    observed_at: '2026-12-06T17:24:48Z'
   - command: npm --prefix web run build && npm --prefix web test
     outcome: passed
-    notes: Production build and 10 web tests passed.
-    observed_at: '2026-12-06T17:24:38Z'
-  - command: python scripts/check_studio_assistant_browser.py --chromium /usr/bin/chromium --artifacts <local-artifacts-directory>
+    notes: 11 web tests passed and the production build succeeded.
+    observed_at: '2026-12-06T17:24:48Z'
+  - command: python scripts/check_studio_scope_browser.py --chromium /usr/bin/chromium
     outcome: passed
-    notes: Original and corrected downloads passed on Chromium at 1440 and 390 pixels. Independent PDF extraction checked
-      the totals and exact source locators.
-    observed_at: '2026-12-06T17:24:38Z'
+    notes: All three real-browser revocation, scope-change and expiry cases passed. Main baseline wrote the cached context
+      after the scope file changed.
+    observed_at: '2026-12-06T17:24:48Z'
   environment_limitations:
-  - Owner-selected private inputs and broader account and calendar configuration remain outside the shipped fictional
-    fixture.
+  - Broader host policy and cross-organization declassification remain open. Files and clipboard copies already saved
+    remain under operator control.
   - Hosted workflow results are verified separately.
 privacy:
   classification: public-repository
@@ -140,39 +139,39 @@ privacy:
 
 ## Purpose and precedence
 
-Review the fictional monthly booklet and prove its corrected edition.
+Discard resident Studio views when local authorization expires or changes.
 
 ## Resume protocol
 
-Refresh GitHub before acting. Review [Draft #182](https://github.com/egohygiene/mindgarden/pull/182) and its exact local evidence.
+Refresh GitHub before acting. Review [Draft #183](https://github.com/egohygiene/mindgarden/pull/183) and its exact local evidence.
 
 ## Current objective and success conditions
 
-Advance the approved offline closeout work for #165, preserving existing public and private authority.
+Advance the approved offline closeout work for #31, preserving existing public and private authority.
 
 ## State snapshot
 
-Main `410e038` contains the merged Studio Diagnostics panel. Draft #182 on `fix/165-booklet-selection` has functional revision `9f7b9a0`.
+Main `410e038` contains the merged Studio Diagnostics panel. Draft #183 on `fix/31-studio-scope-revocation` has functional revision `286cff9`.
 
 ## Completed and material changes
 
-Show the fictional booklet's reviewed period, timezone and account choices. A simulated source revision expires prior approval and produces a distinct corrected edition.
+Revalidate Studio authority without returning source metadata. Clear resident views and caches after it changes, and recheck click-time clipboard and context downloads.
 
 ## Validation and review evidence
 
-Six focused HTTP checks and ten web tests passed. Chromium at both widths and independent PDF extraction verified both reviewed editions, exact evidence and separate USD and EUR totals.
+Chromium reproduced the stale download at the old head. The fixed build removed revoked citations and blocked changed-scope downloads and expired clipboard writes. Nineteen Python and eleven web tests passed.
 
 ## Blockers, risks, unknowns, and deferred work
 
-Owner-selected private inputs and broader account and calendar configuration remain outside the shipped fictional fixture.
+Broader host policy and cross-organization declassification remain open. Files and clipboard copies already saved remain under operator control.
 
 ## Next dependency-ready work
 
-Review the original and corrected sample PDFs, manifests and selection UI.
+Review the compiled browser regression and continue any host policy proofs once their owner contracts are ready.
 
 ## Parallel changes and reconciliation
 
-Review the stack in order #179 → #180 → #181 → #182. The combined checkout for this checkpoint is `fix/165-booklet-selection`.
+Review the stack in order #179 → #180 → #181 → #182 → #183. The combined checkout for this checkpoint is `fix/31-studio-scope-revocation`.
 
 ## Privacy and redaction
 

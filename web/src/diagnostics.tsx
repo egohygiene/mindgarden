@@ -19,6 +19,7 @@ type Props = {
   loading: boolean;
   error: boolean;
   onRefresh: () => void;
+  verifySession: () => Promise<void>;
 };
 
 const PROVIDERS = { chatgpt: "ChatGPT plan", codex: "Codex", gemini: "Gemini", ollama: "Ollama", studio: "Studio" };
@@ -104,7 +105,7 @@ function eventOutcome(event: DiagnosticEvent) {
   return event.outcome === "error" ? "Error" : OUTCOMES[event.outcome];
 }
 
-export function DiagnosticsView({ events, serverCapacity, loading, error, onRefresh }: Props) {
+export function DiagnosticsView({ events, serverCapacity, loading, error, onRefresh, verifySession }: Props) {
   const [provider, setProvider] = useState<DiagnosticEvent["provider"] | "all">("all");
   const [outcome, setOutcome] = useState<DiagnosticEvent["outcome"] | "all">("all");
   const [limit, setLimit] = useState(PAGE_SIZE);
@@ -125,6 +126,7 @@ export function DiagnosticsView({ events, serverCapacity, loading, error, onRefr
         OPERATIONS[event.operation], eventOutcome(event), code ?? "Session event", `${event.duration_ms} ms`].join(" | ");
     });
     try {
+      await verifySession();
       await navigator.clipboard.writeText(["Mindgarden Studio diagnostics", ...lines].join("\n"));
       setCopyStatus("Visible diagnostics copied.");
     } catch {

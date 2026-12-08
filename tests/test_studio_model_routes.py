@@ -180,6 +180,7 @@ class StudioModelRoutesTests(unittest.TestCase):
         changed.write_bytes(canonical_json({**read_object(changed), "title": "Changed visible title"}))
         self.error("/api/models", "SESSION_REVISION", 409)
         self.error("/api/diagnostics", "SESSION_REVISION", 409)
+        self.error("/api/session", "SESSION_REVISION", 409)
         self.error("/api/models/check", "SESSION_REVISION", 409, payload=payload)
         self.lab.snapshot.assert_not_called()
         self.lab.check.assert_not_called()
@@ -196,6 +197,7 @@ class StudioModelRoutesTests(unittest.TestCase):
         self.lab.check.assert_called_once_with(payload)
         self.error("/api/models", "SESSION_REVOKED", 403)
         self.error("/api/diagnostics", "SESSION_REVOKED", 403)
+        self.error("/api/session", "SESSION_REVOKED", 403)
         self.lab.snapshot.assert_not_called()
 
     def test_diagnostics_allow_only_authorized_reads_and_fixed_operation_fields(self):

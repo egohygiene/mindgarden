@@ -415,6 +415,10 @@ class GardenHandler(BaseHTTPRequestHandler):
                 models=self.server.model_lab is not None,
                 booklet_correction=self.server.booklet_correction is not None,
             ))
+        elif path == "/api/session":
+            parameters(raw_query, set())
+            verified_metadata(context)
+            body = canonical_json({"active": True})
         elif path == "/api/models" and self.server.model_lab is not None:
             parameters(raw_query, set())
             verified_metadata(context)
