@@ -134,6 +134,17 @@ class DependencyBuild:
 
 
 def plan_build(context, request, *, renderer=render_records, output_ids=None):
+    return _plan_build(context, request, renderer=renderer, output_ids=output_ids)
+
+
+def _plan_build(
+    context,
+    request,
+    *,
+    renderer=render_records,
+    output_ids=None,
+    omit_unavailable=False,
+):
     if ContractRegistry().errors(request, "dependency-build-request"):
         raise ContractError(
             "BUILD_REQUEST: explicit compatible projection declarations are required"
@@ -163,6 +174,8 @@ def plan_build(context, request, *, renderer=render_records, output_ids=None):
     files = {}
     for output in outputs:
         if not set(output["records"]) <= available.keys():
+            if omit_unavailable:
+                continue
             raise ContractError(
                 "BUILD_INPUT: a selected record is unavailable to the current reviewed scope"
             )
@@ -201,8 +214,12 @@ def plan_build(context, request, *, renderer=render_records, output_ids=None):
         # Whole-garden/session revisions are apply guards, not build inputs.
         # Selected exact record/policy changes affect only declared consumers.
         if output["renderer"] == "context-pack/v1":
-            content = render_context(context, output["context_profile"], output["context_format"],
-                                     selected_records=output["records"])
+            content = render_context(
+                context,
+                output["context_profile"],
+                output["context_format"],
+                selected_records=output["records"],
+            )
             suffix = "json" if output["context_format"] == "json" else "md"
         else:
             content, suffix = renderer(records, output["renderer"])
@@ -246,6 +263,9 @@ def plan_build(context, request, *, renderer=render_records, output_ids=None):
                 },
             }
         )
+    if omit_unavailable and not manifests:
+        # A report can describe an empty authorized selection. A build cannot.
+        return None
     manifest = {
         "schema": "mindgarden.projection-dependencies/v1",
         "projections": sorted(manifests, key=lambda p: p["id"]),
@@ -267,6 +287,7 @@ def reconcile_build(current, previous):
             "BUILD_INCOMPATIBLE: supply the prior versioned dependency manifest"
         )
     old = {item["id"]: item for item in previous["projections"]}
+    projections = () if current is None else current.manifest["projections"]
     # Only current authorized output identities appear in this diagnostic.
     return {
         "schema": "mindgarden.projection-reconciliation/v1",
@@ -280,7 +301,7 @@ def reconcile_build(current, previous):
                 if old.get(item["id"], {}).get("fingerprint") == item["fingerprint"]
                 else "dependency-or-profile-changed",
             }
-            for item in current.manifest["projections"]
+            for item in projections
         ],
     }
 
@@ -289,7 +310,12 @@ def run_dependency_build(arguments):
     context = QueryContext.load(arguments.local_config, arguments.scope)
     request = read_object(arguments.input)
     selection = getattr(arguments, "select_output", None)
-    plan = plan_build(context, request, output_ids=selection)
+    plan = _plan_build(
+        context,
+        request,
+        output_ids=selection,
+        omit_unavailable=arguments.previous_manifest is not None,
+    )
     if arguments.previous_manifest:
         result = reconcile_build(plan, read_object(arguments.previous_manifest))
     elif arguments.apply:
