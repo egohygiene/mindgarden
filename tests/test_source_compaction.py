@@ -13,7 +13,12 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from mindgarden.adapters.generated_files import MARKER, apply_generated, complete_generated
+from mindgarden.adapters.generated_files import (
+    MARKER,
+    apply_generated,
+    complete_generated,
+    verify_generated,
+)
 from mindgarden.application.bindings import garden_fingerprint
 from mindgarden.application.compaction import preview_compaction
 from mindgarden.application.compaction_bundles import (
@@ -341,6 +346,68 @@ class SourceCompactionTests(unittest.TestCase):
             {path.name: path.read_bytes() for path in arguments.output_directory.iterdir()},
             {**expected, MARKER: modified},
         )
+
+    def test_preview_cannot_return_proof_after_final_validation_crosses_its_expiry(
+        self,
+    ):
+        expires = self.created + timedelta(
+            seconds=self.plan["retention"]["model_context"]["ttl_seconds"]
+        )
+        self.context.clock = lambda: expires - timedelta(seconds=1)
+        ensure_output = self.context.ensure_output
+
+        def expire_during_final_validation(content):
+            ensure_output(content)
+            if "bundle" in json.loads(content):
+                self.context.clock = lambda: expires
+
+        with (
+            patch.object(
+                self.context,
+                "ensure_output",
+                side_effect=expire_during_final_validation,
+            ),
+            self.assertRaisesRegex(ContractError, "COMPACTION_EXPIRED"),
+        ):
+            plan_compaction_bundle(
+                self.context, self.plan, self.created_at, source_only=True
+            )
+
+    def test_cli_check_cannot_report_valid_when_proof_expires_after_saved_verification(
+        self,
+    ):
+        arguments, expected = self.saved_proof()
+        expires = self.created + timedelta(
+            seconds=self.plan["retention"]["model_context"]["ttl_seconds"]
+        )
+        self.context.clock = lambda: expires - timedelta(seconds=1)
+        destination = arguments.output_directory
+        mtimes = {path.name: path.stat().st_mtime_ns for path in destination.iterdir()}
+
+        def expire_after_verification(*args, **kwargs):
+            verify_generated(*args, **kwargs)
+            self.context.clock = lambda: expires
+
+        with (
+            patch.object(QueryContext, "load", return_value=self.context),
+            patch(
+                "mindgarden.application.compaction_bundles.verify_generated",
+                side_effect=expire_after_verification,
+            ),
+            redirect_stdout(StringIO()) as output,
+            self.assertRaisesRegex(ContractError, "COMPACTION_EXPIRED"),
+        ):
+            run_compaction_bundle(arguments)
+        self.assertEqual(output.getvalue(), "")
+        self.assertEqual(
+            {path.name: path.read_bytes() for path in destination.iterdir()}, expected
+        )
+        self.assertEqual(
+            {path.name: path.stat().st_mtime_ns for path in destination.iterdir()},
+            mtimes,
+        )
+        self.assertEqual(self.before, garden_fingerprint(self.fixture["garden"]))
+        self.assertEqual(self.original, self.fixture["archive"].read_bytes())
 
     def test_build_preview_accounting_includes_entire_report_and_inventory(self):
         preview, _ = plan_compaction_bundle(
