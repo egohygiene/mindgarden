@@ -86,6 +86,38 @@ authority fails before the projection returns bytes. The focused tests also
 check that unreviewed and restricted records change neither the brief nor the
 entry point, including their represented revisions.
 
+## Rehearse the same request after a local move
+
+Use `--prove-relocation` with a private fictional workspace. The normal brief,
+entry point, and review packet stay available in that workspace. The proof
+also saves an owner-only `RESEARCH-REQUEST.json` built from the entry point.
+It selects one reviewed note by exact reference and reopens one exact source
+citation, with a two-step budget and zero model calls.
+
+```bash
+fictional_workspace="$HOME/mindgarden-relocation-demo"
+python3.13 -S scripts/garden_brief_demo.py --workspace "$fictional_workspace" \
+  --require-source --prove-relocation
+PYTHONPATH=src python3.13 -m mindgarden research \
+  --local-config "$fictional_workspace/.mindgarden-visit/bindings.json" \
+  --scope "$fictional_workspace/.mindgarden-visit/scope.json" \
+  --input "$fictional_workspace/RESEARCH-REQUEST.json" --diagnostic-format json
+```
+
+The rehearsal uses an independent disposable copy. It previews and applies
+the vault's digest-bound relocation, moves the copied garden, and makes both
+previous paths unavailable while retaining the original vault for the check.
+After rebinding, the brief, versioned entry point, research result, and
+verified evidence still match byte for byte. Direct lexical search finds the
+same reviewed note and citation using the default local query engine.
+
+Changing reviewed metadata then changes the authorized garden revision.
+The old session fails before reading evidence or producing output. A fresh
+session still refuses the old request until its selected garden revision is
+updated. The rebuilt brief and fresh request preserve the unchanged note
+body and source revisions. The printed receipt identifies these checks by
+portable checksums. [Vault recovery](source-vault.md#portable-backup-and-relocation) · [Scoped research](scoped-research.md)
+
 ## How a future graph format would fit
 
 The portable garden records and source vault own the reviewed entries and
