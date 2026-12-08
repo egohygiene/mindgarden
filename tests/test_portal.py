@@ -5,6 +5,7 @@ from copy import deepcopy
 import io
 import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
 import sys
@@ -14,8 +15,9 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 
-from mindgarden.application.portal import build_portal
+from mindgarden.adapters.portal_files import create_receipt
 from mindgarden.adapters.site_files import read_site
+from mindgarden.application.portal import build_portal
 from mindgarden.domain.contracts import ContractRegistry, canonical_json, digest_bytes
 from mindgarden.domain.portal import PORTAL_MARKER
 from mindgarden.domain.site import SITE_MARKER
@@ -103,6 +105,86 @@ class PortalTests(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, "PORTAL_INCOMPLETE"): composition.verify()
         self.assertTrue(composition.apply(digest)); self.assertFalse(composition.apply(digest))
         self.assertEqual(before, self.sibling_bytes())
+
+    def test_receipt_sync_failure_leaves_complete_site_and_allows_same_cli_plan(self):
+        request_path = self.root / "request.json"
+        write_json(request_path, self.request)
+        composition = build_portal(self.request, request_path=request_path)
+        plan = composition.plan()
+        shutil.copytree(self.fixture["source"], composition.destination)
+        siblings = self.sibling_bytes()
+        parent_files = set(composition.parent.iterdir())
+        apply = [
+            "site", "compose", "--input", str(request_path), "--apply",
+            "--plan-digest", plan["plan_sha256"], "--diagnostic-format", "json",
+        ]
+
+        def interrupt_receipt(descriptor):
+            os.ftruncate(descriptor, 12)
+            raise OSError("private-path-canary")
+
+        with (
+            patch("mindgarden.adapters.portal_files.os.fsync", side_effect=interrupt_receipt),
+            redirect_stdout(io.StringIO()) as output,
+            redirect_stderr(io.StringIO()) as errors,
+        ):
+            self.assertEqual(main(apply), 3)
+        self.assertEqual(output.getvalue(), "")
+        self.assertEqual(set(composition.parent.iterdir()), parent_files)
+        self.assertEqual(json.loads(errors.getvalue())["diagnostics"][0]["code"], "PORTAL_RECEIPT")
+        self.assertNotIn("private-path-canary", errors.getvalue())
+        self.assertEqual(read_site(composition.destination), self.fixture["files"])
+        with self.assertRaisesRegex(ContractError, "PORTAL_INCOMPLETE"):
+            composition.verify()
+        for changed in (True, False):
+            with redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(main(apply), 0)
+            self.assertEqual(json.loads(output.getvalue())["applied"], changed)
+        self.assertEqual(composition.verify(), composition.manifest)
+        self.assertEqual(siblings, self.sibling_bytes())
+
+    def test_changed_source_while_staging_never_commits_receipt(self):
+        composition = build_portal(self.request)
+        plan = composition.plan()
+        shutil.copytree(self.fixture["source"], composition.destination)
+        before = set(composition.parent.iterdir())
+        fsync = os.fsync
+
+        def change_source(descriptor):
+            fsync(descriptor)
+            (composition.source / "index.html").write_text("Synthetic source change")
+
+        with (
+            patch("mindgarden.adapters.portal_files.os.fsync", side_effect=change_source),
+            self.assertRaisesRegex(ContractError, "PORTAL_STALE"),
+        ):
+            composition.apply(plan["plan_sha256"])
+        self.assertEqual(set(composition.parent.iterdir()), before)
+        self.assertEqual(read_site(composition.destination), self.fixture["files"])
+
+    def test_late_receipt_creation_verifies_identical_bytes_and_preserves_conflicts(self):
+        manifest = build_portal(self.request).manifest
+        link = os.link
+        expected = canonical_json(manifest)
+
+        for identical in (True, False):
+            with self.subTest(identical=identical):
+                parent = self.root / ("identical" if identical else "conflicting")
+                parent.mkdir()
+                competing = expected if identical else b"Caller-owned conflict"
+
+                def create_competing_receipt(staged, receipt):
+                    receipt.write_bytes(competing)
+                    link(staged, receipt)
+
+                with patch("mindgarden.adapters.portal_files.os.link", side_effect=create_competing_receipt):
+                    if identical:
+                        self.assertFalse(create_receipt(parent, manifest, verify_inputs=lambda: None))
+                    else:
+                        with self.assertRaisesRegex(ContractError, "PORTAL_CONFLICT"):
+                            create_receipt(parent, manifest, verify_inputs=lambda: None)
+                self.assertEqual(list(parent.iterdir()), [parent / PORTAL_MARKER])
+                self.assertEqual((parent / PORTAL_MARKER).read_bytes(), competing)
 
     def test_conflicting_receipt_is_retained_and_prevents_copy(self):
         receipt = self.fixture["portal"] / PORTAL_MARKER; receipt.write_text("Caller-owned receipt")
