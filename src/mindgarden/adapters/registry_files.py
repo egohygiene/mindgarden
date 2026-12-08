@@ -94,7 +94,9 @@ def private_parent(path: Path) -> None:
     control_path(path)
 
 
-def read_control(path: Path, *, missing_ok: bool = False) -> bytes | None:
+def read_control(
+    path: Path, *, missing_ok: bool = False, max_bytes: int = MAX_CONTROL_BYTES
+) -> bytes | None:
     path = control_path(path)
     try:
         descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -113,9 +115,9 @@ def read_control(path: Path, *, missing_ok: bool = False) -> bytes | None:
         require_no_extended_acl(descriptor)
         with os.fdopen(descriptor, "rb") as stream:
             descriptor = -1
-            data = stream.read(MAX_CONTROL_BYTES + 1)
-        if len(data) > MAX_CONTROL_BYTES:
-            raise ContractError("REGISTRY_BUDGET: control file exceeds 2000000 bytes")
+            data = stream.read(max_bytes + 1)
+        if len(data) > max_bytes:
+            raise ContractError(f"REGISTRY_BUDGET: control file exceeds {max_bytes} bytes")
         return data
     except OSError as error:
         raise ContractError("REGISTRY_UNAVAILABLE: control file cannot be read safely") from error
