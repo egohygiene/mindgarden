@@ -36,11 +36,15 @@ garden/session revision guards application but does not invalidate every output
 when only an unrelated record changes.
 
 Supply `--previous-manifest "/private/previous/projection-dependencies.json"` for
-full reconciliation. It recomputes canonical dependencies and explains current or
-stale state for current authorized outputs only. No event stream is required for
-correctness; unknown/denied old output identities are not copied to diagnostics.
-This checkpoint identifies affected outputs; it does not run background hooks or
-silently overwrite/rebuild prior immutable bundles.
+full reconciliation. It recomputes canonical dependencies and reports current or
+stale state for outputs whose required records the live session can read. A
+missing or denied record omits its dependent output before rendering. The report
+contains the authorized siblings and discloses no unavailable output IDs, prior
+fingerprints or omission counts. A known `--select-output` with unavailable
+records can yield an empty `outputs` array. Unknown or duplicate selectors and
+invalid or revoked sessions fail. Ordinary plan/apply still requires every
+selected dependency and enforces its review and scope. Reconciliation needs no
+event stream and leaves prior bundles intact.
 
 The committed [authored request](../tests/fixtures/dependency-builds/authored-request.json)
 and [reconciliation golden](../tests/fixtures/dependency-builds/expected-reconciliation.json)
