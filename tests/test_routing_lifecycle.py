@@ -4,6 +4,7 @@ from copy import deepcopy
 import json
 import os
 from pathlib import Path
+import shutil
 import sys
 import unittest
 from unittest.mock import patch
@@ -14,9 +15,10 @@ from mindgarden.application.bindings import LocalBindings, garden_fingerprint
 from mindgarden.application.curation import apply_curation, build_curation_plan
 from mindgarden.application.ingestion import apply_ingestion
 from mindgarden.application.query import QueryContext
+from mindgarden.application.retrieval import search_payload
 from mindgarden.application.routing import snapshots_for
 from mindgarden.application.routing_lifecycle import build_transition_plan
-from mindgarden.application.retrieval import search_payload
+from mindgarden.application.transactions import journal_path, recover_routing
 from mindgarden.domain.contracts import canonical_json
 from mindgarden.domain.routing_transitions import canonical_reference, retired_references
 from mindgarden.domain.validation import ContractError
@@ -149,6 +151,147 @@ class RoutingLifecycleTests(unittest.TestCase):
         with patch("os.replace", side_effect=fail):
             with self.assertRaises(OSError): plan.apply(plan.digest)
         self.assertEqual(before, {garden:garden_fingerprint(binding["root"]) for garden,binding in self.bindings.gardens.items()})
+        self.assertTrue(plan.apply(plan.digest))
+
+    def test_committed_recovery_resumes_after_partially_removing_a_backup(self):
+        plan = self.plan()
+        with (
+            patch(
+                "mindgarden.application.transactions.recover_routing",
+                side_effect=OSError("Synthetic interruption before committed cleanup"),
+            ),
+            self.assertRaises(OSError),
+        ):
+            plan.apply(plan.digest)
+        journal = journal_path(self.bindings, plan.digest)
+        committed = json.loads(journal.read_bytes())
+        self.assertEqual(committed["state"], "committed")
+        self.assertEqual(len(committed["entries"]), 2)
+        first, second = committed["entries"]
+        first_backup = self.bindings.garden(first["garden"])["root"] / first["backup"]
+        second_backup = self.bindings.garden(second["garden"])["root"] / second["backup"]
+        fingerprints = {
+            entry["garden"]: entry["after"] for entry in committed["entries"]
+        }
+        remove_tree = shutil.rmtree
+
+        with (
+            patch(
+                "mindgarden.application.transactions.atomic_journal",
+                side_effect=OSError("Synthetic journal write failure"),
+            ),
+            patch(
+                "mindgarden.application.transactions.shutil.rmtree",
+                side_effect=AssertionError("Cleanup began before checkpoint"),
+            ),
+            self.assertRaisesRegex(OSError, "journal write failure"),
+        ):
+            recover_routing(self.bindings, plan.digest)
+        self.assertEqual(json.loads(journal.read_bytes()), committed)
+        self.assertTrue((first_backup / "garden.json").is_file())
+        self.assertTrue((second_backup / "garden.json").is_file())
+
+        def interrupt_cleanup(path, *args, **kwargs):
+            if path == second_backup:
+                # Simulate rmtree deleting one file before its caller is stopped.
+                (path / "garden.json").unlink()
+                raise OSError("Synthetic interruption during backup removal")
+            return remove_tree(path, *args, **kwargs)
+
+        with (
+            patch("mindgarden.application.transactions.shutil.rmtree", side_effect=interrupt_cleanup),
+            self.assertRaisesRegex(OSError, "during backup removal"),
+        ):
+            recover_routing(self.bindings, plan.digest)
+        self.assertFalse(first_backup.exists())
+        self.assertTrue(second_backup.is_dir())
+        self.assertFalse((second_backup / "garden.json").exists())
+        cleanup_bytes = journal.read_bytes()
+        self.assertRegex(json.loads(cleanup_bytes)["cleanup_sha256"], r"^[0-9a-f]{64}$")
+        for entry in committed["entries"]:
+            root = self.bindings.garden(entry["garden"])["root"]
+            self.assertTrue((root / ".mindgarden-write.lock").is_file())
+
+        # Even with cleanup authorized, every selected canonical tree must match
+        # before any remaining backup can be removed.
+        canonical = self.destination / ".garden/knowledge/moved-prompt.md"
+        exact = canonical.read_bytes()
+        canonical.write_bytes(exact + b"Changed outside the reviewed transaction.\n")
+        with self.assertRaisesRegex(ContractError, "RECOVERY_CHANGED"):
+            recover_routing(self.bindings, plan.digest)
+        self.assertTrue(second_backup.is_dir())
+        canonical.write_bytes(exact)
+
+        unrelated = self.root / "unrelated"
+        unrelated.mkdir()
+        canary = unrelated / "keep.md"
+        canary.write_text("Synthetic unrelated file.\n")
+        link = second_backup / "unexpected-link"
+        link.symlink_to(unrelated, target_is_directory=True)
+        with self.assertRaisesRegex(ContractError, "RECOVERY_PATH|PATH_SYMLINK"):
+            recover_routing(self.bindings, plan.digest)
+        self.assertTrue(second_backup.is_dir())
+        self.assertEqual(canary.read_text(), "Synthetic unrelated file.\n")
+        link.unlink()
+
+        # A path with the expected prefix still has to match the journal that
+        # was verified before discarding any backups.
+        misplaced = json.loads(cleanup_bytes)
+        other_backup = second_backup.with_name(".mindgarden-route-backup-unrelated")
+        other_backup.mkdir()
+        (other_backup / "keep.md").write_text("Synthetic unrelated backup.\n")
+        misplaced["entries"][1]["backup"] = other_backup.name
+        write_json(journal, misplaced)
+        with self.assertRaisesRegex(ContractError, "RECOVERY_INVALID"):
+            recover_routing(self.bindings, plan.digest)
+        self.assertTrue(second_backup.is_dir())
+        self.assertEqual((other_backup / "keep.md").read_text(), "Synthetic unrelated backup.\n")
+        journal.write_bytes(cleanup_bytes)
+
+        result = recover_routing(self.bindings, plan.digest)
+        self.assertEqual(result["state"], "committed")
+        self.assertEqual(result["gardens"], 2)
+        self.assertFalse(journal.exists())
+        for entry in committed["entries"]:
+            root = self.bindings.garden(entry["garden"])["root"]
+            self.assertEqual(garden_fingerprint(root), fingerprints[entry["garden"]])
+            self.assertFalse((root / entry["backup"]).exists())
+            self.assertFalse((root / entry["stage"]).exists())
+            self.assertFalse((root / ".mindgarden-write.lock").exists())
+        self.assertFalse(plan.apply(plan.digest))
+
+    def test_incomplete_rollback_never_discards_a_corrupted_last_original(self):
+        plan = self.plan()
+        replace = os.replace
+
+        def interrupt_selection_and_rollback(source, destination):
+            if Path(source).name.startswith((".mindgarden-route-stage-", ".mindgarden-route-backup-")):
+                raise OSError("Synthetic interruption selecting or restoring a tree")
+            return replace(source, destination)
+
+        with (
+            patch("mindgarden.application.transactions.os.replace", side_effect=interrupt_selection_and_rollback),
+            self.assertRaises(OSError),
+        ):
+            plan.apply(plan.digest)
+        journal = journal_path(self.bindings, plan.digest)
+        pending_bytes = journal.read_bytes()
+        pending = json.loads(pending_bytes)
+        self.assertEqual(pending["state"], "selecting")
+        entry = pending["entries"][0]
+        root = self.bindings.garden(entry["garden"])["root"]
+        original = root / entry["backup"] / "garden.json"
+        exact = original.read_bytes()
+        original.write_bytes(exact + b"\n")
+        bindings = LocalBindings.load(self.configuration, allow_interrupted=True)
+        with self.assertRaisesRegex(ContractError, "RECOVERY_CORRUPTED"):
+            recover_routing(bindings, plan.digest)
+        self.assertEqual(journal.read_bytes(), pending_bytes)
+        self.assertEqual(original.read_bytes(), exact + b"\n")
+        self.assertFalse((root / ".garden").exists())
+        original.write_bytes(exact)
+        self.assertEqual(recover_routing(bindings, plan.digest)["state"], "rolled-back")
+        self.assertEqual(garden_fingerprint(root), entry["before"])
         self.assertTrue(plan.apply(plan.digest))
 
     def test_review_scope_and_complex_transfer_fail_closed(self):

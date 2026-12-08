@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import re
 import shutil
 import tempfile
 
@@ -29,62 +30,96 @@ def journal_path(bindings: LocalBindings, digest: str) -> Path:
     return safe_path(bindings.path.parent, ".mindgarden-route-" + digest + ".json")
 
 
+def recovery_directory(root: Path, name: str, prefix: str) -> Path:
+    # The journal records a direct child created by mkdtemp, never a user path.
+    if not re.fullmatch(re.escape(prefix) + r"[a-zA-Z0-9_-]+", name):
+        raise ContractError("RECOVERY_PATH: journal contains an unowned temporary path")
+    path = safe_path(root, name)
+    if path.exists() and (
+        not path.is_dir()
+        or any(
+            item.is_symlink() or not (item.is_dir() or item.is_file())
+            for item in path.rglob("*")
+        )
+    ):
+        raise ContractError("RECOVERY_PATH: temporary tree contains an unexpected filesystem entry")
+    return path
+
+
 def recover_routing(bindings: LocalBindings, digest: str) -> dict:
     """Roll back an interrupted selection, or finalize an already committed journal."""
     path = journal_path(bindings, digest)
     journal = read_object(path)
+    state = journal.get("state")
+    committed = state == "committed"
+    finished = state in ("committed", "rolled-back")
+    cleanup_digest = journal.pop("cleanup_sha256", "")
     if (journal.get("schema") != "mindgarden.routing-journal/v1" or journal.get("plan_sha256") != digest
             or journal.get("bindings_sha256") != digest_bytes(bindings.path.read_bytes())
-            or journal.get("state") not in {"prepared", "selecting", "committed", "rolled-back"}):
+            or state not in ("prepared", "selecting", "committed", "rolled-back")):
         raise ContractError("RECOVERY_INVALID: journal does not match the explicit bindings and operation")
+    if cleanup_digest != "" and (not finished or cleanup_digest != digest_bytes(canonical_json(journal))):
+        raise ContractError("RECOVERY_INVALID: cleanup checkpoint does not match the verified journal")
     entries = journal.get("entries", [])
     if (not isinstance(entries, list) or not entries or len(entries) > 100
             or any(not isinstance(item, dict) or set(item) != {"garden", "stage", "backup", "before", "after"}
-                   or not all(isinstance(item[field], str) for field in item) for item in entries)
+                   or not all(isinstance(item[field], str) for field in item)
+                   or any(not re.fullmatch(r"sha256:[0-9a-f]{64}", item[field]) for field in ("before", "after"))
+                   for item in entries)
             or len({item["garden"] for item in entries}) != len(entries)):
         raise ContractError("RECOVERY_INVALID: journal ownership entries are invalid")
     checked = []
     for entry in entries:
         root = bindings.garden(entry["garden"])["root"]
-        paths = {}
-        for field, prefix in (("stage", ".mindgarden-route-stage-"), ("backup", ".mindgarden-route-backup-")):
-            name = entry[field]
-            if not isinstance(name, str) or "/" in name or not name.startswith(prefix):
-                raise ContractError("RECOVERY_PATH: journal contains an unowned temporary path")
-            paths[field] = safe_path(root, name)
+        paths = {
+            field: recovery_directory(root, entry[field], prefix)
+            for field, prefix in (("stage", ".mindgarden-route-stage-"), ("backup", ".mindgarden-route-backup-"))
+        }
         lock = safe_path(root, ".mindgarden-write.lock")
-        finished = journal["state"] in {"committed", "rolled-back"}
-        if ((not lock.is_file() and not finished)
-                or (lock.is_file() and read_object(lock).get("plan_sha256") != digest)):
+        expected_lock = {"schema": "mindgarden.routing-lock/v1", "plan_sha256": digest}
+        if (lock.exists() and (not lock.is_file() or read_object(lock) != expected_lock)
+                or not lock.exists() and (not finished or any(item.exists() for item in paths.values()))):
             raise ContractError("RECOVERY_LOCK: this operation does not own every target lock")
-        canonical = root / ".garden"
+        canonical = safe_path(root, ".garden")
         current = garden_fingerprint(root) if canonical.exists() else None
         if current not in {None, entry["before"], entry["after"]}:
             raise ContractError("RECOVERY_CHANGED: retain the journal and backups; a target changed outside this operation")
-        if paths["backup"].exists() and garden_fingerprint(root, garden_root=paths["backup"]) != entry["before"]:
-            raise ContractError("RECOVERY_CORRUPTED: retain the last original and restore a verified backup")
-        if journal["state"] == "committed" and current != entry["after"]:
-            raise ContractError("RECOVERY_CHANGED: committed output cannot be verified")
-        if journal["state"] != "committed" and not paths["backup"].exists() and current != entry["before"]:
+        if finished and current != entry["after" if committed else "before"]:
+            raise ContractError("RECOVERY_CHANGED: terminal output cannot be verified")
+        if paths["backup"].exists() and not cleanup_digest:
+            try:
+                original = garden_fingerprint(root, garden_root=paths["backup"])
+            except (OSError, KeyError, TypeError, ContractError):
+                original = None
+            if original != entry["before"]:
+                raise ContractError("RECOVERY_CORRUPTED: retain the last original and restore a verified backup")
+        if not finished and not paths["backup"].exists() and current != entry["before"]:
             raise ContractError("RECOVERY_MISSING: the original tree is unavailable; preserve all recovery evidence")
         checked.append((entry, root, paths, lock))
-    # Verify every owner before modifying any tree. Backups survive any failed
-    # rollback; repeating recovery converges to the recorded original state.
-    committed = journal["state"] == "committed"
-    for entry, root, paths, _lock in reversed(checked):
-        if not committed and paths["backup"].exists():
-            canonical = root / ".garden"
-            if canonical.exists():
-                if paths["stage"].exists():
-                    shutil.rmtree(paths["stage"])
-                os.replace(canonical, paths["stage"])
-            os.replace(paths["backup"], canonical)
-    journal["state"] = "committed" if committed else "rolled-back"
-    atomic_journal(path, journal)
-    for _entry, _root, paths, lock in checked:
+    if not finished:
+        # Backups required for rollback stay exact and survive any failed restore.
+        for _entry, root, paths, _lock in reversed(checked):
+            if paths["backup"].exists():
+                canonical = root / ".garden"
+                if canonical.exists():
+                    if paths["stage"].exists():
+                        shutil.rmtree(paths["stage"])
+                    os.replace(canonical, paths["stage"])
+                os.replace(paths["backup"], canonical)
+        for entry, root, _paths, _lock in checked:
+            if garden_fingerprint(root) != entry["before"]:
+                raise ContractError("RECOVERY_CHANGED: restored output cannot be verified")
+    if not cleanup_digest:
+        # Persist authorization before deleting any obsolete bytes. A retry can
+        # then remove partial backup residue after rechecking all canonical trees.
+        journal["state"] = "committed" if committed else "rolled-back"
+        journal["cleanup_sha256"] = digest_bytes(canonical_json(journal))
+        atomic_journal(path, journal)
+    for _entry, _root, paths, _lock in checked:
         for temporary in paths.values():
             if temporary.exists():
                 shutil.rmtree(temporary)
+    for _entry, _root, _paths, lock in checked:
         lock.unlink(missing_ok=True)
     path.unlink()
     return {"schema": "mindgarden.routing-recovery/v1", "plan_sha256": digest,
@@ -102,6 +137,7 @@ def apply_group(plans: dict[str, ChangePlan], reviewed_digest: str, *, expected_
         raise ContractError("RECOVERY_REQUIRED: recover the recorded routing operation before applying again")
     locks: list[Path] = []
     temporaries: list[Path] = []
+    journaled = False
     journal = {"schema": "mindgarden.routing-journal/v1", "plan_sha256": expected_digest,
                "bindings_sha256": digest_bytes(bindings.path.read_bytes()), "state": "prepared", "entries": []}
     try:
@@ -138,6 +174,7 @@ def apply_group(plans: dict[str, ChangePlan], reviewed_digest: str, *, expected_
         for plan in plans.values():
             plan.verify(plan.digest)
         atomic_journal(journal_file, journal)
+        journaled = True
         journal["state"] = "selecting"; atomic_journal(journal_file, journal)
         for entry in journal["entries"]:
             root = plans[entry["garden"]].root
@@ -153,7 +190,7 @@ def apply_group(plans: dict[str, ChangePlan], reviewed_digest: str, *, expected_
             recover_routing(bindings, expected_digest)
         raise
     finally:
-        if not journal_file.exists():
+        if not journaled and not journal_file.exists():
             for path in temporaries:
                 if path.exists():
                     shutil.rmtree(path)
