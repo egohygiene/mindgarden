@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 
+from mindgarden.application.booklet import ReviewedBooklet
 from mindgarden.application.query import QueryContext
 from mindgarden.application.sessions import bind_session_revisions
 from mindgarden.domain.contracts import canonical_json, digest_bytes, read_object
@@ -209,6 +210,7 @@ class PrivateBookletTests(unittest.TestCase):
         configuration["revoked_sessions"] = [read_object(self.scope)["id"]]
         write_json(self.configuration, configuration)
         self.error(SELECTION, 403, "SESSION_REVOKED")
+        self.error(RELOAD, 403, "SESSION_REVOKED", payload={})
         self.error(SOURCE, 403, "SESSION_REVOKED", payload=source)
         self.error(
             ARTIFACT, 403, "SESSION_REVOKED", payload={**approved, "format": "evidence"}
@@ -312,10 +314,33 @@ class PrivateBookletTests(unittest.TestCase):
         self.assertEqual(len(checked), 2)
         self.assertIs(self.server.reviewed_booklet, initial)
 
-        config = read_object(self.configuration)
-        config["revoked_sessions"] = [read_object(self.scope)["id"]]
-        write_json(self.configuration, config)
-        self.error(RELOAD, 403, "SESSION_REVOKED", payload={})
+    def test_reload_rechecks_revocation_after_the_final_file_read(self):
+        self.launch()
+        initial = self.server.reviewed_booklet
+        self.request["questions"].append("Fictional replacement at final review")
+        self.write_request()
+        ensure_output = QueryContext.ensure_output
+        check_current = ReviewedBooklet.check_current
+        selection_checks = []
+
+        def track_selection(context, content):
+            ensure_output(context, content)
+            if set(json.loads(content)) == {"month", "timezone", "accounts", "selection_sha256"}:
+                selection_checks.append(True)
+
+        def revoke_after_file_check(booklet):
+            check_current(booklet)
+            if len(selection_checks) == 2:
+                config = read_object(self.configuration)
+                config["revoked_sessions"] = [read_object(self.scope)["id"]]
+                write_json(self.configuration, config)
+
+        with (
+            patch.object(QueryContext, "ensure_output", track_selection),
+            patch.object(ReviewedBooklet, "check_current", revoke_after_file_check),
+        ):
+            self.error(RELOAD, 403, "SESSION_REVOKED", payload={})
+        self.assertEqual(len(selection_checks), 2)
         self.assertIs(self.server.reviewed_booklet, initial)
 
     def test_selection_does_not_grant_authority_to_extra_sources(self):

@@ -438,6 +438,7 @@ class GardenHandler(BaseHTTPRequestHandler):
                 body = canonical_json(selected.describe(context))
                 check_browser_output(context, body)
                 selected.check_current()
+                context.check_live()
                 return body
         elif path == "/api/session":
             parameters(raw_query, set())
@@ -547,6 +548,7 @@ class GardenHandler(BaseHTTPRequestHandler):
                 response = self.private_booklet_post(context, action, value, selected)
                 check_browser_output(context, response[1])
                 selected.check_current()
+                context.check_live()
                 return response
         expected = {"month"}
         if action in {"artifact", "correction"}:
@@ -574,7 +576,9 @@ class GardenHandler(BaseHTTPRequestHandler):
         with self.server.booklet_lock:
             return self.booklet_edition(context, action, month, digest, value.get("format"), selection)
 
-    def reload_booklet(self, context, selected, value):
+    def reload_booklet(
+        self, context: QueryContext, selected: ReviewedBooklet, value: dict,
+    ) -> tuple[str, bytes, None]:
         from ..application.booklet import ReviewedBooklet
 
         if value:
@@ -585,6 +589,7 @@ class GardenHandler(BaseHTTPRequestHandler):
         body = canonical_json(refreshed.describe(context))
         check_browser_output(context, body)
         refreshed.check_current()
+        context.check_live()
         self.server.reviewed_booklet = refreshed
         return JSON, body, None
 
