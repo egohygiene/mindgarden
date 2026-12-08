@@ -1,9 +1,11 @@
 """Immutable storage and exact portable source-reference conformance."""
 
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
+import os
 from pathlib import Path
+import stat
 import sys
 import tempfile
 import unittest
@@ -81,6 +83,70 @@ class LocalVaultTests(unittest.TestCase):
         manifest = self.vault.manifest(); manifest["format_version"] = "unsupported"
         write_json(self.vault.root / "vault.json", manifest)
         self.assertEqual(self.vault.state(content_id), ContentState.UNSUPPORTED)
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "requires local named pipes")
+    def test_audit_and_export_reject_special_inventory_entries(self):
+        self.initialize()
+        retained = b"Synthetic immutable original"
+        valid_id = self.vault.put(retained)
+        invalid_id = "sha256:" + "0" * 64
+        object_pipe = self.vault._object_path(invalid_id)
+        object_pipe.parent.mkdir(exist_ok=True)
+        unowned_pipe = self.vault.root / "unowned-pipe"
+        os.mkfifo(object_pipe)
+        os.mkfifo(unowned_pipe)
+        options = ["--local-config", str(self.configuration), "--vault-id", "synthetic-vault"]
+
+        with redirect_stdout(io.StringIO()) as audit:
+            self.assertEqual(main(["vault", "audit", *options]), 3)
+        self.assertEqual(json.loads(audit.getvalue())["objects"], [
+            {"content_id": None, "state": "unsupported"},
+            {"content_id": invalid_id, "state": "corrupted"},
+            {"content_id": valid_id, "state": "available"},
+        ])
+        self.assertNotIn(str(self.root), audit.getvalue())
+
+        open_original = os.open
+
+        def guard_open(path, flags):
+            if path in (object_pipe, unowned_pipe):
+                raise AssertionError("opened a non-regular file")
+            return open_original(path, flags)
+
+        with patch("mindgarden.adapters.filesystem.os.open", side_effect=guard_open):
+            self.assertEqual(self.vault.state(invalid_id), ContentState.CORRUPTED)
+            with self.assertRaisesRegex(ContractError, "VAULT_CORRUPTED"):
+                self.vault.get(invalid_id)
+        destination = self.root / "backup.zip"
+        with redirect_stderr(io.StringIO()) as error:
+            self.assertEqual(main(["vault", "export", *options, "--output", str(destination), "--plan"]), 3)
+        self.assertIn("VAULT_INTEGRITY", error.getvalue())
+        self.assertNotIn(str(self.root), error.getvalue())
+        self.assertFalse(destination.exists())
+        self.assertTrue(stat.S_ISFIFO(object_pipe.lstat().st_mode))
+        self.assertTrue(stat.S_ISFIFO(unowned_pipe.lstat().st_mode))
+        self.assertEqual(self.vault.get(valid_id), retained)
+
+    @unittest.skipUnless(hasattr(os, "O_NONBLOCK"), "requires nonblocking file opens")
+    def test_manifest_and_object_reject_a_nonregular_descriptor_after_open(self):
+        self.initialize()
+        content_id = self.vault.put(b"Synthetic immutable original")
+        open_original = os.open
+        read_fd, write_fd = os.pipe()
+        self.addCleanup(os.close, read_fd)
+        self.addCleanup(os.close, write_fd)
+        for target in (self.vault._object_path(content_id), self.vault.root / "vault.json"):
+            with self.subTest(target=target.name):
+                def open_replaced(path, flags):
+                    if path != target:
+                        return open_original(path, flags)
+                    self.assertTrue(flags & os.O_NONBLOCK)
+                    return os.dup(read_fd)
+
+                with patch("mindgarden.adapters.filesystem.os.open", side_effect=open_replaced):
+                    self.assertEqual(self.vault.state(content_id), ContentState.CORRUPTED)
+                    with self.assertRaisesRegex(ContractError, "VAULT_CORRUPTED"):
+                        self.vault.get(content_id)
 
     def test_v1_source_ref_resolves_via_bindings_and_normal_cli(self):
         self.initialize()
