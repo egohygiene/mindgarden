@@ -7,13 +7,13 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-08T18:10:33Z'
+  updated_at: '2026-12-08T18:11:22Z'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Reconcile authorized projection outputs independently when other inputs are unavailable.
+  purpose: Bind PDF classification and page evidence to the exact bytes sent to the local reader.
   includes:
   - listed-criteria acceptance audit
   - bounded ready integration checkpoints and tested merges
@@ -61,60 +61,69 @@ scope:
   - docs/offline-closeout-sprint.md
   - docs/rendered-closeout-evidence.md
   - docs/dependency-builds.md
+  - docs/document-ingestion.md
 work:
-  objective: Reconcile authorized projection outputs independently when other inputs are unavailable.
+  objective: Bind PDF classification and page evidence to the exact bytes sent to the local reader.
   success_conditions:
   - Complete bounded synthetic checkpoints with exact evidence and explicit review authority.
   - Preserve Python/v0, original sources, live scope enforcement and proposed ADR status.
   - Keep real inputs/credentials outside the repository and report unavailable live/private contracts honestly.
   active_issue:
     provider: github
-    id: egohygiene/mindgarden#37
-    url: https://github.com/egohygiene/mindgarden/issues/37
+    id: egohygiene/mindgarden#35
+    url: https://github.com/egohygiene/mindgarden/issues/35
   next:
     kind: action
-    id: review-bounded-37-checkpoint
-    description: 'Review the authorized-sibling reconciliation and the privacy assertions in draft #186.'
+    id: review-bounded-35-checkpoint
+    description: 'Review the captured-byte and page-span evidence in draft #187 after #186.'
     readiness: ready
     references:
-    - docs/dependency-builds.md
-    - https://github.com/egohygiene/mindgarden/pull/186
+    - docs/document-ingestion.md
+    - https://github.com/egohygiene/mindgarden/pull/187
     depends_on: []
 state:
   base:
-    ref: refs/heads/main
-    revision: 9da996cff1c91348d600b74d3ad8bd6ada0508d2
-    verified_at: '2026-12-08T18:10:33Z'
+    ref: refs/heads/fix/37-projection-reconciliation-checkpoint
+    revision: fb98e9ae8620cac4283c4522f994c910034bfc79
+    verified_at: '2026-12-08T18:11:22Z'
   candidate:
-    branch: fix/37-projection-reconciliation-checkpoint
-    revision: 343073ab4e3be64a3d6dd85f7f4e92c35dfffcf8
+    branch: fix/35-document-ingestion-checkpoint
+    revision: 1273a7c41b371a7e9937d08a133474b4b82ba688
     handoff_state: ready-for-review
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#186
-      url: https://github.com/egohygiene/mindgarden/pull/186
+      id: egohygiene/mindgarden#187
+      url: https://github.com/egohygiene/mindgarden/pull/187
   live:
     status: verified
-    observed_at: '2026-12-08T18:10:33Z'
+    observed_at: '2026-12-08T18:11:22Z'
     default_branch_revision: 9da996cff1c91348d600b74d3ad8bd6ada0508d2
     issue_state: open
     pull_request_state: draft
-    notes: "Prior PRs #179\u2013#185 are merged. Current draft review order is #186."
+    notes: "Prior PRs #179\u2013#185 are merged. Current draft review order is #186 \u2192 #187."
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-08T18:10:33Z'
+  reviewed_at: '2026-12-08T18:11:22Z'
   reviewed_by: codex
   evidence:
-  - command: PYTHONPATH=src python -m unittest tests.test_context_dependencies tests.test_dependency_builds tests.test_selected_builds
-      tests.test_output_scope -q
+  - command: python -m unittest tests.test_documents tests.test_pdf_process_lifecycle tests.test_source_adapters tests.test_v1_contracts
+      -q
     outcome: passed
-    notes: 23 passed per interpreter on 3.12.14 and 3.13.5. Baseline 9da996c fails the new reconciliation regression
-      with BUILD_INPUT.
-    observed_at: '2026-12-08T18:10:33Z'
+    notes: 29 tests passed per interpreter on 3.12.14 and 3.13.5.
+    observed_at: '2026-12-08T18:11:22Z'
+  - command: python -m unittest tests.test_mixed_vault_workflow -q
+    outcome: passed
+    notes: One ordinary mixed source-vault recovery case passed.
+    observed_at: '2026-12-08T18:11:22Z'
+  - command: python -S scripts/document_demo.py --workspace <workspace> --tool-directory /usr/bin --require-source
+      --report <report> && cmp <report> docs/evidence/privacy-pdf-native.json
+    outcome: passed
+    notes: Actual Poppler 25.03.0 and all six synthetic states produced the committed receipt byte for byte.
+    observed_at: '2026-12-08T18:11:22Z'
   environment_limitations:
-  - Broader observation and consumer integration, Mindcap work-history capture and the approved private pilot remain
-    open.
+  - The positive confidential path depends on organization policy and verified encrypted storage, runtime and host
+    assurance. OCR and additional formats remain separate adapters.
   - Hosted workflows run separately from local verification.
 privacy:
   classification: public-repository
@@ -135,39 +144,39 @@ privacy:
 
 ## Purpose and precedence
 
-Reconcile authorized projection outputs independently when other inputs are unavailable.
+Bind PDF classification and page evidence to the exact bytes sent to the local reader.
 
 ## Resume protocol
 
-Refresh live GitHub state before acting. Read [Draft #186](https://github.com/egohygiene/mindgarden/pull/186) and the [checkpoint guide](docs/dependency-builds.md).
+Refresh live GitHub state before acting. Read [Draft #187](https://github.com/egohygiene/mindgarden/pull/187) and the [checkpoint guide](docs/document-ingestion.md).
 
 ## Current objective and success conditions
 
-Exercise the supported local checkpoint for #37 with synthetic fixtures and preserve the existing authority model.
+Exercise the supported local checkpoint for #35 with synthetic fixtures and preserve the existing authority model.
 
 ## State snapshot
 
-The last merged stack ends at `9da996c`. [Draft #186](https://github.com/egohygiene/mindgarden/pull/186) on `fix/37-projection-reconciliation-checkpoint` has functional revision `343073a`.
+The last merged stack ends at `9da996c`. [Draft #187](https://github.com/egohygiene/mindgarden/pull/187) on `fix/35-document-ingestion-checkpoint` has functional revision `1273a7c`.
 
 ## Completed and material changes
 
-Read-only dependency reconciliation reports authorized context packs even when another pack loses a required record. Omitted outputs leave no identifiers, prior fingerprints or counts in the report.
+The PDF adapter verifies the captured buffer before calling the reader. It rejects mismatched original identity, missing or unordered pages and unlocated text. Apply still rechecks the source before vault writes.
 
 ## Validation and review evidence
 
-The synthetic CLI regression failed at main and passed after the change. The focused suite passed 23 cases each on Python 3.12 and 3.13.
+The replacement and malformed page cases reproduced on main. The corrected checkpoint passed 29 cases per Python interpreter and one mixed-vault workflow case. Poppler 25.03.0 reproduced the committed six-state receipt byte for byte.
 
 ## Blockers, risks, unknowns, and deferred work
 
-Broader observation and consumer integration, Mindcap work-history capture and the approved private pilot remain open.
+The positive confidential path depends on organization policy and verified encrypted storage, runtime and host assurance. OCR and additional formats remain separate adapters.
 
 ## Next dependency-ready work
 
-Review the authorized-sibling reconciliation and the privacy assertions in draft #186.
+Review the captured-byte and page-span evidence in draft #187 after #186.
 
 ## Parallel changes and reconciliation
 
-The draft review order is #186. The individual checkpoints are independently scoped. The stack keeps the handoff and combined checkout reproducible.
+The draft review order is #186 → #187. The individual checkpoints are independently scoped. The stack keeps the handoff and combined checkout reproducible.
 
 ## Privacy and redaction
 
