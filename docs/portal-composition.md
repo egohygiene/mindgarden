@@ -52,13 +52,16 @@ contract versions. Machine-specific locations and control digests stay in the
 private plan. Moving inputs/outputs requires a new local plan; the public receipt
 remains reproducible. It contains no signatures or source-vault locations.
 
-The complete garden is verified before the receipt is written. A failure before
-that receipt must block artifact upload/deployment. A complete copy left by a
-receipt failure can be verified and retried with the same unchanged plan. A
-conflicting/truncated receipt or incomplete pre-existing garden is preserved for
-inspection; use a fresh output directory instead of silently repairing it. There
-is no power-loss atomicity claim across the whole portal or concurrent-writer
-coordination. Whole-portal staging/promotion remains the deployer's responsibility.
+The receipt is staged and synchronized in the portal filesystem. Composition
+checks the current plan, source, and complete garden before installing the
+receipt with a no-replace hard link on the same filesystem. A failed staging
+write leaves no partial final receipt. Retry a complete garden with the same
+reviewed plan and unchanged inputs. A competing exact receipt can verify
+successfully. Conflicting receipts, truncated pre-existing receipts, and
+incomplete existing gardens are retained for inspection. Choose a fresh
+directory if the retained output cannot be verified. Interrupted staging may
+leave temporary files. Whole-portal staging, promotion, and power-loss recovery
+remain the deployer's responsibility.
 
 For GitHub Pages project hosting, use portal base `https://owner.example/project/`
 and site base `https://owner.example/project/garden/`. A dedicated subdomain can

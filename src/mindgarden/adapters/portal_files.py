@@ -1,6 +1,8 @@
 """A last-written public portal receipt; never replace caller-owned content."""
 
 import os
+from pathlib import Path
+from tempfile import mkstemp
 
 from ..domain.contracts import canonical_json, safe_path
 from ..domain.portal import PORTAL_MARKER
@@ -19,11 +21,27 @@ def check_receipt(parent, manifest, *, required=False):
     return True
 
 
-def create_receipt(parent, manifest):
+def create_receipt(parent, manifest, *, verify_inputs):
     if check_receipt(parent, manifest):
         return False
     path = safe_path(parent, PORTAL_MARKER)
-    with path.open("xb") as stream:
-        os.chmod(path, 0o600)
-        stream.write(canonical_json(manifest)); stream.flush(); os.fsync(stream.fileno())
-    return True
+    staged = None
+    try:
+        descriptor, name = mkstemp(prefix=".mindgarden-portal-", dir=parent)
+        staged = Path(name)
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(canonical_json(manifest))
+            stream.flush()
+            os.fsync(stream.fileno())
+        verify_inputs()
+        try:
+            os.link(staged, path)
+        except FileExistsError:
+            check_receipt(parent, manifest, required=True)
+            return False
+        return True
+    except OSError as error:
+        raise ContractError("PORTAL_RECEIPT: final receipt creation failed") from error
+    finally:
+        if staged is not None:
+            staged.unlink(missing_ok=True)

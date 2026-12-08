@@ -50,10 +50,13 @@ class PortalComposition:
                    "destination_sha256": digest_bytes(str(self.destination).encode()), "manifest": self.manifest}
         return {**payload, "plan_sha256": digest_bytes(canonical_json(payload))}
 
-    def verify(self):
+    def check_output(self):
         self.check_source()
         if read_site(self.destination) != self.files:
             raise ContractError("PORTAL_INTEGRITY: owned garden output differs from the pinned site")
+
+    def verify(self):
+        self.check_output()
         check_receipt(self.parent, self.manifest, required=True)
         self.check_live()
         return self.manifest
@@ -65,10 +68,7 @@ class PortalComposition:
         # A complete garden is committed before the final portal receipt. A
         # failed receipt write leaves an inspectable, retryable complete copy.
         changed = write_site(self.destination, self.files, check_live=self.check_live, verify_inputs=self.check_source)
-        self.check_source()
-        if read_site(self.destination) != self.files:
-            raise ContractError("PORTAL_INTEGRITY: owned output changed before receipt creation")
-        created = create_receipt(self.parent, self.manifest)
+        created = create_receipt(self.parent, self.manifest, verify_inputs=self.check_output)
         self.verify()
         return changed or created
 
