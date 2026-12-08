@@ -7,13 +7,13 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-08T19:26:02Z'
+  updated_at: '2026-12-08T19:26:45Z'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Apply the exact compaction proof deadline through the final report and verified bundle checks.
+  purpose: Require exact approval of the previous checkpoint before refreshing a Drive collection.
   includes:
   - listed-criteria acceptance audit
   - bounded ready integration checkpoints and tested merges
@@ -63,62 +63,66 @@ scope:
   - docs/dependency-builds.md
   - docs/document-ingestion.md
 work:
-  objective: Apply the exact compaction proof deadline through the final report and verified bundle checks.
+  objective: Require exact approval of the previous checkpoint before refreshing a Drive collection.
   success_conditions:
   - Complete bounded synthetic checkpoints with exact evidence and explicit review authority.
   - Preserve Python/v0, original sources, live scope enforcement and proposed ADR status.
   - Keep real inputs/credentials outside the repository and report unavailable live/private contracts honestly.
   active_issue:
     provider: github
-    id: egohygiene/mindgarden#46
-    url: https://github.com/egohygiene/mindgarden/issues/46
+    id: egohygiene/mindgarden#87
+    url: https://github.com/egohygiene/mindgarden/issues/87
   next:
     kind: action
-    id: review-bounded-46-checkpoint
-    description: 'Review the exact deadline and preserved-original checks in draft #189.'
+    id: review-bounded-87-checkpoint
+    description: 'Review draft #190 after #189. Check the prior checkpoint substitution and reviewed-versus-pending
+      evidence cases.'
     readiness: ready
     references:
-    - docs/compaction-retention.md
-    - https://github.com/egohygiene/mindgarden/pull/189
+    - docs/drive-capture.md
+    - https://github.com/egohygiene/mindgarden/pull/190
     depends_on: []
 state:
   base:
-    ref: refs/heads/main
-    revision: 625f7aba38aa9b1164639d1ecd08d3302fca2b56
-    verified_at: '2026-12-08T19:26:02Z'
+    ref: refs/heads/fix/46-compaction-retention-checkpoint
+    revision: a6fd7a7ae379e4337ed9d0922733d1d500f28fae
+    verified_at: '2026-12-08T19:26:45Z'
   candidate:
-    branch: fix/46-compaction-retention-checkpoint
-    revision: b9b17f67532ccea19f8498813a207b99b6bf96d1
+    branch: test/87-reviewed-refresh-journey
+    revision: 8369241a959918644ffbfc7d3fdfa2ce110c27a3
     handoff_state: ready-for-review
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#189
-      url: https://github.com/egohygiene/mindgarden/pull/189
+      id: egohygiene/mindgarden#190
+      url: https://github.com/egohygiene/mindgarden/pull/190
   live:
     status: verified
-    observed_at: '2026-12-08T19:26:02Z'
+    observed_at: '2026-12-08T19:26:45Z'
     default_branch_revision: 625f7aba38aa9b1164639d1ecd08d3302fca2b56
     issue_state: open
     pull_request_state: draft
-    notes: "Prior PRs #186\u2013#188 are merged. Current draft review order is #189."
+    notes: "Prior PRs #186\u2013#188 are merged. Current draft review order is #189 \u2192 #190."
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-08T19:26:02Z'
+  reviewed_at: '2026-12-08T19:26:45Z'
   reviewed_by: codex
   evidence:
-  - command: PYTHONPATH=src python -m unittest tests.test_source_compaction tests.test_compaction tests.test_compaction_refresh
-      tests.test_output_scope -q
+  - command: PYTHONPATH=src python -m unittest tests.test_drive_capture tests.test_drive_normalization tests.test_drive_review_refresh
+      -q
     outcome: passed
-    notes: 37 tests passed each on Python 3.12.14 and 3.13.5, with two exact-boundary red-before regressions.
-    observed_at: '2026-12-08T19:26:02Z'
-  - command: python -S scripts/compaction_demo.py --require-source --workspace <workspace> --report <receipt>
+    notes: 25 passed per interpreter on 3.12.14 and 3.13.5 after the final preview refinement.
+    observed_at: '2026-12-08T19:26:45Z'
+  - command: PYTHONPATH=src python scripts/drive_consultation_demo.py --workspace <ordinary> --require-source --check-golden
+      && PYTHONPATH=src python scripts/mapped_drive_consultation_demo.py --workspace <mapped> --require-source --check-golden
     outcome: passed
-    notes: Eight checks passed and both interpreters matched receipt SHA-256 ae8739421f5c7c92f65c8df813537f851f819ebd620ca657d0e2a0c02da356db.
-      Original vault verified.
-    observed_at: '2026-12-08T19:26:02Z'
+    notes: Ordinary proof on Python 3.12.14 and mapped proof on 3.13.5 matched their committed goldens before the
+      final preview validation refinement.
+    observed_at: '2026-12-08T19:26:45Z'
   environment_limitations:
-  - The approved private pilot, broader quality measures and separate retention operations remain open.
+  - Live Drive OAuth and user-selected folders, native export semantics and the private consumer pilot remain open.
+    Legacy partial refreshes without a prior digest can restart in a new output while retaining the old checkpoint
+    and vault objects.
   - Hosted workflows run separately from local verification.
 privacy:
   classification: public-repository
@@ -139,39 +143,39 @@ privacy:
 
 ## Purpose and precedence
 
-Apply the exact compaction proof deadline through the final report and verified bundle checks.
+Require exact approval of the previous checkpoint before refreshing a Drive collection.
 
 ## Resume protocol
 
-Refresh live GitHub state before acting. Read [Draft #189](https://github.com/egohygiene/mindgarden/pull/189) and the [checkpoint guide](docs/compaction-retention.md).
+Refresh live GitHub state before acting. Read [Draft #190](https://github.com/egohygiene/mindgarden/pull/190) and the [checkpoint guide](docs/drive-capture.md).
 
 ## Current objective and success conditions
 
-Exercise the supported local checkpoint for #46 with synthetic fixtures and preserve the existing authority model.
+Exercise the supported local checkpoint for #87 with synthetic fixtures and preserve the existing authority model.
 
 ## State snapshot
 
-The last merged stack ends at `625f7ab`. [Draft #189](https://github.com/egohygiene/mindgarden/pull/189) on `fix/46-compaction-retention-checkpoint` has functional revision `b9b17f6`.
+The last merged stack ends at `625f7ab`. [Draft #190](https://github.com/egohygiene/mindgarden/pull/190) on `test/87-reviewed-refresh-journey` has functional revision `8369241`.
 
 ## Completed and material changes
 
-Compaction preview, apply and saved-bundle checks enforce the model-context proof deadline as well as the query session. Reaching the exact deadline gives an explicit failure and keeps saved files and immutable originals available.
+The Drive capture plan binds the explicitly selected previous checkpoint. Refresh validates the same bytes before provider access and on retry. Changed evidence remains pending while prior citations and unrelated approved notes stay intact.
 
 ## Validation and review evidence
 
-Two controlled clock regressions failed on the prior tree. The fixed checkpoint passed 37 tests per supported Python. The offline eight-check proof rebuilt identically, and an older verified proof retained its exact hashes and modification times.
+The final targeted suite passed 25 cases on each Python interpreter. The ordinary and mapped synthetic Drive journey receipts matched the existing goldens before the final preview refinement.
 
 ## Blockers, risks, unknowns, and deferred work
 
-The approved private pilot, broader quality measures and separate retention operations remain open.
+Live Drive OAuth and user-selected folders, native export semantics and the private consumer pilot remain open. Legacy partial refreshes without a prior digest can restart in a new output while retaining the old checkpoint and vault objects.
 
 ## Next dependency-ready work
 
-Review the exact deadline and preserved-original checks in draft #189.
+Review draft #190 after #189. Check the prior checkpoint substitution and reviewed-versus-pending evidence cases.
 
 ## Parallel changes and reconciliation
 
-The draft review order is #189. The individual checkpoints are independently scoped. The stack keeps the handoff and combined checkout reproducible.
+The draft review order is #189 → #190. The individual checkpoints are independently scoped. The stack keeps the handoff and combined checkout reproducible.
 
 ## Privacy and redaction
 
