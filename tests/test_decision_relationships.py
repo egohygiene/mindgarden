@@ -199,6 +199,82 @@ class DecisionRelationshipTests(unittest.TestCase):
                 self.assertNotIn(item["id"], result["backlinks"])
                 self.assertNotIn(b"OTHER-CANARY", canonical_json(result))
 
+    def test_revision_like_subpaths_cannot_supply_a_github_source_pin(self):
+        original = deepcopy(self.snapshot)
+        for kind, route, substitute in (
+            ("architecture_decision", "/blob/", "/blob/main/PIN-CANARY/blob/"),
+            (
+                "architecture_decision",
+                "/blob/",
+                "/tree/" + "c" * 40 + "/PIN-CANARY/blob/",
+            ),
+            ("commit", "/commit/", "/commit/main/PIN-CANARY/commit/"),
+            ("commit", "/commit/", "/issues/27/PIN-CANARY/commit/"),
+            ("architecture_decision", "/docs/", "/../../blob/main/PIN-CANARY/docs/"),
+            (
+                "architecture_decision",
+                "/docs/",
+                "/%2e%2e/%2e%2e/blob/main/PIN-CANARY/docs/",
+            ),
+            ("architecture_decision", "/docs/", "/PIN-CANARY%2Fdocs/"),
+            ("architecture_decision", "/docs/", "/PIN-CANARY%5Cdocs/"),
+        ):
+            with self.subTest(kind=kind, route=substitute):
+                self.snapshot = deepcopy(original)
+                item = next(
+                    member
+                    for member in self.snapshot["graph"]["entities"]
+                    if member["kind"] == kind
+                    and (
+                        kind == "commit" or member["repository"] == "egohygiene/hygiene"
+                    )
+                )
+                source = next(
+                    member
+                    for member in self.snapshot["graph"]["sources"]
+                    if member["id"] in item["provenance"]
+                )
+                source["url"] = item["canonical_url"] = source["url"].replace(
+                    route, substitute, 1
+                )
+                result = self.project()
+                self.assertNotIn(item["id"], list(result["backlinks"]))
+                self.assertNotIn(b"PIN-CANARY", canonical_json(result))
+
+    def test_pinned_github_blob_with_line_anchor_and_tree_evidence_stay_distinct(self):
+        decision = next(
+            item
+            for item in self.snapshot["graph"]["entities"]
+            if item["kind"] == "architecture_decision"
+            and item["repository"] == "egohygiene/hygiene"
+        )
+        source = next(
+            item
+            for item in self.snapshot["graph"]["sources"]
+            if item["id"] in decision["provenance"]
+        )
+        source["url"] = source["url"].replace("-synthetic.md", "%20synthetic.md")
+        decision["canonical_url"] = source["url"] + "#L12"
+        tree = {
+            **source,
+            "id": "source:synthetic-pinned-tree",
+            "kind": "git",
+            "url": "https://github.com/egohygiene/hygiene/tree/" + "c" * 40,
+        }
+        self.snapshot["graph"]["sources"].append(tree)
+        edge = next(
+            item
+            for item in self.snapshot["graph"]["relationships"]
+            if item["target"] == decision["id"]
+        )
+        edge["provenance"].append(tree["id"])
+        result = self.project()
+        node = next(item for item in result["nodes"] if item["id"] == decision["id"])
+        self.assertEqual(node["source"], decision["canonical_url"])
+        self.assertEqual(node["represented_commit"], tree["revision"])
+        link = next(item for item in result["edges"] if item["target"] == decision["id"])
+        self.assertIn(tree["url"], [item["source"] for item in link["provenance"]])
+
     def test_proposal_selection_is_explicit_and_does_not_create_approval(self):
         for item in self.snapshot["graph"]["entities"]:
             if (

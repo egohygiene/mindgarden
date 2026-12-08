@@ -2,7 +2,7 @@
 
 from datetime import date
 import re
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from ..domain.contracts import (
     ContractRegistry,
@@ -63,6 +63,20 @@ def public_url(value):
     )
 
 
+def match_git_route(url, route):
+    # GitHub selects its operation and revision immediately after owner/repo.
+    prefix = r"^/[^/]+/[^/]+" if url.hostname == "github.com" else ""
+    return re.search(prefix + route, url.path)
+
+
+def safe_github_git_path(path):
+    for segment in path.split("/"):
+        decoded = unquote(segment)
+        if decoded in {".", ".."} or "/" in decoded or "\\" in decoded:
+            return False
+    return True
+
+
 def public_sources(graph):
     sources = {}
     for source in graph["sources"]:
@@ -79,17 +93,23 @@ def public_sources(graph):
         ):
             continue
         parsed = urlsplit(source["url"])
-        path = parsed.path
-        if parsed.hostname == "github.com":
+        github = parsed.hostname == "github.com"
+        if github:
             repository = source.get("repository")
-            url_repository = "/".join(path.split("/", 3)[1:3])
+            url_repository = "/".join(parsed.path.split("/", 3)[1:3])
             if (
                 not isinstance(repository, str)
                 or url_repository.casefold() != repository.casefold()
             ):
                 continue
-        if any(part in path for part in ("/blob/", "/commit/", "/tree/")):
-            pin = re.search(r"/(?:blob|commit|tree)/([0-9a-f]{40})(?:/|$)", path)
+        if match_git_route(parsed, r"/(?:blob|commit|tree)/") or (
+            github and source.get("kind") == "git"
+        ):
+            if github and not safe_github_git_path(parsed.path):
+                continue
+            pin = match_git_route(
+                parsed, r"/(?:blob|commit|tree)/([0-9a-f]{40})(?:/|$)"
+            )
             if pin is None or pin[1] != source.get("revision"):
                 continue
         if source["id"] in sources:
@@ -283,18 +303,17 @@ def project_decisions(
                 continue
             canonical = item["canonical_url"]
             evidence = canonical_sources(item, sources)
-            revisions = {
-                source.get("revision")
-                for source in evidence
-                if source["assertion"] == "authoritative"
-                and source["freshness"] == "current"
-                and isinstance(source.get("revision"), str)
-                and re.fullmatch(r"[0-9a-f]{40}", source["revision"])
-                and "/blob/" + source["revision"] + "/" in canonical
-            }
-            if len(revisions) != 1:
+            if not evidence:
                 continue
-            revision = next(iter(revisions))
+            blob = match_git_route(urlsplit(canonical), r"/blob/([0-9a-f]{40})/[^/]")
+            if blob is None or not any(
+                source.get("revision") == blob[1]
+                and source["assertion"] == "authoritative"
+                and source["freshness"] == "current"
+                for source in evidence
+            ):
+                continue
+            revision = blob[1]
             if (
                 item.get("repository") == snapshot["repository"]["repository"]
                 and revision != represented_commit
