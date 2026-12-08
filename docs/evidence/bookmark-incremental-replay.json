@@ -1,0 +1,19 @@
+{
+  "akashic_revision": "37c05735a6b0bd05e2064dcb8fae1553777412ac",
+  "delta": "separate-private-artifact-qualified-against-both-snapshot-records",
+  "mindcap_revision": "4c1b3e7436723fb87ca185a04e6c97855ef04725",
+  "publication": "denied",
+  "reimport": {
+    "accepted": 3,
+    "excluded_unsafe_and_removed_links": true,
+    "format": "netscape-html",
+    "freshness": "exact-catalog-and-artifact-bound-redirect-failure-and-unknown",
+    "human_approval_inferred": false,
+    "mismatched_catalog_refused": true,
+    "title_url_and_folder_match": true
+  },
+  "review": "changed-snapshot-requires-new-approval",
+  "source_retention": "both-originals-unchanged",
+  "status": "passed",
+  "zip_v1_delta_capability": false
+}

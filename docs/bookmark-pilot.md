@@ -26,6 +26,38 @@ export retains its original ZIP, and the later capture invalidates the earlier
 approval. Networking is blocked in the rehearsal process, which prints only
 the summary. [Verification receipt](evidence/bookmark-pilot-rehearsal.json)
 
+The repeat-capture rehearsal uses the current pinned owner checkpoints. It
+generates two disposable Chrome-shaped profiles, takes both snapshots through
+Mindcap, binds change evidence to both original ZIPs, and matches the stable,
+edited, new and removed rows to Mindgarden's exact bookmark evidence. The first
+approval is stale against the second capture. A fresh reviewed plan produces
+the second HTML export, which the pinned Akashic offline importer reads back
+with identical titles, URLs and folders, including escaped characters.
+
+```sh
+"$MINDCAP_PYTHON" experiments/capture_handoff/incremental_replay.py \
+  --mindcap-checkout "$MINDCAP_CHECKOUT" \
+  --akashic-checkout "$AKASHIC_CHECKOUT"
+```
+
+Use clean Git checkouts at Mindcap `4c1b3e7436723fb87ca185a04e6c97855ef04725`
+and Akashic `37c05735a6b0bd05e2064dcb8fae1553777412ac`, a Python environment
+with Mindcap's dependencies, and Node.js 20 or later. No actual profiles or
+provider accounts are used. [Repeat-capture and re-import receipt](evidence/bookmark-incremental-replay.json)
+
+The focused engine regression ran 20 tests on each of Python 3.12.14 and
+3.13.5. The pinned owner checkpoints passed 36 Mindcap and 18 Akashic tests.
+
+```sh
+PYTHONPATH="$PWD/src" python -m unittest tests.test_bookmarks \
+  tests.test_captured_bookmarks tests.test_captured_source -v
+# Repeat the Mindgarden command with each supported Python.
+(cd "$MINDCAP_CHECKOUT" && PYTHONPATH="$PWD/src" "$MINDCAP_PYTHON" -m pytest -q \
+  tests/test_chrome_bookmark_incremental.py tests/test_source_bundle.py)
+(cd "$AKASHIC_CHECKOUT" && node --test test/bookmark-intake.test.mjs \
+  test/bookmark-freshness.test.mjs)
+```
+
 ## Prepare a selected local capture
 
 This is the operator procedure for a future approved personal pilot. Store the
@@ -89,8 +121,8 @@ no comparison list. `inventory.json` contains private bookmark metadata and
 exact evidence. Open it locally. A Chrome Bookmark Manager HTML export is a
 different shape from this ZIP. If HTML is the only artifact available, keep it
 private and use it as a backup. Akashic's existing offline parser can inspect
-that format in its own ignored local workspace. It does not create the verified
-Mindcap ZIP for Mindgarden. [Akashic offline intake](https://github.com/egohygiene/akashic/blob/dc21c6a24506d748deb45f29ce54fc7e7bf69753/docs/bookmark-intake.md)
+that format in its own ignored local workspace. A Mindgarden cleanup still
+starts from a verified Mindcap ZIP. [Akashic offline intake](https://github.com/egohygiene/akashic/blob/37c05735a6b0bd05e2064dcb8fae1553777412ac/docs/bookmark-intake.md)
 
 ## Review and inspect the cleaned import
 
@@ -130,20 +162,26 @@ reproduce the cleanup or start another import.
 
 ## Remaining integration contracts
 
-- Mindcap's current main `d58a3d18` still carries the proposed verified handoff
-  from PR #42. Recurring verified deltas, cursor/reset behavior and broader
-  consumer acceptance remain in #35. [Mindcap #35](https://github.com/egohygiene/mindcap/issues/35)
-- Akashic main `dc21c6a2` has private intake. Its offline freshness join is in
-  draft #226 at `d646333`; the existing cleanup keeps observed redirects
-  deferred until a compatible accepted observation contract is available.
-  [Freshness #173](https://github.com/egohygiene/akashic/issues/173) · [Intake umbrella #41](https://github.com/egohygiene/akashic/issues/41)
+- Mindcap #35 is closed and #46 provides verified comparisons and cursors at
+  `4c1b3e7`. The Chrome delta stays a separate, private artifact. The neutral
+  ZIP still advertises `delta: false`. Mindgarden uses its verified full
+  snapshots. Incrementally updating the private review queue without replaying
+  unchanged records still needs a compatible consumer contract and approval
+  semantics. [Mindcap #35](https://github.com/egohygiene/mindcap/issues/35) · [Pinned delta contract](https://github.com/egohygiene/mindcap/blob/4c1b3e7436723fb87ca185a04e6c97855ef04725/docs/chrome-bookmarks-incremental.md)
+- Akashic #173 is closed at `37c0573`. Its importer can add offline freshness to
+  its private report. The rehearsal binds a synthetic redirect, a failure and
+  a missing observation to the original re-imported candidates and rejects
+  incompatible catalog evidence. Mindgarden keeps observed-redirect decisions
+  deferred until it has a compatible observation input contract.
+  [Freshness #173](https://github.com/egohygiene/akashic/issues/173) · [Pinned owner contract](https://github.com/egohygiene/akashic/blob/37c05735a6b0bd05e2064dcb8fae1553777412ac/docs/bookmark-freshness.md)
 - The cross-repository boundary, accepted sanitized publication contract and
   generated public projection are still open. Mindgarden emits a fixed
   unavailable handoff status and retains all candidate evidence locally.
   [Boundary #174](https://github.com/egohygiene/akashic/issues/174) · [Candidate intake #175](https://github.com/egohygiene/akashic/issues/175) · [Public projection #176](https://github.com/egohygiene/akashic/issues/176)
 
-The rehearsal verifies exported bytes. The actual Chrome import check, private
-pilot, independent per-item public approval and Akashic draft PR are still
-ahead. The local output is a cleaned bookmark import and private evidence. A
-separate reviewed curation plan is needed to turn selected bookmarks into
-searchable garden knowledge.
+The pinned parser verifies the file format through re-import. The isolated
+Chromium 151.0.7922.173 profile showed “browser is managed” and disabled Import
+bookmarks in the Bookmark Manager. Manual browser import, the private pilot,
+per-item public approval and the Akashic draft PR still need their own proof.
+The local output is a cleaned bookmark import and private evidence. A separate
+reviewed curation plan turns selected bookmarks into searchable knowledge.

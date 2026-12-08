@@ -1,3 +1,8 @@
+**Offline closeout, 2026-12-06:** [Draft #179](https://github.com/egohygiene/mindgarden/pull/179) advances #48 from
+functional revision `05929b9`. The owner delta and freshness packages can be exercised in a bounded private synthetic repeat-capture and re-import proof.
+Review order #179. Exact checks and remaining acceptance are in the
+[continuity handoff](../CONTINUITY.md).
+
 **Studio diagnostics, 2026-11-21:** [Draft #178](https://github.com/egohygiene/mindgarden/pull/178)
 adds a bounded local provider and browser event timeline, operation durations
 and filtered copy. The [Models guide](studio-model-connections.md#diagnose-a-connection)
@@ -417,7 +422,7 @@ links evidence to #20; no private pilot or broader parent completion is inferred
 
 | Issue and purpose | State | Current evidence | Unmet parent criteria | Dependencies and next batch |
 | --- | --- | --- | --- | --- |
-| [#48](https://github.com/egohygiene/mindgarden/issues/48) — reviewed bookmark cleanup/Akashic journey | partial | Legacy private cleanup plus captured-source-bundle plan/apply, exact immutable package/metadata evidence, partial-state/stale-approval negatives and authored bookmark↔conversation graph proof. Draft #156 adds pinned Mindcap capture → ordinary private review/resume/replay → inspected import bytes; [checkpoint](bookmark-cleanup.md) | Accepted Akashic #173–#176 identity/intake/public wire, full public journey and Mindcap #35 recurring deltas remain unavailable | Merged #11/#13 adapter/curation; private bundle checkpoint ready, public export stays blocked |
+| [#48](https://github.com/egohygiene/mindgarden/issues/48) — reviewed bookmark cleanup/Akashic journey | partial | Legacy private cleanup plus captured-source-bundle plan/apply, exact immutable package/metadata evidence, partial-state/stale-approval negatives and authored bookmark↔conversation graph proof. Merged #156 adds pinned Mindcap capture → ordinary private review/resume/replay → inspected import bytes; [checkpoint](bookmark-cleanup.md) [Draft #179](https://github.com/egohygiene/mindgarden/pull/179) adds the offline closeout checkpoint. | Mindcap #35 and Akashic #173 are closed upstream. Native profile import, recurring private-queue adoption and Akashic #174–#176 public handoff remain open. | Merged #11/#13 adapter/curation; private bundle checkpoint ready, public export stays blocked |
 
 ## Consumer, packaging and release readiness
 

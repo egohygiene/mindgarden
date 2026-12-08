@@ -29,11 +29,11 @@ support. Real personal execution still waits for the owning accepted contracts.
 | Interface | Verified state |
 | --- | --- |
 | Mindcap normalized Chrome bookmark metadata v0.1 | Tested bounded fields: schema, provider, profile/provider identity, title, URL, folder list, source JSON locator; preserve complete input bytes |
-| Mindcap v1 provider-neutral bundle / #35 deltas | Verified exact bundle and metadata evidence; deltas/deletion remain unavailable |
+| Mindcap v1 provider-neutral bundle / #35 deltas | Verified exact ZIP and metadata evidence; separate Chrome delta qualified in the rehearsal, with production queue update unavailable |
 | Mindcap draft #37 at `d568285c3089f690b345029ed88eeda749327b99` | Separate capture/manual-review helper inspected; it explicitly leaves #35 handoff/incremental work open. No code copied |
 | Local comparison catalog | Explicit `mindgarden.local-bookmark-catalog/v1` URL selection; exact-string comparison only, not an Akashic canonicalization contract |
-| Akashic #173 freshness observations | Unavailable integration; observed-redirect proposals remain deferred, never guessed or fetched |
-| Akashic #174–#176 sanitized publication / public Garden | No accepted packet schema delivered at inspected main `caeaf6bbe519701110ffda3888d2ee49898c52ec`; both approved and unapproved proposals stay local |
+| Akashic #173 freshness observations | Akashic's merged private freshness join reads the synthetic export in the rehearsal. The Mindgarden cleanup's observed-redirect proposals remain deferred |
+| Akashic #174–#176 sanitized publication / public Garden | Accepted packet and public projection contracts remain open. Approved and unapproved proposals stay local |
 
 A stable local identity derives from supplied provider/profile identity. Missing
 or conflicting identities require reconciliation. Bundle IDs instead derive from the full producer-supplied source-unit identity;
@@ -135,9 +135,10 @@ rebuilds exact graph/index output. The link is an authored topical connection;
 it asserts no uncaptured page claim and leaves original vault bytes unchanged.
 
 #48 remains open for accepted Akashic identity/intake/public projection contracts,
-a complete independently approved public journey and producer-owned deltas.
-There is no synthesized Akashic packet or remote draft-PR write. Next action:
-provide the accepted owner wire contract, then add a separate sanitized exporter.
+a complete independently approved public journey, and incremental private queue
+adoption. The newer rehearsal qualifies the owner-produced delta and exact HTML
+re-import. The sanitized exporter still depends on the accepted owner wire.
+[Current pilot and remaining contracts](bookmark-pilot.md#remaining-integration-contracts)
 
 
 Producer reproduction (supply the pinned Mindcap checkout/environment, not a real
