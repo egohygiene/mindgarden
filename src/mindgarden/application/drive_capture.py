@@ -1,22 +1,23 @@
 """Reviewed acquisition into immutable storage; normalization/review stay separate."""
 
-from copy import deepcopy
 import hashlib
 import io
 import json
 import os
-from pathlib import Path
 import tempfile
+from copy import deepcopy
+from pathlib import Path
 from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 from ..adapters.generated_files import apply_generated, complete_generated
 from ..adapters.google_drive import GoogleDriveProvider, provider_metadata
-from ..adapters.registry_files import control_path, private_parent
+from ..adapters.registry_files import control_path, private_parent, read_control
 from ..domain.contracts import (
     ContractRegistry,
     canonical_json,
     digest_bytes,
     read_object,
+    strict_json,
 )
 from ..domain.drive_capture import FOLDER, binding_digest, export_type, validate_binding
 from ..domain.validation import ContractError
@@ -99,10 +100,18 @@ def checkpoint_write(path, state):
         Path(temporary).unlink(missing_ok=True)
 
 
-def load_checkpoint(path, binding, vault_id):
-    state = read_object(control_path(path))
+def load_checkpoint(path, binding, vault_id, *, expected_digest=None):
+    content = read_control(path, missing_ok=expected_digest is not None)
+    digest = digest_bytes(content) if content is not None else None
+    if expected_digest is not None and digest != expected_digest:
+        raise ContractError(
+            "CAPTURE_PLAN_STALE: the selected previous checkpoint changed"
+        )
+    state = strict_json(content)
+    fields = {"schema", "selection_sha256", "vault", "entries"}
     if (
-        set(state) != {"schema", "selection_sha256", "vault", "entries"}
+        not isinstance(state, dict)
+        or not fields <= set(state) <= fields | {"previous_checkpoint_sha256"}
         or state["schema"] != "mindgarden.drive-checkpoint/v1"
         or state["selection_sha256"] != selection_digest(binding)
         or state["vault"] != vault_id
@@ -111,11 +120,29 @@ def load_checkpoint(path, binding, vault_id):
         raise ContractError(
             "CAPTURE_CHECKPOINT: preserve unrelated/incompatible state and choose a new checkpoint"
         )
+    return state, digest
+
+
+def resume_checkpoint(path, binding, vault_id, previous_sha256):
+    if not path.exists():
+        return None
+    state, _ = load_checkpoint(path, binding, vault_id)
+    if state.get("previous_checkpoint_sha256") != previous_sha256:
+        raise ContractError(
+            "CAPTURE_CHECKPOINT: keep the original prior checkpoint for a retry or select a new output"
+        )
     return state
 
 
 def collect(
-    binding, provider, vault, checkpoint, *, previous=None, check_live=lambda: None
+    binding,
+    provider,
+    vault,
+    checkpoint,
+    *,
+    previous=None,
+    previous_sha256=None,
+    check_live=lambda: None,
 ):
     """Partial objects stay immutable; only a stable complete selection is packaged."""
     binding = deepcopy(validate_binding(binding))
@@ -126,10 +153,10 @@ def collect(
         "vault": vault.vault_id,
         "entries": {},
     }
-    if checkpoint.exists():
-        state = load_checkpoint(checkpoint, binding, vault.vault_id)
-    elif previous is not None:
-        state = deepcopy(load_checkpoint(previous, binding, vault.vault_id))
+    if previous is not None and control_path(previous) == checkpoint:
+        raise ContractError(
+            "CAPTURE_CHECKPOINT: select a new output for the previous checkpoint"
+        )
     private_parent(checkpoint)
     lock = checkpoint.with_name(checkpoint.name + ".lock")
     try:
@@ -143,6 +170,19 @@ def collect(
     os.close(handle)
     try:
         check_live()
+        previous_state = None
+        if previous is not None:
+            previous_state, previous_sha256 = load_checkpoint(
+                previous, binding, vault.vault_id, expected_digest=previous_sha256
+            )
+        resumed = resume_checkpoint(
+            checkpoint, binding, vault.vault_id, previous_sha256
+        )
+        if resumed is not None:
+            state = resumed
+        elif previous_state is not None:
+            state["entries"] = previous_state["entries"]
+            state["previous_checkpoint_sha256"] = previous_sha256
         current = enumerate_files(binding, provider)
         entries, blobs, total = [], {}, 0
         for identity, listed in sorted(current.items()):
@@ -284,6 +324,15 @@ def run_capture(arguments):
         arguments.output_directory.name,
     )
     control_path(directory / ".mindgarden-generated.json")
+    checkpoint = directory.with_name(directory.name + ".capture-checkpoint.json")
+    previous = arguments.previous_checkpoint
+    previous_sha256 = None
+    if previous is not None:
+        if control_path(previous) == checkpoint:
+            raise ContractError(
+                "CAPTURE_CHECKPOINT: select a new output for the previous checkpoint"
+            )
+        _, previous_sha256 = load_checkpoint(previous, binding, vault.vault_id)
     planned = {
         "schema": "mindgarden.drive-capture-plan/v1",
         "operation": "bounded-read-only-capture",
@@ -294,8 +343,11 @@ def run_capture(arguments):
         "limits": binding["limits"],
         "normalization": "separate digest-bound supplied-artifact step",
     }
+    if previous_sha256 is not None:
+        planned["previous_checkpoint_sha256"] = previous_sha256
     digest = digest_bytes(canonical_json(planned))
     if not arguments.apply:
+        resume_checkpoint(checkpoint, binding, vault.vault_id, previous_sha256)
         print(canonical_json({**planned, "plan_sha256": digest}).decode(), end="")
         return 0
     if arguments.plan_digest != digest:
@@ -306,6 +358,7 @@ def run_capture(arguments):
         raise ContractError(
             "CAPTURE_NETWORK: explicit --allow-network is required for live provider acquisition"
         )
+    resume_checkpoint(checkpoint, binding, vault.vault_id, previous_sha256)
 
     def verify():
         if (
@@ -317,14 +370,21 @@ def run_capture(arguments):
                 "CAPTURE_PLAN_STALE: capture selection or storage bindings changed"
             )
 
+    def verify_output():
+        verify()
+        if previous is not None:
+            load_checkpoint(
+                previous, binding, vault.vault_id, expected_digest=previous_sha256
+            )
+
     provider = GoogleDriveProvider(binding["limits"], check_live=verify)
-    checkpoint = directory.with_name(directory.name + ".capture-checkpoint.json")
     content, manifest = collect(
         binding,
         provider,
         vault,
         checkpoint,
-        previous=arguments.previous_checkpoint,
+        previous=previous,
+        previous_sha256=previous_sha256,
         check_live=verify,
     )
     files = {
@@ -338,7 +398,7 @@ def run_capture(arguments):
             "CAPTURE_BUDGET: complete snapshot metadata exceeds the bounded output ceiling"
         )
     changed = apply_generated(
-        directory, files, digest, digest, check_live=verify, verify_inputs=verify
+        directory, files, digest, digest, check_live=verify, verify_inputs=verify_output
     )
     print(
         json.dumps(

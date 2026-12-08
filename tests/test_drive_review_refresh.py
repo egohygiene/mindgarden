@@ -1,0 +1,311 @@
+"""Offline capture, ingest and review keep independent evidence boundaries."""
+
+import hashlib
+import io
+import sys
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from copy import deepcopy
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
+
+from mindgarden.application.connector_evidence import connector_evidence
+from mindgarden.application.evidence import resolve_evidence
+from mindgarden.application.query import QueryContext
+from mindgarden.application.records import UNREVIEWED
+from mindgarden.application.retrieval import build_index
+from mindgarden.domain.contracts import canonical_json, digest_bytes, read_object
+from mindgarden.domain.validation import ContractError
+from mindgarden.interfaces.cli import main
+from tests.consultation_fixture import cli
+from tests.drive_capture_fixture import create_capture_fixture
+from tests.support_v1 import write_json, write_session
+
+PROVIDER = "mindgarden.application.drive_capture.GoogleDriveProvider"
+CURATION_FIXTURE = Path(__file__).parent / "fixtures/curation/authored-plan.json"
+
+
+class DriveReviewRefreshTests(unittest.TestCase):
+    def setUp(self):
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.fixture = create_capture_fixture(self.root)
+        self.provider = self.fixture["provider"]
+        self.binding = self.fixture["binding"]
+        self.binding["media_types"] = ["text/plain"]
+        for identity, content in (
+            ("file-a", b"Reviewed memo version one.\n"),
+            ("file-b", b"Older memo retained after removal.\n"),
+            ("file-overlap", b"Unchanged reference memo.\n"),
+        ):
+            self.set_text(identity, content, "1")
+        write_json(self.fixture["binding_path"], self.binding)
+        self.configuration = self.fixture["configuration"]
+        self.garden = self.fixture["garden"]
+        self.session = self.root / "session.json"
+        self.enterContext(
+            patch("socket.socket", side_effect=AssertionError("Network attempted"))
+        )
+
+    def set_text(self, identity, content, version):
+        self.provider.data[identity] = content
+        self.provider.items[identity].update(
+            mimeType="text/plain",
+            size=str(len(content)),
+            version=version,
+            md5Checksum=hashlib.md5(content, usedforsecurity=False).hexdigest(),
+        )
+
+    def capture_args(self, output, previous=None):
+        args = [
+            "capture",
+            "drive",
+            "--input",
+            str(self.fixture["binding_path"]),
+            "--local-config",
+            str(self.configuration),
+            "--vault-id",
+            "synthetic-vault",
+            "--output-directory",
+            str(output),
+        ]
+        if previous is not None:
+            args.extend(["--previous-checkpoint", str(previous)])
+        return args
+
+    def apply_capture(self, args, digest):
+        return cli(args + ["--apply", "--allow-network", "--plan-digest", digest])
+
+    def assert_refused(self, args, code):
+        with (
+            redirect_stdout(io.StringIO()) as output,
+            redirect_stderr(io.StringIO()) as errors,
+        ):
+            self.assertEqual(main(args), 3)
+        self.assertEqual(output.getvalue(), "")
+        self.assertIn(code, errors.getvalue())
+        self.assertNotIn(str(self.root), errors.getvalue())
+        self.assertNotIn("file-overlap", errors.getvalue())
+
+    def ingest(self, capture):
+        args = [
+            "ingest",
+            "--repository-root",
+            str(self.garden),
+            "--local-config",
+            str(self.configuration),
+            "--vault-id",
+            "synthetic-vault",
+            "--input",
+            str(capture / "capture.zip"),
+            "--source-id",
+            "synthetic-selected-memos",
+            "--title",
+            "Synthetic selected memos",
+            "--owner",
+            "synthetic-owner",
+            "--rights",
+            "Wholly synthetic fixture.",
+            "--origin",
+            "urn:synthetic:drive-memos",
+            "--captured",
+            self.binding["captured_at"],
+            "--media-type",
+            "application/vnd.mindgarden.drive-capture+zip",
+            "--adapter",
+            "drive-capture",
+            "--manifest-version",
+            "1.0.0",
+            "--source-scope",
+            str(capture / "source-scope.json"),
+        ]
+        planned = cli(args)
+        cli(args + ["--apply", "--plan-digest", planned["plan_sha256"]])
+        return {
+            unit["metadata"]["provider_file_id"]: unit["evidence"][0]
+            for unit in planned["inputs"]["normalized_sources"]
+        }
+
+    def curate(self, identifier, notes, *, approved):
+        plan = read_object(CURATION_FIXTURE)
+        template = plan["candidates"][0]
+        plan["id"] = identifier
+        if not approved:
+            plan["review_authority"] = None
+        plan["candidates"] = []
+        for note_id, text, evidence in notes:
+            candidate = deepcopy(template)
+            candidate.update(id=note_id, sources=[evidence])
+            candidate["output"].update(
+                id=note_id, title=note_id, body=text, claims=[], synapses=[]
+            )
+            if not approved:
+                candidate["output"].update(
+                    review=deepcopy(UNREVIEWED), status="proposed"
+                )
+            plan["candidates"].append(candidate)
+        path = self.root / (identifier + ".json")
+        write_json(path, plan)
+        args = ["gardenize", "--local-config", str(self.configuration)]
+        preview = cli(args + ["--plan", str(path)])
+        cli(args + ["--apply", str(path), "--plan-digest", preview["plan_sha256"]])
+
+    def authorized_view(self):
+        write_session(self.session, self.configuration)
+        context = QueryContext.load(self.configuration, self.session)
+        records = build_index(context, projection="evidence")["records"]
+        return context, connector_evidence(context, records, demo=False)
+
+    def test_reviewed_previous_bytes_gate_refresh_and_compatible_resume(self):
+        first = self.root / "first"
+        args = self.capture_args(first)
+        plan = cli(args)
+        self.assertNotIn("previous_checkpoint_sha256", plan)
+        with patch(PROVIDER, return_value=self.provider):
+            self.apply_capture(args, plan["plan_sha256"])
+        previous = self.root / "first.capture-checkpoint.json"
+        original = previous.read_bytes()
+        output = self.root / "refresh"
+        args = self.capture_args(output, previous)
+        plan = cli(args)
+        self.assertEqual(plan["previous_checkpoint_sha256"], digest_bytes(original))
+        self.assertNotIn(str(previous), canonical_json(plan).decode())
+        self.assertNotIn("file-overlap", canonical_json(plan).decode())
+        previous.write_bytes(original + b"\n")
+        apply = args + ["--apply", "--plan-digest", plan["plan_sha256"]]
+        with patch(PROVIDER, side_effect=AssertionError("Provider opened")):
+            self.assert_refused(apply + ["--allow-network"], "CAPTURE_PLAN_STALE")
+            previous.write_bytes(original)
+            self.assert_refused(apply, "CAPTURE_NETWORK")
+        self.assertFalse(output.exists())
+        self.assertFalse((self.root / "refresh.capture-checkpoint.json").exists())
+
+        self.set_text("file-b", b"An explicitly changed sample.\n", "2")
+        self.provider.fail = "file-b"
+        with patch(PROVIDER, return_value=self.provider):
+            self.assert_refused(apply + ["--allow-network"], "CAPTURE_UNAVAILABLE")
+            self.assertFalse(output.exists())
+            calls_before = self.provider.calls[:]
+            previous.write_bytes(original + b"\n")
+            self.assert_refused(args, "CAPTURE_CHECKPOINT")
+            self.assertEqual(self.provider.calls, calls_before)
+            previous.write_bytes(original)
+            partial = self.root / "refresh.capture-checkpoint.json"
+            saved = partial.read_bytes()
+            legacy = read_object(partial)
+            del legacy["previous_checkpoint_sha256"]
+            write_json(partial, legacy)
+            self.assert_refused(args, "CAPTURE_CHECKPOINT")
+            self.assertEqual(self.provider.calls, calls_before)
+            partial.write_bytes(saved)
+            self.provider.fail = None
+            self.assertEqual(
+                self.apply_capture(args, plan["plan_sha256"])["status"], "created"
+            )
+        self.assertEqual(previous.read_bytes(), original)
+
+    def test_capture_refresh_leaves_reviewed_citations_and_pending_review_distinct(
+        self,
+    ):
+        first = self.root / "first"
+        args = self.capture_args(first)
+        with patch(PROVIDER, return_value=self.provider):
+            self.apply_capture(args, cli(args)["plan_sha256"])
+        previous = self.root / "first.capture-checkpoint.json"
+        previous_bytes = previous.read_bytes()
+        original_zip = (first / "capture.zip").read_bytes()
+        baseline = self.ingest(first)
+        _, before = self.authorized_view()
+        self.assertEqual(before["google_drive"]["citation_count"], 0)
+        self.curate(
+            "review-original-memos",
+            [
+                ("original-memo", "Reviewed memo version one.\n", baseline["file-a"]),
+                (
+                    "unlisted-memo",
+                    "Older memo retained after removal.\n",
+                    baseline["file-b"],
+                ),
+                (
+                    "unchanged-memo",
+                    "Unchanged reference memo.\n",
+                    baseline["file-overlap"],
+                ),
+            ],
+            approved=True,
+        )
+        context, reviewed = self.authorized_view()
+        self.assertEqual(
+            reviewed["google_drive"], {"state": "captured", "citation_count": 3}
+        )
+        historical = {
+            key: resolve_evidence(context, **citation)
+            for key, citation in baseline.items()
+        }
+        old_notes = {
+            path.name: path.read_bytes()
+            for path in (self.garden / ".garden/knowledge").iterdir()
+        }
+
+        self.set_text("file-a", b"Memo correction requires new review.\n", "2")
+        self.provider.items.pop("file-b")
+        self.binding["captured_at"] = "2026-11-05T00:00:00Z"
+        write_json(self.fixture["binding_path"], self.binding)
+        output = self.root / "refresh"
+        args = self.capture_args(output, previous)
+        with patch(PROVIDER, return_value=self.provider):
+            self.apply_capture(args, cli(args)["plan_sha256"])
+        manifest = read_object(output / "manifest.json")
+        self.assertEqual(
+            {item["file_id"]: item["version"] for item in manifest["files"]},
+            {
+                "file-a": "2",
+                "file-overlap": "1",
+            },
+        )
+        self.assertEqual(manifest["unavailable_previous"], ["file-b"])
+        self.assertNotIn("previous_checkpoint_sha256", manifest)
+        self.assertNotIn(str(self.root).encode(), canonical_json(manifest))
+        self.assertEqual(previous.read_bytes(), previous_bytes)
+        self.assertEqual((first / "capture.zip").read_bytes(), original_zip)
+        self.assertEqual(self.provider.reads.count("file-overlap"), 1)
+        self.assertEqual(self.provider.reads.count("file-a"), 2)
+
+        refreshed = self.ingest(output)
+        self.assertEqual(refreshed["file-overlap"], baseline["file-overlap"])
+        self.assertNotEqual(refreshed["file-a"]["source"], baseline["file-a"]["source"])
+        self.assertNotIn("file-b", refreshed)
+        self.curate(
+            "pending-memo-review",
+            [
+                (
+                    "pending-memo",
+                    "Memo correction requires new review.\n",
+                    refreshed["file-a"],
+                )
+            ],
+            approved=False,
+        )
+        context, pending = self.authorized_view()
+        self.assertEqual(pending, reviewed)
+        with self.assertRaisesRegex(ContractError, "EVIDENCE_UNAVAILABLE"):
+            resolve_evidence(context, **refreshed["file-a"])
+        for key, citation in baseline.items():
+            self.assertEqual(resolve_evidence(context, **citation), historical[key])
+        for name, previous_note in old_notes.items():
+            self.assertEqual(
+                (self.garden / ".garden/knowledge" / name).read_bytes(),
+                previous_note,
+            )
+        for path in (self.garden / ".garden/sources").glob("*.json"):
+            record = path.read_bytes()
+            self.assertNotIn(str(self.root).encode(), record)
+            self.assertNotIn(b"previous_checkpoint_sha256", record)
+
+
+if __name__ == "__main__":
+    unittest.main()
