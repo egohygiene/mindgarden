@@ -7,13 +7,13 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-06T17:19:01Z'
+  updated_at: '2026-12-06T17:21:07Z'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Prove the reviewed private bookmark repeat-capture handoff.
+  purpose: Prepare the fictional garden brief for exact human review.
   includes:
   - listed-criteria acceptance audit
   - bounded ready integration checkpoints and tested merges
@@ -58,63 +58,61 @@ scope:
   - docs/compaction-retention.md
   - docs/evidence/bookmark-incremental-replay.json
 work:
-  objective: Prove the reviewed private bookmark repeat-capture handoff.
+  objective: Prepare the fictional garden brief for exact human review.
   success_conditions:
   - Complete bounded synthetic checkpoints with exact evidence and explicit review authority.
   - Preserve Python/v0, original sources, live scope enforcement and proposed ADR status.
   - Keep real inputs/credentials outside the repository and report unavailable live/private contracts honestly.
   active_issue:
     provider: github
-    id: egohygiene/mindgarden#48
-    url: https://github.com/egohygiene/mindgarden/issues/48
+    id: egohygiene/mindgarden#162
+    url: https://github.com/egohygiene/mindgarden/issues/162
   next:
     kind: action
-    id: review-private-bookmark-handoff
-    description: Review the pinned private handoff proof and continue the independent Studio and public rendering checks.
+    id: review-fictional-garden-brief
+    description: Review the exact fictional proposal and continue the local Studio browser acceptance checks.
     readiness: ready
     references:
-    - docs/bookmark-pilot.md
-    - docs/evidence/bookmark-incremental-replay.json
+    - docs/garden-brief.md
     depends_on: []
 state:
   base:
-    revision: 410e038a693e94568c2e4e1b4c14d5d08abd5232
-    ref: refs/heads/main
-    verified_at: '2026-12-06T17:19:01Z'
+    revision: 7e1f279b4b863872cfaae7f1a0ce6680bd7d4e1d
+    ref: refs/heads/test/48-bookmark-incremental-replay
+    verified_at: '2026-12-06T17:21:07Z'
   candidate:
-    branch: test/48-bookmark-incremental-replay
-    revision: 05929b9843ec61b64364e26dda308137ce57d1b2
+    branch: test/162-fictional-brief-review
+    revision: 79dfda9ca638222d1de30d1cf4f29b04b98471c1
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#179
-      url: https://github.com/egohygiene/mindgarden/pull/179
+      id: egohygiene/mindgarden#180
+      url: https://github.com/egohygiene/mindgarden/pull/180
     handoff_state: ready-for-review
   live:
     status: verified
-    observed_at: '2026-12-06T17:19:01Z'
+    observed_at: '2026-12-06T17:21:07Z'
     default_branch_revision: 410e038a693e94568c2e4e1b4c14d5d08abd5232
     issue_state: open
     pull_request_state: draft
-    notes: 'Offline closeout draft stack #179. Main includes #178.'
+    notes: "Offline closeout draft stack #179 \u2192 #180. Main includes #178."
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-06T17:19:01Z'
+  reviewed_at: '2026-12-06T17:21:07Z'
   reviewed_by: codex
   evidence:
-  - command: PYTHONPATH=src python -m unittest tests.test_bookmarks tests.test_captured_bookmarks tests.test_captured_source
-      -v
+  - command: PYTHONPATH=src python -m unittest tests.test_garden_brief -q
     outcome: passed
-    notes: 20 tests on each of Python 3.12.14 and 3.13.5.
-    observed_at: '2026-12-06T17:19:01Z'
-  - command: python experiments/capture_handoff/incremental_replay.py --mindcap-checkout <pinned-Mindcap> --akashic-checkout
-      <pinned-Akashic> | cmp - docs/evidence/bookmark-incremental-replay.json
+    notes: '4 focused cases passed after stacking on #179. Includes exact references and denied, changed and revoked authority.'
+    observed_at: '2026-12-06T17:21:07Z'
+  - command: python scripts/garden_brief_demo.py --workspace <fresh-workspace>
     outcome: passed
-    notes: Pinned revisions and exact owner-specific test commands are in the bookmark pilot guide. Receipt matches.
-    observed_at: '2026-12-06T17:19:01Z'
+    notes: Two clean workspaces and a reuse matched byte for byte. The view preserves the existing unapproved candidate
+      and approved projections.
+    observed_at: '2026-12-06T17:21:07Z'
   environment_limitations:
-  - Chromium 151 disables native import under its managed policy. Native browser import, private recurring queue adoption,
-    and approved public Akashic intake remain open.
+  - 'The candidate is unreviewed. Applying it still requires explicit human review. The separate optional graph format
+    under #91 remains deferred.'
   - Hosted workflow results are verified separately.
 privacy:
   classification: public-repository
@@ -135,39 +133,39 @@ privacy:
 
 ## Purpose and precedence
 
-Prove the reviewed private bookmark repeat-capture handoff.
+Prepare the fictional garden brief for exact human review.
 
 ## Resume protocol
 
-Refresh GitHub before acting. Review [Draft #179](https://github.com/egohygiene/mindgarden/pull/179) and its exact local evidence.
+Refresh GitHub before acting. Review [Draft #180](https://github.com/egohygiene/mindgarden/pull/180) and its exact local evidence.
 
 ## Current objective and success conditions
 
-Advance the approved offline closeout work for #48, preserving existing public and private authority.
+Advance the approved offline closeout work for #162, preserving existing public and private authority.
 
 ## State snapshot
 
-Main `410e038` contains the merged Studio Diagnostics panel. Draft #179 on `test/48-bookmark-incremental-replay` has functional revision `05929b9`.
+Main `410e038` contains the merged Studio Diagnostics panel. Draft #180 on `test/162-fictional-brief-review` has functional revision `79dfda9`.
 
 ## Completed and material changes
 
-Verified two synthetic Chrome snapshots, their separately bound Mindcap delta, stale approval rejection, and exact reviewed Netscape HTML re-import through the pinned Akashic parser and freshness reducer.
+Build an owner-only packet for the existing fictional proposal. The proof reopens all three exact evidence slices and two reviewed target references without applying the candidate or changing the approved projections.
 
 ## Validation and review evidence
 
-Twenty focused Mindgarden tests passed per supported Python. Pinned Mindcap passed 36 tests and pinned Akashic passed 18 tests. The offline receipt replay was byte-identical.
+Four focused garden-brief tests passed after stacking. The author rehearsal matched two independent workspaces and a repeat of the same workspace, including the review packet digest.
 
 ## Blockers, risks, unknowns, and deferred work
 
-Chromium 151 disables native import under its managed policy. Native browser import, private recurring queue adoption, and approved public Akashic intake remain open.
+The candidate is unreviewed. Applying it still requires explicit human review. The separate optional graph format under #91 remains deferred.
 
 ## Next dependency-ready work
 
-Review the pinned private handoff proof and continue the independent Studio and public rendering checks.
+Review the exact fictional proposal and continue the local Studio browser acceptance checks.
 
 ## Parallel changes and reconciliation
 
-Review the stack in order #179. The combined checkout for this checkpoint is `test/48-bookmark-incremental-replay`.
+Review the stack in order #179 → #180. The combined checkout for this checkpoint is `test/162-fictional-brief-review`.
 
 ## Privacy and redaction
 

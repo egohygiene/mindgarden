@@ -34,20 +34,28 @@ review decision. Capturing a file supplies evidence for the proposal.
 
 ## See the fictional result
 
-From the `feature/reviewed-garden-brief` source checkout, use Python 3.12 or
-3.13 and choose a new owned directory outside Git. On the earlier macOS setup,
+From the source checkout, use Python 3.12 or 3.13 and choose a new owned
+directory outside Git. On the earlier macOS setup,
 the Homebrew interpreter is `"$(brew --prefix python@3.13)/bin/python3.13"`.
 
 ```bash
 python3.13 -S scripts/garden_brief_demo.py --workspace "$HOME/mindgarden-brief-demo" --require-source
 ```
 
-Open `GARDEN-BRIEF.md` for a reading map and `llms.txt` for the
-`mindgarden.agent-entrypoint/v1` JSON ledger. The rehearsal rebuilds both
-from the same reviewed records and verifies an exact citation through the
-ordinary CLI. The [fictional sweep proposal](../examples/mock-garden/manual-sweep.md)
-has exact line evidence for one new checklist and two proposed references.
-Review is required before the candidate can contribute to the generated brief.
+Open `GARDEN-BRIEF.md` for a reading map, `llms.txt` for the
+`mindgarden.agent-entrypoint/v1` JSON ledger, and `CURATION-REVIEW.md` for a
+human review checklist. The review packet shows the proposed note and both
+reported dates, three verified line excerpts, and two proposed links to exact
+reviewed note revisions. It identifies ChatGPT as the author and leaves the
+review decision open. [Fictional sweep proposal](../examples/mock-garden/manual-sweep.md)
+
+The rehearsal previews the plan twice, reopens the selected text through the
+existing evidence authority, and verifies the excerpt checksums. It checks
+that the preview leaves the garden, brief, and entry point unchanged, then
+prints a receipt with each output checksum. Two fresh workspaces and a repeat
+in an existing owned workspace produced identical receipts and files. The
+rehearsal blocks network access, uses zero model calls, and writes owner-only
+files. Review is required before the candidate can contribute to the brief.
 
 ## Use a current authorized view
 
@@ -74,7 +82,9 @@ explicit session and request budget. See [research](scoped-research.md) and
 Keep saved copies in their authorized workspace. `brief --check` rebuilds the
 human view and compares the exact bytes. After a reviewed change, create a
 fresh authorized session and rebuild. Revoked, expired, or revision-stale
-authority fails before the projection returns bytes.
+authority fails before the projection returns bytes. The focused tests also
+check that unreviewed and restricted records change neither the brief nor the
+entry point, including their represented revisions.
 
 ## How a future graph format would fit
 
