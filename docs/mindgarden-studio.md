@@ -82,9 +82,13 @@ mindgarden visit --interface studio \
 
 Open **Consultation booklet** and confirm the displayed month, timezone and
 account aliases. Review the totals by currency, coverage gaps, unresolved
-rows and exact citations. Approve the preview to download its PDF and JSON
-evidence manifest. The PDF and manifest share a plan digest. Choose a private
-destination for the browser downloads.
+rows and exact citations. Expand **Source citations** and open one excerpt
+to inspect the precise normalized ledger row before approving the preview.
+Studio checks the current request, preview digest, source grant and excerpt
+checksum on every open. It loads one row on demand and clears the excerpt
+when you leave the booklet or the session becomes unavailable. Approve the
+preview to download its PDF and JSON evidence manifest. The PDF and manifest
+share a plan digest. Choose a private destination for the browser downloads.
 
 Studio uses the selected timezone as a display and review input. The
 existing ledger calendar dates drive the calculation. The local renderer
@@ -100,8 +104,8 @@ preview. The new filenames include the edition digest. Earlier files and
 original evidence remain where they were saved.
 
 The synthetic browser rehearsal uses the normal CLI and compiled frontend.
-It verifies both downloads and a stale request against the same local
-authorization boundary.
+It opens an exact excerpt, rejects a response whose text fails its checksum,
+and verifies both downloads and a stale request under local authorization.
 
 ```sh
 PYTHONPATH=src python scripts/check_studio_private_booklet_browser.py \

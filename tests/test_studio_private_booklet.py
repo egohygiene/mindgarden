@@ -26,6 +26,7 @@ from tests.support_v1 import write_json
 SELECTION = "/api/booklet/selection"
 PREVIEW = "/api/booklet/preview"
 ARTIFACT = "/api/booklet/artifact"
+SOURCE = "/api/booklet/source"
 TIMEZONE = "America/New_York"
 
 
@@ -104,6 +105,7 @@ class PrivateBookletTests(unittest.TestCase):
 
     def error(self, path, status, code, **options):
         body = self.read_json(path, status=status, **options)
+        self.assertEqual(set(body), {"error"})
         self.assertEqual(body["error"]["code"], code)
         self.assertNotIn("account-a", json.dumps(body))
 
@@ -149,6 +151,36 @@ class PrivateBookletTests(unittest.TestCase):
         self.assertEqual(preview["totals"][0]["refund"], "10.00")
         self.assertEqual(preview["coverage"][2]["status"], "no-supplied-transactions")
         approved = {**chosen, "plan_sha256": preview["plan_sha256"]}
+        source = {**approved, "citation": 0}
+        self.error(SOURCE, 403, "WEB_ACCESS", payload=source, auth=False)
+        self.error(
+            SOURCE, 403, "WEB_ORIGIN", payload=source, origin="https://wrong.example"
+        )
+        self.error(SOURCE, 400, "WEB_QUERY", payload={**source, "citation": True})
+        self.error(SOURCE, 400, "WEB_QUERY", payload={**source, "citation": -1})
+        self.error(
+            SOURCE, 400, "WEB_QUERY", payload={**source, "source": self.request["sources"][0]}
+        )
+        for field in ("selection_sha256", "plan_sha256"):
+            self.error(SOURCE, 409, "BOOKLET_REVIEW", payload={**source, field: "0" * 64})
+        self.error(
+            SOURCE, 404, "BOOKLET_UNAVAILABLE",
+            payload={**source, "citation": len(preview["evidence"])},
+        )
+        excerpt = self.read_json(SOURCE, payload=source)
+        expected = self.request["sources"][0]
+        self.assertEqual({key: excerpt[key] for key in expected}, expected)
+        self.assertEqual(
+            digest_bytes(excerpt["text"].encode("utf-8")), expected["content_sha256"]
+        )
+        self.assertEqual(
+            json.loads(excerpt["text"])["schema"], "mindgarden.ledger-row/v1"
+        )
+        self.assertEqual(excerpt["authorization"], "session-source-grant")
+        self.assertEqual(excerpt["scope"], preview["scope"])
+        self.assertEqual(
+            set(excerpt), {*expected, "text", "scope", "trust", "authorization"}
+        )
         self.error(
             ARTIFACT,
             409,
@@ -175,6 +207,7 @@ class PrivateBookletTests(unittest.TestCase):
         configuration["revoked_sessions"] = [read_object(self.scope)["id"]]
         write_json(self.configuration, configuration)
         self.error(SELECTION, 403, "SESSION_REVOKED")
+        self.error(SOURCE, 403, "SESSION_REVOKED", payload=source)
         self.error(
             ARTIFACT, 403, "SESSION_REVOKED", payload={**approved, "format": "evidence"}
         )
@@ -196,6 +229,10 @@ class PrivateBookletTests(unittest.TestCase):
         self.write_request()
         self.error(SELECTION, 409, "BOOKLET_STALE")
         self.error(PREVIEW, 409, "BOOKLET_STALE", payload=chosen)
+        self.error(
+            SOURCE, 409, "BOOKLET_STALE",
+            payload={**chosen, "plan_sha256": preview["plan_sha256"], "citation": 0},
+        )
         self.error(ARTIFACT, 409, "BOOKLET_STALE", payload=approval)
         self.assertEqual(archive.read_bytes(), previous_pdf)
 
@@ -204,6 +241,7 @@ class PrivateBookletTests(unittest.TestCase):
         self.assertFalse(self.read_json("/api/garden")["capabilities"]["booklet"])
         self.error(SELECTION, 404, "WEB_NOT_FOUND")
         self.error(PREVIEW, 405, "WEB_METHOD", payload={})
+        self.error(SOURCE, 405, "WEB_METHOD", payload={})
 
     def test_selection_does_not_grant_authority_to_extra_sources(self):
         subset = read_object(self.scope)

@@ -145,6 +145,48 @@ def check_booklet(url, chromium, axe, artifacts, fixture):
                 f"{first_citation['garden']}/{first_citation['id']}", exact=True
             )
         ).to_be_visible()
+        open_excerpt = sheet.get_by_role("button", name="Open source excerpt E01")
+        with page.expect_response("**/api/booklet/source") as opened:
+            open_excerpt.click()
+        source_reply = opened.value
+        assert source_reply.ok, source_reply.status
+        assert source_reply.request.post_data_json == {
+            "selection_sha256": selection_digest,
+            "plan_sha256": preview["plan_sha256"],
+            "citation": 0,
+        }
+        excerpt = source_reply.json()
+        assert excerpt["source"] == first_citation
+        assert excerpt["authorization"] == "session-source-grant"
+        assert (
+            sha256(excerpt["text"].encode()).hexdigest()
+            == preview["evidence"][0]["content_sha256"]
+        )
+        exact = sheet.get_by_role("blockquote")
+        expect(exact).to_be_visible()
+        assert exact.text_content() == excerpt["text"]
+        sheet.get_by_role("button", name="Hide source excerpt E01").click()
+        expect(exact).to_have_count(0)
+        open_excerpt.click()
+        expect(exact).to_be_visible()
+        citations.click()
+        expect(exact).to_have_count(0)
+        citations.click()
+        expect(open_excerpt).to_be_enabled()
+
+        def alter_excerpt(route):
+            current = route.fetch()
+            assert current.ok, current.status
+            route.fulfill(
+                status=current.status,
+                json={**current.json(), "text": "Unverified fixture edit"},
+            )
+
+        page.route("**/api/booklet/source", alter_excerpt, times=1)
+        open_excerpt.click()
+        expect(controls.get_by_role("alert")).to_be_visible()
+        expect(exact).to_have_count(0)
+        expect(sheet.get_by_text("Unverified fixture edit", exact=True)).to_have_count(0)
         citations.click()
 
         download_pdf = controls.get_by_role("button", name="Download PDF", exact=True)

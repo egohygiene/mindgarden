@@ -75,8 +75,8 @@ NDJSON = "application/x-ndjson; charset=utf-8"
 MAX_POST_BYTES = 4096
 STREAM_PAUSE_SECONDS = 0.14
 ASSISTANT_POST = frozenset({"/api/assistant/preview", "/api/assistant/run"})
-PRIVATE_BOOKLET_POST = frozenset({"/api/booklet/preview", "/api/booklet/artifact"})
-BOOKLET_POST = PRIVATE_BOOKLET_POST | {"/api/booklet/correction"}
+BOOKLET_POST = frozenset({"/api/booklet/preview", "/api/booklet/artifact", "/api/booklet/correction"})
+PRIVATE_BOOKLET_POST = (BOOKLET_POST - {"/api/booklet/correction"}) | {"/api/booklet/source"}
 MODEL_POST = {
     "/api/models/check": ("check", {"provider"}),
     "/api/models/preview": ("preview", {"provider", "model"}),
@@ -558,11 +558,12 @@ class GardenHandler(BaseHTTPRequestHandler):
             return self.booklet_edition(context, action, month, digest, value.get("format"), selection)
 
     def private_booklet_post(self, context, action, value):
-        from ..application.booklet import booklet_artifact, booklet_preview
+        from ..application.booklet import booklet_artifact, booklet_preview, booklet_source
 
         selected = self.server.reviewed_booklet
-        artifact = action == "artifact"
-        expected = {"selection_sha256", "plan_sha256", "format"} if artifact else {"selection_sha256"}
+        expected = {"selection_sha256"}
+        if action != "preview":
+            expected.update({"plan_sha256", "format" if action == "artifact" else "citation"})
         if value.keys() != expected or not isinstance(value["selection_sha256"], str):
             raise bad_query()
         selected.check_current()
@@ -571,12 +572,18 @@ class GardenHandler(BaseHTTPRequestHandler):
             raise ContractError("BOOKLET_REVIEW: confirm the exact selected month, timezone and accounts")
         options = {"timezone": choice["timezone"], "accounts": choice["accounts"], "reviewed": selected}
         month = choice["month"]
-        if not artifact:
+        if action == "preview":
             return JSON, canonical_json(booklet_preview(context, month, **options)), None
-        if (value["format"] not in ("pdf", "evidence") or not isinstance(value["plan_sha256"], str)
-                or not re.fullmatch(r"[a-f0-9]{64}", value["plan_sha256"])):
-            raise bad_query()
         digest = value["plan_sha256"]
+        if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+            raise bad_query()
+        if action == "source":
+            ordinal = value["citation"]
+            if type(ordinal) is not int or ordinal < 0:
+                raise bad_query()
+            return JSON, canonical_json(booklet_source(context, selected, digest, ordinal)), None
+        if value["format"] not in ("pdf", "evidence"):
+            raise bad_query()
         mime, data = booklet_artifact(context, month, digest, value["format"], **options)
         suffix = ".pdf" if value["format"] == "pdf" else "-evidence.json"
         return mime, data, f"mindgarden-booklet-{month}-{digest[:16]}{suffix}"

@@ -16,6 +16,7 @@ from ..domain.contracts import canonical_json, digest_bytes, strict_json
 from ..domain.validation import ContractError
 from .consultation import plan_packet
 from .local_federation import require_private, verified_metadata
+from .source_evidence import resolve_source_evidence
 
 
 BOOKLET_MONTH = "2026-01"
@@ -422,6 +423,36 @@ def prepare_booklet(
 def booklet_preview(context, month: str, **selection) -> dict:
     """Preview the exact scope, selected evidence and bytes under current authority."""
     return prepare_booklet(context, month, **selection)[0]
+
+
+def booklet_source(
+    context, reviewed: ReviewedBooklet, plan_sha256: str, ordinal: int
+) -> dict:
+    """Reopen one normalized row from the current reviewed selection."""
+    preview = booklet_preview(
+        context,
+        reviewed.month,
+        timezone=reviewed.timezone,
+        accounts=reviewed.request["accounts"],
+        reviewed=reviewed,
+    )
+    if not compare_digest(preview["plan_sha256"], plan_sha256):
+        raise ContractError("BOOKLET_REVIEW: preview the current selection again")
+    if not 0 <= ordinal < len(preview["evidence"]):
+        raise ContractError("BOOKLET_UNAVAILABLE: the selected citation is unavailable")
+    citation = preview["evidence"][ordinal]
+    excerpt = resolve_source_evidence(context, **citation)
+    reviewed.check_current()
+    # This view exposes the exact normalized row and the booklet's inherited
+    # scope. Capture metadata and upstream inputs stay outside the response.
+    scope = context.output_scope([preview["scope"], excerpt["scope"]])
+    return context.finalize({
+        **citation,
+        "scope": scope,
+        "text": excerpt["text"],
+        "trust": excerpt["trust"],
+        "authorization": excerpt["authorization"],
+    })
 
 
 def booklet_artifact(

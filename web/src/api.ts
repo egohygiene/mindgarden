@@ -126,6 +126,9 @@ const evidence = sourceCitation.extend({
   lineage: z.array(reference),
   authorized_by: z.array(z.object({ reference: representedReference, review })),
 });
+const bookletSource = evidence.pick({
+  source: true, locator: true, content_sha256: true, trust: true, text: true, scope: true,
+}).extend({ authorization: z.literal("session-source-grant") });
 const contextPack = z.object({
   schema: z.literal("mindgarden.context/v1"),
   pack: identifier,
@@ -370,6 +373,18 @@ export function referenceKey(value: ArtifactReference | string): string {
   return typeof value === "string" ? value : `${value.garden}/${value.id}`;
 }
 
+export function sameCitation(first: SourceCitation, second: SourceCitation): boolean {
+  return referenceKey(first.source) === referenceKey(second.source)
+    && first.source.revision === second.source.revision
+    && first.locator === second.locator
+    && first.content_sha256 === second.content_sha256;
+}
+
+async function sha256Hex(bytes: BufferSource): Promise<string> {
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return Array.from(hash, (value) => value.toString(16).padStart(2, "0")).join("");
+}
+
 const diagnostics = {
   WEB_ACCESS: "Open the complete visit link printed by Mindgarden.",
   WEB_ORIGIN: "Open the local address printed by Mindgarden.",
@@ -428,7 +443,7 @@ function remoteError(value: unknown, status: number): GardenApiError {
 }
 
 type Endpoint = "garden" | "session" | "search" | "note" | "evidence" | "context" | "connectors"
-  | "assistant/preview" | "assistant/run" | "booklet/selection" | "booklet/preview" | "booklet/artifact" | "booklet/correction"
+  | "assistant/preview" | "assistant/run" | "booklet/selection" | "booklet/preview" | "booklet/artifact" | "booklet/correction" | "booklet/source"
   | "models" | "models/check" | "models/preview" | "models/run" | "models/install/preview" | "models/install"
   | "diagnostics" | "models/chatgpt/connection" | `models/chatgpt/${ChatGPTConnectionAction}`;
 
@@ -636,6 +651,19 @@ export function createGardenClient(access: string | null) {
       }
       return result;
     },
+    async bookletSource(preview: BookletPreview, citation: number, signal?: AbortSignal) {
+      const selected = preview.evidence[citation];
+      const { selection_sha256, plan_sha256 } = preview;
+      if (!selection_sha256 || !selected) throw new GardenApiError("BOOKLET_REVIEW", 409);
+      const result = readValue(bookletSource,
+        await request(access, "booklet/source", {}, signal, { selection_sha256, plan_sha256, citation }));
+      if (!sameCitation(result, selected)
+          || await sha256Hex(new TextEncoder().encode(result.text)) !== selected.content_sha256) {
+        throw new GardenApiError("INVALID_RESPONSE", 200);
+      }
+      signal?.throwIfAborted();
+      return result;
+    },
     async bookletArtifact(preview: BookletPreview, format: BookletFormat, signal?: AbortSignal) {
       const expectedType = format === "pdf" ? "application/pdf" : "application/json";
       const { month, timezone, accounts, plan_sha256, selection_sha256 } = preview;
@@ -650,9 +678,7 @@ export function createGardenClient(access: string | null) {
         signal?.throwIfAborted();
         if (!bytes.length || bytes.length > 1024 * 1024) throw new GardenApiError("QUERY_BUDGET", response.status);
         if (format === "pdf") {
-          const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-          const hex = Array.from(digest, (value) => value.toString(16).padStart(2, "0")).join("");
-          if (hex !== preview.pdf_sha256 || new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") {
+          if (await sha256Hex(bytes) !== preview.pdf_sha256 || new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") {
             throw new GardenApiError("INVALID_RESPONSE", response.status);
           }
         } else {
