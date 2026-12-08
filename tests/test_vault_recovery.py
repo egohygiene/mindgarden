@@ -3,6 +3,7 @@
 from contextlib import redirect_stdout
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import sys
@@ -148,6 +149,40 @@ class VaultRecoveryTests(unittest.TestCase):
         self.assertEqual(FilesystemVault(destination, "synthetic-vault").export_bundle(), self.vault.export_bundle())
         self.assertTrue(plan.apply(plan.digest))
         self.assertTrue(self.vault.root.is_dir())
+
+    def test_relocation_preserves_a_revocation_written_while_staging_the_rebind(self):
+        destination = self.root / "relocated"
+        plan = self.plan("relocate", destination)
+        old_bundle = self.vault.export_bundle()
+        target = FilesystemVault(destination, "synthetic-vault")
+        self.assertTrue(target.restore_bundle(old_bundle, digest_bytes(old_bundle)))
+        updated = json.loads(self.configuration.read_bytes())
+        updated["revoked_sessions"] = [json.loads(self.session_path.read_bytes())["id"]]
+        new_controls = canonical_json(updated)
+        flush = os.fsync
+
+        def save_operator_revocation(descriptor):
+            flush(descriptor)
+            self.configuration.write_bytes(new_controls)
+
+        with patch("mindgarden.application.vault_recovery.os.fsync", side_effect=save_operator_revocation):
+            with self.assertRaisesRegex(ContractError, "^PLAN_STALE:") as rejected:
+                plan.apply(plan.digest)
+        self.assertNotIn(str(self.root), str(rejected.exception))
+        self.assertEqual(self.configuration.read_bytes(), new_controls)
+        self.assertEqual(self.vault.export_bundle(), old_bundle)
+        self.assertEqual(target.export_bundle(), old_bundle)
+
+    def test_completed_rebind_cannot_verify_an_outdated_garden_proof(self):
+        destination = self.root / "relocated"
+        plan = self.plan("relocate", destination)
+        self.assertTrue(plan.apply(plan.digest))
+        self.assertFalse(plan.apply(plan.digest))
+        rebound = self.configuration.read_bytes()
+        add_knowledge(self.workspace, "new-after-rebind")
+        with self.assertRaisesRegex(ContractError, "^PLAN_STALE:"):
+            plan.apply(plan.digest)
+        self.assertEqual(self.configuration.read_bytes(), rebound)
 
     def test_writer_lease_releases_after_error_and_rejects_concurrent_mutation(self):
         with self.vault.exclusive():

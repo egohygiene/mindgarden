@@ -106,11 +106,19 @@ can restore into a clean machine without requiring the old gardens to exist.
 When gardens are supplied, their declared source identities must all be present.
 
 Relocation copies and verifies the same logical vault, then atomically updates
-only the machine-local binding. Garden records and exact evidence references stay
-byte-identical; the original vault remains. A failed binding update leaves both
-verified copies and the original binding, allowing the same reviewed plan to retry.
-An already completed identical operation is a no-op. Reload query context after a
-binding change; its portable session revision can remain unchanged.
+its machine-local binding. Garden records and exact evidence references stay
+byte-identical, and relocation retains the original vault. Planning pins the
+exact loaded configuration and the garden revisions before collecting inventory.
+Apply rechecks them after staging the replacement configuration. A stale plan
+preserves both verified copies and any intervening authorization edits. An
+unchanged interrupted operation can retry with its existing digest. A completed
+replay verifies the represented gardens and destination before returning a
+no-op. Reload query context after a binding change.
+
+Plain bindings use a single-writer workflow. The final byte check precedes
+atomic replacement, so an out-of-band edit in that interval remains outside
+the coordination guarantee. Registry-managed adapter migration uses its own
+[writer lease and private history](vault-migration.md).
 
 Kernel-held writer leases serialize puts and recovery operations and release on
 process exit. Their private empty lease files remain beside vault roots and are
@@ -125,6 +133,25 @@ restore, missing/corrupt states, stale plans, unsafe/occupied targets, writer
 contention and failed-rebind retry. The full #45 asset/triage, retention,
 encryption/provider migration and runtime assurance criteria remain open, together
 with #30 registry lifecycle and #35 confidential PDF/document conformance.
+
+### Drive-backed evidence after rebind
+
+The fictional Drive proof captures and reviews a memo, then revokes its first
+query session. The old binding cannot plan a move. A freshly reviewed plan
+relocates the vault while preserving the revocation. A separately authorized
+read sees identical index, context and exact evidence bytes after relocation
+and a clean backup restore. The restore excludes declared generated directories
+from the copied garden and rebuilds the index. The test blocks network access
+and provider opens during recovery. Two local recovery tests also cover an
+authorization edit while staging the configuration and an outdated completed replay.
+
+```sh
+python3 -m unittest tests.test_vault_recovery tests.test_vault_migration tests.test_storage_adapters tests.test_drive_review_refresh tests.test_mixed_vault_workflow -q
+python3.13 -m unittest tests.test_vault_recovery tests.test_vault_migration tests.test_storage_adapters tests.test_drive_review_refresh tests.test_mixed_vault_workflow -q
+proof=$(mktemp -d /tmp/mindgarden45-drive.XXXXXX)
+python3 -S scripts/mapped_drive_consultation_demo.py --workspace "$proof/work" \
+  --require-source --check-golden --report "$proof/report.json"
+```
 
 ## Mixed source/media follow-up
 

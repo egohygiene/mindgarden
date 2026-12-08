@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+import shutil
 import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -14,11 +15,14 @@ from urllib.parse import parse_qs, urlsplit
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 
 from mindgarden.adapters.google_drive import GoogleDriveProvider
+from mindgarden.application.bindings import LocalBindings
 from mindgarden.application.connector_evidence import connector_evidence
 from mindgarden.application.evidence import resolve_evidence
 from mindgarden.application.query import QueryContext
 from mindgarden.application.records import UNREVIEWED
 from mindgarden.application.retrieval import build_index
+from mindgarden.application.storage import open_vault
+from mindgarden.application.vault_recovery import build_vault_recovery_plan
 from mindgarden.domain.contracts import canonical_json, digest_bytes, read_object
 from mindgarden.domain.drive_capture import FOLDER
 from mindgarden.domain.validation import ContractError
@@ -503,6 +507,81 @@ class DriveReviewRefreshTests(unittest.TestCase):
         )
         self.assertFalse(output.exists())
         self.assertEqual(self.fixture["vault"].audit()["objects"], [])
+
+    def test_relocation_uses_current_controls_and_rebuilds_exact_drive_evidence(self):
+        capture = self.root / "capture"
+        args = self.capture_args(capture)
+        with patch(PROVIDER, return_value=self.provider):
+            self.apply_capture(args, cli(args)["plan_sha256"])
+        evidence = self.ingest(capture)["file-a"]
+        self.curate("review-for-relocation", [("reviewed-memo", "Reviewed memo version one.\n", evidence)], approved=True)
+        context, _ = self.authorized_view()
+        expected_evidence = resolve_evidence(context, **evidence)
+        old_bindings = LocalBindings.load(self.configuration)
+        source = open_vault(old_bindings, "synthetic-vault")
+        original_bundle = source.export_bundle()
+        revocation = [context.session["id"]]
+        write_json(self.configuration, {**old_bindings.document, "revoked_sessions": revocation})
+        updated = self.configuration.read_bytes()
+        destination = self.root / "moved-vault"
+
+        with self.assertRaisesRegex(ContractError, "^PLAN_STALE:") as rejected:
+            build_vault_recovery_plan(old_bindings, "synthetic-vault", "relocate", destination)
+        self.assertNotIn(str(self.root), str(rejected.exception))
+        self.assertEqual(self.configuration.read_bytes(), updated)
+        self.assertFalse(destination.exists())
+        with self.assertRaisesRegex(ContractError, "^SESSION_REVOKED:"):
+            QueryContext.load(self.configuration, self.session)
+
+        session = self.root / "reviewed-post-revocation-session.json"
+        write_json(session, {**context.session, "id": "synthetic-relocation-session"})
+
+        def project(configuration, garden, *, write_index=False):
+            selected = QueryContext.load(configuration, session)
+            shared = ["--repository-root", str(garden), "--local-config", str(configuration), "--scope", str(session)]
+            index = cli(["index", *shared, *(["--write"] if write_index else [])])
+            pack = cli(["context", *shared, "--pack", "default", "--format", "json"])
+            return canonical_json(index), canonical_json(pack), resolve_evidence(selected, **evidence)
+
+        with patch(PROVIDER, side_effect=AssertionError("Provider opened during recovery")):
+            baseline = project(self.configuration, self.garden, write_index=True)
+            self.assertEqual(baseline[2], expected_evidence)
+            current = LocalBindings.load(self.configuration)
+            move = build_vault_recovery_plan(current, "synthetic-vault", "relocate", destination)
+            self.assertTrue(move.apply(move.digest))
+            self.assertFalse(move.apply(move.digest))
+            self.assertEqual(project(self.configuration, self.garden), baseline)
+            self.assertEqual(read_object(self.configuration)["revoked_sessions"], revocation)
+
+            moved = LocalBindings.load(self.configuration)
+            backup = self.root / "portable-backup.zip"
+            exported = build_vault_recovery_plan(moved, "synthetic-vault", "export", backup)
+            self.assertTrue(exported.apply(exported.digest))
+            restored = self.root / "restored-vault"
+            recovery = build_vault_recovery_plan(moved, "synthetic-vault", "restore", restored, input_path=backup)
+            self.assertTrue(recovery.apply(recovery.digest))
+            self.assertEqual(source.export_bundle(), original_bundle)
+            self.assertEqual(backup.read_bytes(), original_bundle)
+
+            clean = self.root / "clean-garden"
+            clean.mkdir(mode=0o700)
+            canonical = self.garden / ".garden"
+            generated = read_object(canonical / "garden.json")["roots"]["generated"]
+            self.assertTrue(any((canonical / path).is_dir() for path in generated))
+
+            def skip_generated(directory, names):
+                return [name for name in names if Path(directory, name).relative_to(canonical).as_posix() in generated]
+
+            shutil.copytree(canonical, clean / ".garden", ignore=skip_generated)
+            for path in generated:
+                self.assertFalse((clean / ".garden" / path).exists())
+            clean_config = self.root / "clean-bindings.json"
+            independent = read_object(self.configuration)
+            independent["gardens"][0]["root"] = str(clean)
+            independent["vaults"][0]["root"] = str(restored)
+            write_json(clean_config, independent)
+            self.assertEqual(project(clean_config, clean, write_index=True), baseline)
+        self.assertNotIn(str(self.root).encode(), baseline[0] + baseline[1])
 
 
 if __name__ == "__main__":
