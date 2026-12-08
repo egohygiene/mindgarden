@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 from mindgarden.application.local_federation import discover_local, query_local
 from mindgarden.application.query import QueryContext
 from mindgarden.application.sessions import bind_session_revisions
-from mindgarden.domain.contracts import ContractRegistry
+from mindgarden.domain.contracts import ContractRegistry, read_object
 from mindgarden.domain.scope import local_scope
 from mindgarden.domain.validation import ContractError
 from mindgarden.interfaces.cli import main
@@ -81,6 +81,49 @@ class LocalFederationTests(unittest.TestCase):
             ),
         )
         self.assertTrue(discover_local(self.context, max_gardens=1)["truncated"])
+
+    def test_catalog_uses_the_inspected_manifest_snapshot(self):
+        manifest_path = self.garden / ".garden/garden.json"
+        manifest = read_object(manifest_path)
+        replacement = {
+            **manifest,
+            "id": "unselected-garden",
+            "title": "UNVERIFIED-MANIFEST-CANARY",
+            "canonical_uri": "urn:synthetic:unselected-garden",
+        }
+        expected = discover_local(self.context)
+
+        def visit_reopened_manifest(path):
+            if path != manifest_path:
+                return read_object(path)
+            staged = self.root / "staged-manifest.json"
+            write_json(staged, replacement)
+            staged.replace(manifest_path)
+            try:
+                return read_object(path)
+            finally:
+                write_json(staged, manifest)
+                staged.replace(manifest_path)
+
+        # Exercise the window between validating metadata and reopening the
+        # manifest. Restore it before the final live authority check.
+        with patch(
+            "mindgarden.application.local_federation.read_object",
+            side_effect=visit_reopened_manifest,
+        ):
+            self.assertEqual(discover_local(self.context), expected)
+
+    def test_changed_manifest_scope_fails_closed_without_revised_bindings(self):
+        manifest_path = self.garden / ".garden/garden.json"
+        manifest = read_object(manifest_path)
+        manifest["title"] = "UNAUTHORIZED-SCOPE-CANARY"
+        manifest["scope"] = local_scope(publication="never-exportable")
+        write_json(manifest_path, manifest)
+
+        with self.assertRaisesRegex(ContractError, "^SESSION_REVISION:") as error:
+            discover_local(self.context)
+        self.assertNotIn("UNAUTHORIZED-SCOPE-CANARY", str(error.exception))
+        self.assertNotIn(str(manifest_path), str(error.exception))
 
     def test_progressive_search_graph_links_and_bounded_context_use_only_selected_garden(
         self,

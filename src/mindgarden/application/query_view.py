@@ -6,7 +6,7 @@ from copy import deepcopy
 from ..domain.contracts import canonical_json, digest_bytes
 from ..domain.garden import inspect_garden
 from ..domain.publication import permits_publication
-from ..domain.scope import inherit_scope
+from ..domain.scope import LEGACY_VISIBILITY, inherit_scope
 from ..domain.source_access import source_grants
 from ..domain.validation import ContractError
 from ..domain.routing_transitions import retired_references
@@ -69,6 +69,10 @@ def metadata_view(context):
                                   allow_unavailable_references=True)
         if snapshot.diagnostics:
             raise ContractError("QUERY_INTEGRITY: an authorized record is invalid; run owner validation in its local workspace")
+        manifest, scope = snapshot.manifest, binding["scope"]
+        if (manifest["id"] != garden or manifest["visibility"] != LEGACY_VISIBILITY[scope["visibility"]]
+                or manifest.get("scope", scope) != scope):
+            raise ContractError("SESSION_REVISION: authorized manifest no longer matches its local binding")
         snapshots[garden] = snapshot
     records = {(garden, record_id): record for garden, snapshot in snapshots.items()
                for record_id, record in snapshot.records.items()}
@@ -194,7 +198,7 @@ def metadata_view(context):
             "publication": manifest["publication"], "records": representations,
             **({"transitions": [record for record in snapshot.records.values() if "x-routing-transition" in record]}
                if any("x-routing-transition" in record for record in snapshot.records.values()) else {})}))
-        views[garden] = {"records": retained, "revision": revision,
+        views[garden] = {"manifest": manifest, "records": retained, "revision": revision,
                          "retired": {identity for identity in retired if identity[0] == garden},
                          "scopes": {record_id: effective[(garden, record_id)] for record_id in retained}}
     return views
