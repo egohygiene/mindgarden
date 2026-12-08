@@ -108,6 +108,16 @@ PYTHONPATH=src python scripts/check_studio_private_booklet_browser.py \
   --chromium /usr/bin/chromium
 ```
 
+The combined checkout also exercises a mapped synthetic Drive folder through
+two capture and ingest passes. It opens the resulting reviewed request through
+the regular Studio CLI and checks the USD 2,259.76 total, eight exact citations,
+download digests and rejection of a changed request. Both original captures
+remain available. Build Studio as above, then run the loopback API rehearsal.
+
+```sh
+python scripts/check_mapped_drive_studio_booklet.py
+```
+
 ## Show reviewed Drive evidence
 
 A local session can show **Captured evidence** for a Drive snapshot.
