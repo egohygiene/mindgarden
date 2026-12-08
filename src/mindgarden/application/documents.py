@@ -36,17 +36,12 @@ def build_document_plan(bindings: LocalBindings, garden_id: str, vault_id: str, 
                         metadata: dict, classification: Path | None, *, tool_directory: Path | None = None,
                         reader=None):
     review, review_sha = classification_review(classification, bindings.garden(garden_id)["scope"])
-    original = captured_bytes(input_path, 10 * 1024 * 1024)
-    if digest_bytes(original) != review["source_sha256"]:
-        raise ContractError("DOCUMENT_CHANGED: initial classification names different captured bytes")
     vault = open_vault(bindings, vault_id)
     # A filesystem flag never grants encryption or confidential execution.
     if not hasattr(vault, "_check_root"):
         raise ContractError("DOCUMENT_UNAVAILABLE: selected adapter supplies no verified local workspace")
     vault._check_root()
-    if reader is None:
-        if tool_directory is None:
-            raise ContractError("DOCUMENT_UNAVAILABLE: select an explicit optional local tool directory")
+    if reader is None and tool_directory is not None:
         reader = LocalPDFReader(tool_directory, vault.root)
     adapter = PDFSourceAdapter(reader)
     supplied = {**metadata, "media_type": "application/pdf",
