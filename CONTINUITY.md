@@ -7,13 +7,14 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-08T20:26:53Z'
+  updated_at: '2026-12-08T20:27:33Z'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Preserve authorization and exact captured source references through vault copy, rebind, and clean restore.
+  purpose: Reopen an exact reviewed citation from the versioned agent entry point after physical garden and vault
+    relocation.
   includes:
   - listed-criteria acceptance audit
   - bounded ready integration checkpoints and tested merges
@@ -65,67 +66,65 @@ scope:
   - docs/drive-normalization.md
   - docs/source-vault.md
 work:
-  objective: Preserve authorization and exact captured source references through vault copy, rebind, and clean restore.
+  objective: Reopen an exact reviewed citation from the versioned agent entry point after physical garden and vault
+    relocation.
   success_conditions:
   - Complete bounded synthetic checkpoints with exact evidence and explicit review authority.
   - Preserve Python/v0, original sources, live scope enforcement and proposed ADR status.
   - Keep real inputs/credentials outside the repository and report unavailable live/private contracts honestly.
   active_issue:
     provider: github
-    id: egohygiene/mindgarden#45
-    url: https://github.com/egohygiene/mindgarden/issues/45
+    id: egohygiene/mindgarden#162
+    url: https://github.com/egohygiene/mindgarden/issues/162
   next:
     kind: action
-    id: review-bounded-45-checkpoint
-    description: 'Review #189 through #193 in order. Continue with the fictional agent research rehearsal on the child
-      branch and verify its exact citation after a local move.'
+    id: review-bounded-162-checkpoint
+    description: 'Review #189 through #194 in order. Continue with read-only verification of a copied local projection
+      bundle and reconfirm the combined synthetic workflow.'
     readiness: ready
     references:
-    - docs/source-vault.md
-    - https://github.com/egohygiene/mindgarden/pull/193
+    - docs/garden-brief.md
+    - https://github.com/egohygiene/mindgarden/pull/194
     depends_on: []
 state:
   base:
-    ref: refs/heads/fix/87-safe-folder-migration-capture
-    revision: ff8cd9f2f912d7adfdcc6fd8cde423f74aaf7025
-    verified_at: '2026-12-08T20:26:53Z'
+    ref: refs/heads/fix/45-portable-vault-rebind-verification
+    revision: e5ecfd538f4ca41e3979846471653d8dc9788d35
+    verified_at: '2026-12-08T20:27:33Z'
   candidate:
-    branch: fix/45-portable-vault-rebind-verification
-    revision: 86045bab1bd39ffe524138c356fb8e23bbeffd26
+    branch: fix/162-migration-safe-agent-entrypoint
+    revision: e970cf5c0c05cb57fb39bc623992c65cf80d39c4
     handoff_state: ready-for-review
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#193
-      url: https://github.com/egohygiene/mindgarden/pull/193
+      id: egohygiene/mindgarden#194
+      url: https://github.com/egohygiene/mindgarden/pull/194
   live:
     status: verified
-    observed_at: '2026-12-08T20:26:53Z'
+    observed_at: '2026-12-08T20:27:33Z'
     default_branch_revision: 625f7aba38aa9b1164639d1ecd08d3302fca2b56
     issue_state: open
     pull_request_state: draft
     notes: "Prior PRs #186\u2013#188 are merged. Current draft review order is #189 \u2192 #190 \u2192 #191 \u2192\
-      \ #192 \u2192 #193."
+      \ #192 \u2192 #193 \u2192 #194."
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-08T20:26:53Z'
+  reviewed_at: '2026-12-08T20:27:33Z'
   reviewed_by: codex
   evidence:
-  - command: PYTHONPATH=src python -m unittest tests.test_vault_recovery tests.test_vault_migration tests.test_storage_adapters
-      tests.test_drive_review_refresh tests.test_mixed_vault_workflow -q
+  - command: PYTHONPATH=src python -m unittest tests.test_garden_brief tests.test_research tests.test_v1_retrieval
+      -q
     outcome: passed
-    notes: Before rebase, 36 cases in 155.244s on Python 3.12.14 and 36 in 162.502s with python3.13. Stacked retest
-      pending at this checkpoint.
-    observed_at: '2026-12-08T20:26:53Z'
-  - command: python -S scripts/mapped_drive_consultation_demo.py --workspace <synthetic-workspace> --require-source
-      --check-golden
+    notes: 19 tests on Python 3.12.14 in 72.226s and 19 on Python 3.13.5 in 92.052s before stacking.
+    observed_at: '2026-12-08T20:27:33Z'
+  - command: python -S scripts/garden_brief_demo.py --workspace <owned-synthetic-directory> --require-source --prove-relocation
     outcome: passed
-    notes: Exact synthetic golden across capture, normalization, authored review, retrieval and vault recovery.
-    observed_at: '2026-12-08T20:26:53Z'
+    notes: Both interpreters produced identical results. The original two-step research result SHA-256 is 5a7616a96aded18a90be02e7b31aea68cb40249ed6fe34b782539a8662c69e0d.
+    observed_at: '2026-12-08T20:27:33Z'
   environment_limitations:
-  - Plain binding edits use the documented single-writer workflow. Remote/encrypted providers, organization policy
-    and the real pilot remain separate. Both original vault bytes and the verified destination copy survive a rejected
-    rebind.
+  - This composes the present deterministic local interfaces. The approved private first sweep, configured Codex and
+    governed provider isolation remain separate evidence. The same proof needs no model or network access.
   - Hosted checks are independent of local verification.
 privacy:
   classification: public-repository
@@ -146,39 +145,39 @@ privacy:
 
 ## Purpose and precedence
 
-Preserve authorization and exact captured source references through vault copy, rebind, and clean restore.
+Reopen an exact reviewed citation from the versioned agent entry point after physical garden and vault relocation.
 
 ## Resume protocol
 
-Refresh live GitHub state before acting. Read [Draft #193](https://github.com/egohygiene/mindgarden/pull/193) and the [checkpoint guide](docs/source-vault.md).
+Refresh live GitHub state before acting. Read [Draft #194](https://github.com/egohygiene/mindgarden/pull/194) and the [checkpoint guide](docs/garden-brief.md).
 
 ## Current objective and success conditions
 
-Exercise the supported local checkpoint for #45 with synthetic fixtures and preserve the existing authority model.
+Exercise the supported local checkpoint for #162 with synthetic fixtures and preserve the existing authority model.
 
 ## State snapshot
 
-The last merged stack ends at `625f7ab`. [Draft #193](https://github.com/egohygiene/mindgarden/pull/193) on `fix/45-portable-vault-rebind-verification` has functional revision `86045ba`.
+The last merged stack ends at `625f7ab`. [Draft #194](https://github.com/egohygiene/mindgarden/pull/194) on `fix/162-migration-safe-agent-entrypoint` has functional revision `e970cf5`.
 
 ## Completed and material changes
 
-Filesystem relocation pins loaded bindings and represented garden revisions and rechecks them before replacing the configuration. Completed replays also verify the represented gardens and target. In the fictional recovery scenario the old session stays revoked and exact evidence, context and index match after clean restore.
+The optional fictional brief proof emits an owner-only research request. The same context and evidence result survives moving both roots. Direct search finds the same reviewed reference. A changed represented garden denies the old session and stale request until separately renewed.
 
 ## Validation and review evidence
 
-Both Python 3.12.14 and 3.13.5 passed 36 focused cases before stacking. The cache-free rebuild regression passed with the final fixture. The mapped Drive rehearsal matched its committed golden with networking disabled.
+Python 3.12.14 and 3.13.5 each passed 19 brief, research and retrieval tests and the exact fictional rehearsal. Both receipts matched. Calling research directly on the saved request produced the same result digest.
 
 ## Blockers, risks, unknowns, and deferred work
 
-Plain binding edits use the documented single-writer workflow. Remote/encrypted providers, organization policy and the real pilot remain separate. Both original vault bytes and the verified destination copy survive a rejected rebind.
+This composes the present deterministic local interfaces. The approved private first sweep, configured Codex and governed provider isolation remain separate evidence. The same proof needs no model or network access.
 
 ## Next dependency-ready work
 
-Review #189 through #193 in order. Continue with the fictional agent research rehearsal on the child branch and verify its exact citation after a local move.
+Review #189 through #194 in order. Continue with read-only verification of a copied local projection bundle and reconfirm the combined synthetic workflow.
 
 ## Parallel changes and reconciliation
 
-The draft review order is #189 → #190 → #191 → #192 → #193. The individual checkpoints are independently scoped. The stack keeps the handoff and combined checkout reproducible.
+The draft review order is #189 → #190 → #191 → #192 → #193 → #194. The individual checkpoints are independently scoped. The stack keeps the handoff and combined checkout reproducible.
 
 ## Privacy and redaction
 
