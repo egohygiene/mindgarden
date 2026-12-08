@@ -15,7 +15,7 @@ from mindgarden.adapters.pdf_tools import layout_pages, run_tool
 from mindgarden.application.bindings import LocalBindings, garden_fingerprint
 from mindgarden.application.documents import build_document_plan
 from mindgarden.application.ingestion import apply_ingestion, build_ingestion_plan
-from mindgarden.application.storage import content_resolver
+from mindgarden.application.storage import content_resolver, open_vault
 from mindgarden.domain.contracts import ContractRegistry, canonical_json, digest_bytes
 from mindgarden.domain.garden import evidence_bytes, inspect_garden
 from mindgarden.domain.scope import local_scope
@@ -103,6 +103,91 @@ class DocumentTests(unittest.TestCase):
         write_json(self.review, self.classification)
         plan = self.plan(); self.review.write_text("changed synthetic review")
         with self.assertRaisesRegex(ContractError, "PLAN_STALE"):
+            apply_ingestion(plan, plan.digest, self.bindings, "synthetic-vault")
+        self.assertEqual(self.vault.audit()["objects"], [])
+
+    def test_replacement_during_planning_is_never_parsed_under_an_old_classification(self):
+        original = self.input.read_bytes()
+        replacement = (FIXTURES / "partial.pdf").read_bytes()
+        self.assertNotEqual(original, replacement)
+        before = garden_fingerprint(self.workspace)
+        reader = FixturePDFReader()
+
+        def replace_before_normalization(*args, **kwargs):
+            vault = open_vault(*args, **kwargs)
+            self.input.write_bytes(replacement)
+            return vault
+
+        with (
+            patch("mindgarden.application.documents.open_vault", side_effect=replace_before_normalization),
+            patch.object(reader, "read", wraps=reader.read) as read,
+        ):
+            with self.assertRaisesRegex(ContractError, "^DOCUMENT_CHANGED:") as rejected:
+                self.plan(reader=reader)
+            read.assert_not_called()
+        self.assertNotIn(str(self.input), str(rejected.exception))
+        self.assertEqual(self.input.read_bytes(), replacement)
+        self.assertEqual(garden_fingerprint(self.workspace), before)
+        self.assertEqual(self.vault.audit()["objects"], [])
+
+    def test_complete_reader_cannot_invent_page_identity_or_unlocated_text(self):
+        before = garden_fingerprint(self.workspace)
+        for change in ("original-hash", "out-of-order", "missing-page", "unlocated-text"):
+            reader = FixturePDFReader()
+            result = reader.read(b"")
+            pages = result["pages"]
+            if change == "original-hash":
+                pages[0]["original_sha256"] = "0" * 64
+            elif change == "out-of-order":
+                pages.reverse()
+            elif change == "missing-page":
+                pages[1]["page"] = 3
+            else:
+                pages[0]["text"] += "Unlocated synthetic text canary"
+            with self.subTest(change=change), patch.object(reader, "read", return_value=result):
+                with self.assertRaisesRegex(ContractError, "^DOCUMENT_MALFORMED:") as rejected:
+                    self.plan(reader=reader)
+                self.assertNotIn("canary", str(rejected.exception))
+        self.assertEqual(garden_fingerprint(self.workspace), before)
+        self.assertEqual(self.vault.audit()["objects"], [])
+
+    def test_invalid_reader_parser_profile_has_opaque_malformed_diagnostics(self):
+        reader = FixturePDFReader()
+        result = reader.read(b"")
+        for malformed in ("profile-canary", {"profile-canary": {1}}, {1: "profile-canary"}):
+            result["parser"] = malformed
+            with self.subTest(type=type(malformed)), patch.object(reader, "read", return_value=result):
+                with self.assertRaisesRegex(ContractError, "^DOCUMENT_MALFORMED:") as rejected:
+                    self.plan(reader=reader)
+                self.assertNotIn("profile-canary", str(rejected.exception))
+        self.assertEqual(self.vault.audit()["objects"], [])
+
+    def test_planning_keeps_the_reviewed_multibyte_page_and_apply_rechecks_the_file(self):
+        original = self.input.read_bytes()
+        replacement = (FIXTURES / "partial.pdf").read_bytes()
+        reader = FixturePDFReader()
+        result = reader.read(original)
+        result["pages"] = layout_pages(
+            ('<html><page width="100" height="100"><line>'
+             '<word xMin="1" yMin="1" xMax="5" yMax="5">Café</word>'
+             '<word xMin="6" yMin="1" xMax="10" yMax="5">東京</word>'
+             '</line></page></html>').encode(), 1,
+        )
+
+        def finish_with_reviewed_buffer(captured):
+            self.assertEqual(captured, original)
+            self.input.write_bytes(replacement)
+            return result
+
+        with patch.object(reader, "read", side_effect=finish_with_reviewed_buffer):
+            plan = self.plan(reader=reader)
+        page = next(item for item in plan.inputs["normalized_sources"] if "original_selector" in item["metadata"])
+        payload = plan.blobs[page["source"]["revision"]]
+        self.assertEqual(json.loads(payload)["original_sha256"], self.classification["source_sha256"])
+        self.assertEqual(evidence_bytes(payload, "json:/text"), "Café 東京\n".encode())
+        self.assertEqual(evidence_bytes(payload, "json:/words/1/text"), "東京".encode())
+        self.assertEqual(json.loads(payload)["words"][1]["start_byte"], len("Café ".encode()))
+        with self.assertRaisesRegex(ContractError, "^PLAN_STALE:"):
             apply_ingestion(plan, plan.digest, self.bindings, "synthetic-vault")
         self.assertEqual(self.vault.audit()["objects"], [])
 
