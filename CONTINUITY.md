@@ -7,13 +7,14 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-08T23:26:21Z'
+  updated_at: '2026-12-08T23:31:36Z'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Keep discovery matchable to one inspected authorized manifest and metadata snapshot.
+  purpose: Reload an updated reviewed booklet request in the same private Studio visit and qualify the combined offline
+    batch.
   includes:
   - listed-criteria acceptance audit
   - bounded ready integration checkpoints and tested merges
@@ -67,64 +68,90 @@ scope:
   - docs/portal-composition.md
   - docs/local-federation.md
 work:
-  objective: Keep discovery matchable to one inspected authorized manifest and metadata snapshot.
+  objective: Reload an updated reviewed booklet request in the same private Studio visit and qualify the combined
+    offline batch.
   success_conditions:
   - Complete bounded synthetic checkpoints with exact evidence and explicit review authority.
   - Preserve Python/v0, original sources, live scope enforcement and proposed ADR status.
   - Keep real inputs/credentials outside the repository and report unavailable live/private contracts honestly.
   active_issue:
     provider: github
-    id: egohygiene/mindgarden#31
-    url: https://github.com/egohygiene/mindgarden/issues/31
+    id: egohygiene/mindgarden#165
+    url: https://github.com/egohygiene/mindgarden/issues/165
   next:
     kind: action
-    id: review-bounded-31-checkpoint
-    description: 'Review #202 then #203. Exercise the Studio reviewed booklet refresh from the child draft under authorized
-      synthetic scope.'
+    id: review-bounded-165-checkpoint
+    description: 'Review drafts #202, #203 and #204 in order. Review the fictional Studio reload before authoring
+      a new real request. Keep private pilot and provider qualification separate.'
     readiness: ready
     references:
-    - docs/local-federation.md
-    - https://github.com/egohygiene/mindgarden/pull/203
+    - docs/mindgarden-studio.md
+    - https://github.com/egohygiene/mindgarden/pull/204
     depends_on: []
 state:
   base:
-    ref: refs/heads/fix/14-clean-partial-routing-locks
-    revision: 67b192e660549383b9ef10a76625b694acd05552
-    verified_at: '2026-12-08T23:26:21Z'
+    ref: refs/heads/fix/31-bind-discovery-manifest
+    revision: 4b09ea7e550962ade54b98d7c3757b14c4ca7c59
+    verified_at: '2026-12-08T23:31:36Z'
   candidate:
-    branch: fix/31-bind-discovery-manifest
-    revision: c5a5274b98b4a8b39a4c7196f81ffec83db7a4e9
+    branch: fix/165-reload-reviewed-booklet
+    revision: 07cd11d767ca9398a2c85c7310ac9388091782a7
     handoff_state: ready-for-review
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#203
-      url: https://github.com/egohygiene/mindgarden/pull/203
+      id: egohygiene/mindgarden#204
+      url: https://github.com/egohygiene/mindgarden/pull/204
   live:
     status: verified
-    observed_at: '2026-12-08T23:26:21Z'
+    observed_at: '2026-12-08T23:31:36Z'
     default_branch_revision: 24f90711166bea828680851febf33f4afcea7d24
     issue_state: open
     pull_request_state: draft
     notes: "PRs #199\u2013#201 merged in order with verified trees at 24f9071. Current draft review order is #202\
-      \ \u2192 #203."
+      \ \u2192 #203 \u2192 #204."
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-08T23:26:21Z'
+  reviewed_at: '2026-12-08T23:31:36Z'
   reviewed_by: codex
   evidence:
-  - command: PYTHONPATH=src python -m unittest tests.test_local_federation tests.test_scoped_retrieval tests.test_scope_bindings
-      tests.test_research -q
+  - command: PYTHONPATH=src python -m unittest tests.test_routing tests.test_local_federation tests.test_studio_private_booklet
+      tests.test_release_journey -q
     outcome: passed
-    notes: 42 tests in 44.506s on Python 3.12.14 and 42 in 44.594s with python3.13 on the equivalent snapshot patch.
-    observed_at: '2026-12-08T23:26:21Z'
-  - command: git diff --check 67b192e...HEAD
+    notes: 30 on Python 3.12.14 in 102.989s and 30 with python3.13 in 99.659s on combined 07cd11d.
+    observed_at: '2026-12-08T23:31:36Z'
+  - command: PYTHONPATH=src python -m unittest tests.test_studio_private_booklet tests.test_visit_launch tests.test_monthly_booklet
+      -q
     outcome: passed
-    notes: Stacked functional commit adds only the snapshot change, guide, and two regression cases.
-    observed_at: '2026-12-08T23:26:21Z'
+    notes: 16 per interpreter on the equivalent final Studio patch. Python 3.12.14 in 90.973s and python3.13 in 86.910s.
+      Before the final gate, the late revocation test reproduced an unauthorized successful response.
+    observed_at: '2026-12-08T23:31:36Z'
+  - command: PYTHONPATH=src python scripts/check_studio_private_booklet_browser.py --chromium /usr/bin/chromium --axe
+      <axe-core>
+    outcome: passed
+    notes: 1120 by 900. Existing downloaded edition preserved, stale access refused, reload unconfirmed, revised PDF
+      and manifest verified, axe passed.
+    observed_at: '2026-12-08T23:31:36Z'
+  - command: npm --prefix web run build && npm --prefix web test
+    outcome: passed
+    notes: Production Vite build and 12 web tests passed. Existing garden-cover.webp runtime warning remains.
+    observed_at: '2026-12-08T23:31:36Z'
+  - command: PYTHONPATH=src python3.13 scripts/check_mapped_drive_studio_booklet.py
+    outcome: passed
+    notes: Combined synthetic Drive capture and Studio PDF with eight exact citations. No live Drive or provider calls.
+    observed_at: '2026-12-08T23:31:36Z'
+  - command: python -m build --sdist --wheel --no-isolation --outdir <distribution-directory>
+    outcome: passed
+    notes: Wheel installed with --no-index. Public v0 validation and verification plus the packaged reload route and
+      Studio bundle passed.
+    observed_at: '2026-12-08T23:31:36Z'
+  - command: git diff --check 24f9071...HEAD && python -m compileall -q src scripts tests
+    outcome: passed
+    notes: Combined functional tree checked before the documentation-only handoff.
+    observed_at: '2026-12-08T23:31:36Z'
   environment_limitations:
-  - Normative organization policy, confidential runtime, and external consumer contracts remain open. This checkpoint
-    covers local snapshot consistency using fictional records.
+  - Live Drive, live Codex and user-selected private financial data remain separate. Changed garden or session scope
+    still requires ordinary refreshed authority. No remote provider, release or hosted surface was changed.
   - Hosted checks are independent of local verification.
 privacy:
   classification: public-repository
@@ -145,39 +172,39 @@ privacy:
 
 ## Purpose and precedence
 
-Keep discovery matchable to one inspected authorized manifest and metadata snapshot.
+Reload an updated reviewed booklet request in the same private Studio visit and qualify the combined offline batch.
 
 ## Resume protocol
 
-Refresh live GitHub state before acting. Read [Draft #203](https://github.com/egohygiene/mindgarden/pull/203) and the [checkpoint guide](docs/local-federation.md).
+Refresh live GitHub state before acting. Read [Draft #204](https://github.com/egohygiene/mindgarden/pull/204) and the [checkpoint guide](docs/mindgarden-studio.md).
 
 ## Current objective and success conditions
 
-Exercise the supported local checkpoint for #31 with synthetic fixtures and preserve the existing authority model.
+Exercise the supported local checkpoint for #165 with synthetic fixtures and preserve the existing authority model.
 
 ## State snapshot
 
-Main is `24f9071` after the ordered merge of #199 through #201. Each merge tree matched its reviewed draft head. [Draft #203](https://github.com/egohygiene/mindgarden/pull/203) on `fix/31-bind-discovery-manifest` has functional revision `c5a5274`.
+Main is `24f9071` after the ordered merge of #199 through #201. Each merge tree matched its reviewed draft head. [Draft #204](https://github.com/egohygiene/mindgarden/pull/204) on `fix/165-reload-reviewed-booklet` has functional revision `07cd11d`.
 
 ## Completed and material changes
 
-Discovery reuses the inspected manifest rather than reopening it after deriving the authorized record view. Inspection verifies the Garden identity, legacy visibility, and optional explicit scope against the loaded binding. Existing local catalog and represented revision formats are preserved.
+The private Studio booklet can reload only the original launch path and verifies the candidate against current exact grants. A new selection resets confirmation and approval. Failed refresh preserves the prior owner selection. The stack also fixes partial routing lock cleanup and keeps discovery on one authorized manifest snapshot.
 
 ## Validation and review evidence
 
-Two synthetic regressions reproduced mismatched metadata publication and acceptance of conflicting explicit scope on #201. The fix passed 42 tests per interpreter across local federation, scoped retrieval, bindings, and research.
+The exact combined source passed 30 tests on each Python, 12 web tests, compilation, an offline synthetic booklet with eight citations, and a clean wheel install. The equivalent Studio patch passed 16 focused tests per interpreter and Chromium with axe. Earlier routing and discovery checkpoints passed 37 and 42 tests per interpreter.
 
 ## Blockers, risks, unknowns, and deferred work
 
-Normative organization policy, confidential runtime, and external consumer contracts remain open. This checkpoint covers local snapshot consistency using fictional records.
+Live Drive, live Codex and user-selected private financial data remain separate. Changed garden or session scope still requires ordinary refreshed authority. No remote provider, release or hosted surface was changed.
 
 ## Next dependency-ready work
 
-Review #202 then #203. Exercise the Studio reviewed booklet refresh from the child draft under authorized synthetic scope.
+Review drafts #202, #203 and #204 in order. Review the fictional Studio reload before authoring a new real request. Keep private pilot and provider qualification separate.
 
 ## Parallel changes and reconciliation
 
-The draft review order is #202 → #203. The individual checkpoints are independently scoped. The stack keeps the handoff and combined checkout reproducible.
+The draft review order is #202 → #203 → #204. The individual checkpoints are independently scoped. The stack keeps the handoff and combined checkout reproducible.
 
 ## Privacy and redaction
 
