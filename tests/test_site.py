@@ -14,7 +14,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 
 from mindgarden.adapters.site_files import read_site
-from mindgarden.adapters.quartz import accessible_navigation, canonical_navigation
+from mindgarden.adapters.quartz import accessible_navigation, canonical_navigation, page_metadata
 from mindgarden.application.bindings import garden_fingerprint
 from mindgarden.application.site import build_site
 from mindgarden.domain.contracts import ContractRegistry
@@ -31,23 +31,59 @@ class SiteTests(unittest.TestCase):
         html = ('<html><body><article><div class="toc"><button class="toc-header" '
                 'aria-controls="toc-1" aria-expanded="true">Contents</button>'
                 '<ul id="list-0" class="toc-content overflow"><li>Evidence</li></ul>'
-                '</div></article></body></html>')
+                '</div><ul id="list-0" class="explorer-ul overflow"></ul>'
+                '<ul id="list-0" class="overflow"></ul></article></body></html>')
         output = accessible_navigation(html)
-        self.assertIn('aria-controls="list-0"', output)
+        self.assertIn('aria-controls="mindgarden-toc-list-0"', output)
+        self.assertIn('id="mindgarden-toc-list-0" class="toc-content overflow"', output)
+        self.assertIn('id="mindgarden-backlinks-list-0" class="overflow"', output)
+        self.assertEqual(output.count('id="list-0"'), 1)
         self.assertNotIn('aria-controls="toc-1"', output)
 
     def test_native_static_links_keep_canonical_routes_and_url_boundaries(self):
         html = ('<a href="../../notes/other/index?x=1&amp;y=2#evidence">note</a>'
-                '<a href="/garden/relationships">graph</a>'
+                '<a href="/docs/garden/relationships">graph</a>'
+                '<a href="../../tags/domain/example?x=1#results">tag</a>'
+                '<a href="../../tags/domain/unknown">unknown tag</a>'
+                '<a href="/docs/garden">home</a>'
                 '<a href="#content">section</a>'
                 '<a href="https://elsewhere.example.test/notes/other/index">external</a>'
                 '<a href="/outside/index">outside</a>')
-        output = canonical_navigation(html, "notes/reviewed-prompt/index.html", "/garden/")
-        self.assertIn('href="/garden/notes/other/?x=1&amp;y=2#evidence"', output)
-        self.assertIn('href="/garden/relationships.html"', output)
+        output = canonical_navigation(html, "notes/reviewed-prompt/index.html", "/docs/garden/",
+                                      {"relationships.html", "tags/domain/example.html"})
+        self.assertIn('href="/docs/garden/notes/other/?x=1&amp;y=2#evidence"', output)
+        self.assertIn('href="/docs/garden/relationships.html"', output)
+        self.assertIn('href="/docs/garden/tags/domain/example.html?x=1#results"', output)
+        self.assertIn('href="../../tags/domain/unknown"', output)
+        self.assertIn('href="/docs/garden/"', output)
         self.assertIn('href="#content"', output)
         self.assertIn('href="https://elsewhere.example.test/notes/other/index"', output)
         self.assertIn('href="/outside/index"', output)
+
+    def test_tag_landmark_contains_external_renderer_listing(self):
+        html = ('<html><body><div class="center"><h1>Tags</h1><article></article>'
+                '<div class="page-listing">Tagged notes</div></div></body></html>')
+        output = accessible_navigation(html, tag_page=True)
+        self.assertIn('href="#mindgarden-main"', output)
+        self.assertIn('<div role="main" id="mindgarden-main" tabindex="-1" class="center">', output)
+        self.assertIn('<article></article><div class="page-listing">Tagged notes</div>', output)
+
+    def test_auxiliary_canonical_metadata_excludes_unavailable_pages_from_indexing(self):
+        html = ('<head><meta property="og:url" content="old"/>'
+                '<meta property="twitter:url" content="old"/>'
+                '<meta property="twitter:domain" content="old"/>'
+                '<meta property="og:image:type" content="image/.png"/></head>')
+        base = "https://example.test/docs/garden/"
+        for name, unavailable in (("tags/", False), ("404.html", True)):
+            with self.subTest(name=name):
+                url = base + name
+                output = page_metadata(html, url, unavailable=unavailable)
+                self.assertIn(f'property="og:url" content="{url}"', output)
+                self.assertIn(f'property="twitter:url" content="{url}"', output)
+                self.assertIn('property="twitter:domain" content="example.test"', output)
+                self.assertIn('property="og:image:type" content="image/png"', output)
+                self.assertEqual('name="robots" content="noindex"' in output, unavailable)
+                self.assertEqual(f'rel="canonical" href="{url}"' in output, not unavailable)
 
     def setUp(self):
         temporary = TemporaryDirectory(); self.addCleanup(temporary.cleanup)

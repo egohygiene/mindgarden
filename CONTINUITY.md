@@ -7,13 +7,13 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-06T17:26:03Z'
+  updated_at: '2026-12-08T13:39:39Z'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Replay scoped Studio chat end to end with the offline adapter.
+  purpose: Finish the offline closeout stack with the public garden reading proof.
   includes:
   - listed-criteria acceptance audit
   - bounded ready integration checkpoints and tested merges
@@ -58,63 +58,98 @@ scope:
   - docs/compaction-retention.md
   - docs/evidence/bookmark-incremental-replay.json
   - docs/adr-projections.md
+  - docs/offline-closeout-sprint.md
+  - docs/rendered-closeout-evidence.md
 work:
-  objective: Replay scoped Studio chat end to end with the offline adapter.
+  objective: Finish the offline closeout stack with the public garden reading proof.
   success_conditions:
   - Complete bounded synthetic checkpoints with exact evidence and explicit review authority.
   - Preserve Python/v0, original sources, live scope enforcement and proposed ADR status.
   - Keep real inputs/credentials outside the repository and report unavailable live/private contracts honestly.
   active_issue:
     provider: github
-    id: egohygiene/mindgarden#164
-    url: https://github.com/egohygiene/mindgarden/issues/164
+    id: egohygiene/mindgarden#17
+    url: https://github.com/egohygiene/mindgarden/issues/17
   next:
     kind: action
-    id: review-offline-studio-assistant
-    description: Review the offline browser trace and use the same turn criteria when qualifying Codex with approved fictional
-      disclosure.
+    id: collect-housekeeping-notes
+    description: "Collect the owner\u2019s housekeeping notes before starting the proposed private booklet and selected-source\
+      \ replay."
     readiness: ready
     references:
+    - docs/offline-closeout-sprint.md
+    - docs/rendered-closeout-evidence.md
     - docs/studio-assistant-pilot.md
     depends_on: []
 state:
   base:
-    revision: e9367f7aa483e10710667013585ca219059dceab
-    ref: refs/heads/fix/31-studio-scope-revocation
-    verified_at: '2026-12-06T17:26:03Z'
+    revision: 42862acfb3aa7eff4eef97faa22fc1fea6dce34b
+    ref: refs/heads/main
+    verified_at: '2026-12-08T13:39:39Z'
   candidate:
-    branch: test/164-offline-studio-chat
-    revision: ad12247eb8d61580ec3e798c068a61083d11c2ae
+    branch: fix/17-public-garden-reading
+    revision: 617d1469c838684e8ffab250ca291a890829d2e9
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#184
-      url: https://github.com/egohygiene/mindgarden/pull/184
-    handoff_state: ready-for-review
+      id: egohygiene/mindgarden#185
+      url: https://github.com/egohygiene/mindgarden/pull/185
+    handoff_state: review-reference-recorded
   live:
     status: verified
-    observed_at: '2026-12-06T17:26:03Z'
-    default_branch_revision: 410e038a693e94568c2e4e1b4c14d5d08abd5232
+    observed_at: '2026-12-08T13:39:39Z'
+    default_branch_revision: 42862acfb3aa7eff4eef97faa22fc1fea6dce34b
     issue_state: open
     pull_request_state: draft
-    notes: "Offline closeout draft stack #179 \u2192 #180 \u2192 #181 \u2192 #182 \u2192 #183 \u2192 #184. Main includes\
-      \ #178."
+    notes: 'PRs #179 through #184 merged with exact tested tree matches. #185 targets main and corrects one stale synthetic
+      release-journey revision.'
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-06T17:26:03Z'
+  reviewed_at: '2026-12-08T13:39:39Z'
   reviewed_by: codex
   evidence:
-  - command: npm --prefix web run build && npm --prefix web test
+  - command: python3.12 scripts/site_browser_check.py --workspace <workspace> --renderer <pinned-quartz> --npm-cache <npm-cache>
+      --axe-script <axe> --chromium /usr/bin/chromium --variant small --variant alternate
     outcome: passed
-    notes: Production build and 10 UI cases passed on the isolated checkpoint.
-    observed_at: '2026-12-06T17:26:03Z'
-  - command: python scripts/check_studio_assistant_browser.py --chromium /usr/bin/chromium
+    notes: 26 total axe audits with zero violations/incomplete and each 60-file rendered artifact rebuilt identically
+      at the final runtime revision.
+    observed_at: '2026-12-06T17:37:20Z'
+  - command: npm --prefix web run build && npm --prefix web test && PYTHONPATH=src python scripts/check_studio_assistant_browser.py
+      --chromium /usr/bin/chromium --axe <axe> && PYTHONPATH=src python scripts/check_studio_scope_browser.py --chromium
+      /usr/bin/chromium
     outcome: passed
-    notes: Isolated run at both widths included graph, cancel, resume, evidence, provider failure and context fallback.
-    observed_at: '2026-12-06T17:26:03Z'
+    notes: 11 web tests and combined chat/booklet and three scope cases in Chromium passed.
+    observed_at: '2026-12-06T17:37:20Z'
+  - command: PYTHONPATH=src python -m unittest <combined-set-in-docs/offline-closeout-sprint.md> -q
+    outcome: passed
+    notes: 120 tests on Python 3.12 and 83 on 3.13 at 2968c09. The updated title CSS and derived proofs passed separate
+      checks.
+    observed_at: '2026-12-06T17:37:20Z'
+  - command: python -m build --sdist --wheel --no-isolation --outdir <dist>
+    outcome: passed
+    notes: Fresh local --no-index wheel install, v0 CLI/library checks and source compile passed. Existing Vite missing-asset
+      warning remains.
+    observed_at: '2026-12-06T17:37:20Z'
+  - command: PYTHONPATH=src python -m unittest tests.test_site.SiteTests.test_table_of_contents_controls_the_rendered_list
+      tests.test_site.SiteTests.test_native_static_links_keep_canonical_routes_and_url_boundaries tests.test_site.SiteTests.test_tag_landmark_contains_external_renderer_listing
+      tests.test_site.SiteTests.test_auxiliary_canonical_metadata_excludes_unavailable_pages_from_indexing tests.test_site.SiteTests.test_offline_demo_matches_committed_proof_and_preserves_occupied_workspaces
+      tests.test_portal.PortalTests.test_clean_synthetic_proof_matches_golden_and_retains_occupied_workspace tests.test_reading_journey
+      -q
+    outcome: passed
+    notes: Final title layout and its affected canonical and reading proofs. The sprint report includes cross-interpreter
+      results.
+    observed_at: '2026-12-06T17:37:20Z'
+  - command: python3.12 -m unittest discover --start-directory tests --pattern test_release_journey.py --verbose
+    outcome: passed
+    notes: Two cases passed. A fresh regeneration changes only the site revision after the Quartz asset update.
+    observed_at: '2026-12-08T13:39:39Z'
+  - command: python3.13 -m unittest discover --start-directory tests --pattern test_release_journey.py --verbose
+    outcome: passed
+    notes: Two cases passed. A fresh regeneration changes only the site revision after the Quartz asset update.
+    observed_at: '2026-12-08T13:39:39Z'
   environment_limitations:
-  - 'Native live Codex authorization and provider behavior under #163 and owner-selected source capture under #87 remain
-    open.'
+  - Neutral-theme contrast and reflow, manual WCAG and native screen readers, hosted adoption, live account and private
+    capture, and the shared Decisions presentation findings remain open.
   - Hosted workflow results are verified separately.
 privacy:
   classification: public-repository
@@ -135,39 +170,39 @@ privacy:
 
 ## Purpose and precedence
 
-Replay scoped Studio chat end to end with the offline adapter.
+Finish the offline closeout stack with the public garden reading proof.
 
 ## Resume protocol
 
-Refresh GitHub before acting. Review [Draft #184](https://github.com/egohygiene/mindgarden/pull/184) and its exact local evidence.
+Refresh GitHub before acting. See [PR #185](https://github.com/egohygiene/mindgarden/pull/185) for the final merge and verification status.
 
 ## Current objective and success conditions
 
-Advance the approved offline closeout work for #164, preserving existing public and private authority.
+Advance the approved offline closeout work for #17, preserving existing public and private authority.
 
 ## State snapshot
 
-Main `410e038` contains the merged Studio Diagnostics panel. Draft #184 on `test/164-offline-studio-chat` has functional revision `ad12247`.
+The first six PRs merged in order through `42862ac`. The final #185 branch includes correction `617d146` after its public renderer changes.
 
 ## Completed and material changes
 
-Exercise Studio's graph focus, canceled and resumed fictional turns, opposing dates, exact evidence reopen, denied response shapes and deterministic fallback in Chromium.
+Repair native static links, tag result landmarks, canonical metadata, accessible controls, and branded large-text mobile reading through the pinned Quartz adapter.
 
 ## Validation and review evidence
 
-The isolated Chromium replay passed at 1440 and 390 pixels. It kept unreviewed content out of preview metadata and reopened a cited excerpt with the exact digest. The same harness retains the fictional booklet review.
+The combined Python slice passed 120 cases on 3.12 and 83 on 3.13 before the title CSS update. Exact updated branded layouts passed 26 axe audits. The combined Studio replay, 11 web tests, fresh wheel v0 smoke checks and pinned bookmark receipt passed. Release-journey discovery passed two cases on each interpreter after regenerating the stale site revision.
 
 ## Blockers, risks, unknowns, and deferred work
 
-Native live Codex authorization and provider behavior under #163 and owner-selected source capture under #87 remain open.
+Neutral-theme contrast and reflow, manual WCAG and native screen readers, hosted adoption, live account and private capture, and the shared Decisions presentation findings remain open.
 
 ## Next dependency-ready work
 
-Review the offline browser trace and use the same turn criteria when qualifying Codex with approved fictional disclosure.
+Collect the owner’s housekeeping notes before starting the proposed private booklet and selected-source replay.
 
 ## Parallel changes and reconciliation
 
-Review the stack in order #179 → #180 → #181 → #182 → #183 → #184. The combined checkout for this checkpoint is `test/164-offline-studio-chat`.
+The authorized merge order is #179 → #180 → #181 → #182 → #183 → #184 → #185. The sprint report records the tree and test evidence.
 
 ## Privacy and redaction
 

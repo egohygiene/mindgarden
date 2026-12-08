@@ -22,7 +22,7 @@
     "adapter": "quartz-v5",
     "commit": "075afd3f712da0088a07f5284a7b3aba37dd61b6"
   },
-  "revision": "sha256:86934c97a63113e1c6a5671bceaffe5e52b6304d7382d216cfc92a947b10945d",
+  "revision": "sha256:9c84ee13857a9fa2cf8a2360a1d57cb05a7854ceaa84854ee1c43894ec288b90",
   "routes": [
     {
       "path": "notes/reviewed-claim/index.html",

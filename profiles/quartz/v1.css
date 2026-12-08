@@ -6,16 +6,21 @@ article pre code { white-space: pre-wrap; }
 .toc .toc-content, .toc .toc-content :is(ul, li, a) { opacity: 1 !important; }
 .toc .toc-content a { color: var(--darkgray) !important; }
 .toc .toc-content a.in-view { font-weight: 600; text-decoration: underline; }
-.page-listing { display: none; }
+body:not([data-slug^="tags/"]) .page-listing { display: none; }
 #mindgarden-graph { border: 1px solid var(--lightgray); padding: 1rem; border-radius: .5rem; }
-#mindgarden-graph svg { display: block; width: 100%; height: auto; max-height: 32rem; }
+#mindgarden-graph svg { display: block; width: 100%; height: auto; max-height: 32rem; background-color: var(--light); }
 #mindgarden-graph .mindgarden-controls { display: flex; gap: .5rem; flex-wrap: wrap; }
 #mindgarden-graph button { min-height: 44px; min-width: 44px; padding: .4rem .8rem; cursor: pointer; }
-.mindgarden-edge { stroke: var(--gray); stroke-width: 2; }
+.mindgarden-edge { stroke: var(--darkgray); stroke-width: 2; }
 .mindgarden-node { fill: var(--secondary); }
 .mindgarden-node-label { fill: var(--dark); font: 14px sans-serif; }
+#mindgarden-graph a:focus-visible .mindgarden-node { stroke: var(--dark); stroke-width: 4; }
 :focus-visible { outline: 3px solid var(--secondary); outline-offset: 3px; }
 .mindgarden-skip-link { position: fixed; top: .5rem; left: .5rem; z-index: 10000; padding: .75rem; background: var(--light); color: var(--dark); border: 2px solid var(--secondary); transform: translateY(-200%); }
 .mindgarden-skip-link:focus { transform: translateY(0); }
 #mindgarden-graph button:disabled { cursor: default; opacity: .65; }
+@media (max-width: 630px) {
+  .page-title { min-width: 0; max-width: 100%; }
+  .mindgarden-node-label { font-size: 32px; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }

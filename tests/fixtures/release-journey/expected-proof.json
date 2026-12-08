@@ -103,7 +103,7 @@
   "schema": "mindgarden.synthetic-release-journey/v1",
   "site": {
     "kind": "content",
-    "revision": "sha256:bbea8156b3ae8aa2d17f9b90d9e3430e189be1d7869e91385402e0ed954357d2",
+    "revision": "sha256:f7af58fbbe86eae07c8f0fddc1f8160f2b04083f3d793f05c8dcb75da4a3d519",
     "routes": [
       {
         "path": "notes/release-public-procedure/index.html",

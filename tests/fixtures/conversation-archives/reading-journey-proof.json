@@ -53,7 +53,7 @@
     "context_sha256": "91d4ee513d2a379403a8223176a68ed80e74579f4b7170a56d55572f29bb9167",
     "descriptor_revision": "sha256:5ec1622bd2f1d2de2bcbf6d178033548824bbb444f9f763a6459bb01d6114ead",
     "rendering": "static-projection-only; actual browser proof is separately recorded",
-    "site_revision": "sha256:2ff3e596fd27fccb8913a410bc79e5c8f45598e6bde102138f6a942c62ee88c4",
+    "site_revision": "sha256:31d41e59e958d5f1f15831d910567575e9c5e3ee786c20e36d3937ee4770cff0",
     "source_reference": {
       "content_sha256": "844d4581e4f19e74c4417bc1ecc32e5646f75a584c60505e7bfdc88b7ea2152e",
       "locator": "lines:1-1",

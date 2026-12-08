@@ -29,7 +29,7 @@ support. Real personal execution still waits for the owning accepted contracts.
 | Interface | Verified state |
 | --- | --- |
 | Mindcap normalized Chrome bookmark metadata v0.1 | Tested bounded fields: schema, provider, profile/provider identity, title, URL, folder list, source JSON locator; preserve complete input bytes |
-| Mindcap v1 provider-neutral bundle / #35 deltas | Verified exact ZIP and metadata evidence; separate Chrome delta qualified in the rehearsal, with production queue update unavailable |
+| Mindcap v1 provider-neutral bundle / #35 deltas | The rehearsal verified exact ZIP and metadata evidence and a separate Chrome delta. The production queue update remains open. |
 | Mindcap draft #37 at `d568285c3089f690b345029ed88eeda749327b99` | Separate capture/manual-review helper inspected; it explicitly leaves #35 handoff/incremental work open. No code copied |
 | Local comparison catalog | Explicit `mindgarden.local-bookmark-catalog/v1` URL selection; exact-string comparison only, not an Akashic canonicalization contract |
 | Akashic #173 freshness observations | Akashic's merged private freshness join reads the synthetic export in the rehearsal. The Mindgarden cleanup's observed-redirect proposals remain deferred |
