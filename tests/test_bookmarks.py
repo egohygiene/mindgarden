@@ -146,6 +146,72 @@ class BookmarkTests(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, "BOOKMARK_STALE"):
             self.plan(previous=prior, previous_sha256="0" * 64)
 
+    def assert_replaced_input_is_rejected(self, input_path, replacement, *options):
+        request = self.root / "request.json"
+        request.write_bytes(canonical_json(self.request))
+        plan = self.root / "private-plan.json"
+        next_revision = self.root / "replacement.json"
+        next_revision.write_bytes(replacement)
+        open_file = Path.open
+
+        def replace_after_open(path, *args, **kwargs):
+            stream = open_file(path, *args, **kwargs)
+            if path == input_path and next_revision.exists():
+                next_revision.replace(input_path)
+            return stream
+
+        arguments = [
+            "bookmarks",
+            "--classification",
+            "personal",
+            "--input",
+            str(self.source),
+            "--catalog",
+            str(self.catalog),
+            "--request",
+            str(request),
+            "--plan-file",
+            str(plan),
+            *options,
+        ]
+        with (
+            patch.object(Path, "open", new=replace_after_open),
+            redirect_stdout(io.StringIO()) as output,
+            redirect_stderr(io.StringIO()) as errors,
+        ):
+            self.assertEqual(main(arguments), 3)
+        self.assertIn("BOOKMARK_STALE", errors.getvalue())
+        self.assertEqual(output.getvalue(), "")
+        self.assertFalse(plan.exists())
+        self.assertEqual(input_path.read_bytes(), replacement)
+
+    def test_catalog_checksum_covers_the_bytes_used_for_comparison(self):
+        replacement = canonical_json(
+            {"schema": "mindgarden.local-bookmark-catalog/v1", "urls": []}
+        )
+        self.assertNotEqual(self.catalog.read_bytes(), replacement)
+        self.request["catalog_sha256"] = digest_bytes(replacement)
+        self.assert_replaced_input_is_rejected(self.catalog, replacement)
+
+    def test_prior_receipt_checksum_covers_the_bytes_used_to_resume(self):
+        original = deepcopy(self.request)
+        self.request.update(limit=3, decisions=original["decisions"][:3])
+        _, files = self.plan()
+        receipt_path = self.root / "previous-receipt.json"
+        receipt_path.write_bytes(files["review-receipt.json"])
+        changed = json.loads(files["review-receipt.json"])
+        changed["reviewed_decisions"][2]["new_folders"] = ["Revised synthetic folder"]
+        replacement = canonical_json(changed)
+        self.request = original
+        self.request.update(
+            offset=3,
+            prior_receipt_sha256=digest_bytes(replacement),
+            decisions=original["decisions"][3:],
+        )
+        self.assert_replaced_input_is_rejected(
+            receipt_path, replacement, "--previous-receipt", str(receipt_path)
+        )
+
     def test_ambiguous_identity_and_implicit_duplicates_fail_without_overwrite(self):
         data = json.loads(self.source.read_text())
         data["bookmark_records"][1]["source_guid"] = data["bookmark_records"][0][
