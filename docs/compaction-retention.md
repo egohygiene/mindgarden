@@ -131,10 +131,14 @@ preserves the original authored inputs and their verification material.
 
 Expiration is the earlier of creation plus model-context TTL and session expiry.
 Plan/apply/check revalidate current authority and evidence; expired, revoked,
-changed or corrupted inputs cannot yield a valid bundle. Expired files remain on
-disk for owner inspection. Consumers must use the checked path before reuse;
-this is not encryption, secure erasure, a background retention job or enforcement
-against another process reading files directly. It never deletes source objects.
+changed or corrupted inputs cannot yield a valid bundle. The proof expires at
+the exact deadline. The bundle operation rechecks that deadline during saved
+inventory access and after final output validation. If verification reaches the
+deadline before returning its result, the CLI reports `COMPACTION_EXPIRED`.
+Expired files remain on disk for owner inspection. Consumers must verify the
+bundle before reuse. The check governs Mindgarden's own reads. Encryption,
+secure erasure, scheduled retention and access by other processes remain outside
+that boundary. Original source objects stay intact.
 Refreshing authority can require a new complete bundle even when unrelated node
 revisions are reusable. `invalidated_nodes` retains selective revision evidence;
 automatic incremental scheduling remains open.

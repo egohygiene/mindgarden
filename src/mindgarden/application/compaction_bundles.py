@@ -23,6 +23,13 @@ from .federation import export_destination
 from .query import QueryContext
 
 
+def _require_active_proof(context, created, expires):
+    if not created <= context.clock() < expires:
+        raise ContractError(
+            "COMPACTION_EXPIRED: proof is expired or not yet active; review a new bundle"
+        )
+
+
 def plan_compaction_bundle(
     context, plan, created_at, *, curation=None, source_only=False
 ):
@@ -47,10 +54,7 @@ def plan_compaction_bundle(
         created + timedelta(seconds=plan["retention"]["model_context"]["ttl_seconds"]),
         datetime.fromisoformat(context.session["expires_at"].replace("Z", "+00:00")),
     )
-    if created > context.clock() or context.clock() >= expires:
-        raise ContractError(
-            "COMPACTION_EXPIRED: proof is expired or not yet active; review a new bundle"
-        )
+    _require_active_proof(context, created, expires)
     report["retention"]["enforcement"] = "private-bundle-live-authority-and-expiry"
     bundle = {
         "schema": "mindgarden.compaction-bundle/v1",
@@ -86,6 +90,7 @@ def plan_compaction_bundle(
         )
     context.ensure_bundle(complete_generated(files, preview["plan_sha256"]))
     context.ensure_output(content)
+    _require_active_proof(context, created, expires)
     return preview, files
 
 
@@ -109,6 +114,12 @@ def run_compaction_bundle(arguments):
         )
 
     preview, files = current()
+    created = datetime.fromisoformat(preview["bundle"]["created_at"])
+    expires = datetime.fromisoformat(preview["bundle"]["expires_at"])
+
+    def check_live():
+        context.check_live()
+        _require_active_proof(context, created, expires)
 
     def verify():
         if current() != (preview, files):
@@ -124,7 +135,7 @@ def run_compaction_bundle(arguments):
             directory,
             files,
             expected_digest=preview["plan_sha256"],
-            check_live=context.check_live,
+            check_live=check_live,
             validate_output=context.ensure_bundle,
             verify_inputs=verify,
         )
@@ -134,7 +145,7 @@ def run_compaction_bundle(arguments):
             files,
             arguments.plan_digest,
             preview["plan_sha256"],
-            check_live=context.check_live,
+            check_live=check_live,
             validate_output=context.ensure_bundle,
             verify_inputs=verify,
         )
@@ -146,6 +157,8 @@ def run_compaction_bundle(arguments):
         }
     else:
         result = preview
-    context.ensure_output(canonical_json(result))
-    print(canonical_json(result).decode(), end="")
+    content = canonical_json(result)
+    context.ensure_output(content)
+    _require_active_proof(context, created, expires)
+    print(content.decode(), end="")
     return 0
