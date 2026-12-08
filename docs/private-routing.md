@@ -88,15 +88,32 @@ mindgarden route --local-config /private/bindings.json --recover \
 
 Recovery verifies every explicit binding, lock, temporary path and before/after
 checksum before modifying any tree. An uncommitted journal rolls back; a committed
-journal finalizes cleanup. Repeating interrupted cleanup converges. An unexpected
-human change or corrupted last original stops recovery with evidence retained;
-restore the verified original rather than deleting the journal or backup. Recovery
-also loads bindings when a locked garden is temporarily between tree selections.
+journal finalizes cleanup. Before deleting obsolete stages or backups, recovery
+checksums its cleanup checkpoint after verifying the exact committed or restored
+canonical tree in every garden. A retry rechecks those fingerprints and owned
+sibling paths before removing any residue, even if the previous cleanup already
+deleted a backup's manifest. All garden locks stay in place until temporary tree
+cleanup is complete. An unexpected canonical change, unsafe path or corrupted
+original needed for rollback stops recovery with the evidence retained. Restore
+the verified original to resume a pending rollback. Recovery also loads bindings
+when a locked garden is temporarily between tree selections.
+An older journal without a cleanup checkpoint still requires its untouched
+backups to verify before it can record a checkpoint.
 
 `tests/test_routing.py` builds synthetic repository, organization, personal and
 public gardens and exercises explained fallback, no fallback, stable references,
 public review, reruns, conflict refusal, partial selection failure and failed
 rollback followed by CLI recovery. Full #14 and #30 integration remains open.
+
+`tests/test_routing_lifecycle.py` reproduces an interruption during removal of
+the second backup of a reviewed private move. Recovery refuses a changed
+canonical target, unexpected symlink or mismatched temporary path. With the
+exact targets back in place it finishes cleanup, and replay of the reviewed
+move verifies the existing result. The same regression suite proves that a
+failed cleanup checkpoint write leaves both backups intact and a corrupted
+last original still blocks pending rollback. These are local process failure
+checks under the single-writer contract. Wider filesystem and power-loss
+behavior remain separate.
 
 ## Private move and merge checkpoint
 
