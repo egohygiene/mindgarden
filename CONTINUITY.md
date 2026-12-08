@@ -7,13 +7,13 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-08T23:01:10Z'
+  updated_at: '2026-12-08T23:01:48Z'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Reject non-regular files in filesystem vault inventory and verified reads while retaining original objects.
+  purpose: Preserve local portal recovery when writing or syncing its final ownership receipt is interrupted.
   includes:
   - listed-criteria acceptance audit
   - bounded ready integration checkpoints and tested merges
@@ -64,63 +64,67 @@ scope:
   - docs/document-ingestion.md
   - docs/drive-normalization.md
   - docs/source-vault.md
+  - docs/portal-composition.md
 work:
-  objective: Reject non-regular files in filesystem vault inventory and verified reads while retaining original objects.
+  objective: Preserve local portal recovery when writing or syncing its final ownership receipt is interrupted.
   success_conditions:
   - Complete bounded synthetic checkpoints with exact evidence and explicit review authority.
   - Preserve Python/v0, original sources, live scope enforcement and proposed ADR status.
   - Keep real inputs/credentials outside the repository and report unavailable live/private contracts honestly.
   active_issue:
     provider: github
-    id: egohygiene/mindgarden#45
-    url: https://github.com/egohygiene/mindgarden/issues/45
+    id: egohygiene/mindgarden#18
+    url: https://github.com/egohygiene/mindgarden/issues/18
   next:
     kind: action
-    id: review-bounded-45-checkpoint
-    description: 'Review #199 first. Continue with the portal composition receipt checkpoint and run recovery plus
-      browser checks on the combined branch.'
+    id: review-bounded-18-checkpoint
+    description: 'Review #199 then #200. Once the Studio exact chat citation draft is stacked, rerun the local portal,
+      storage, CLI, and browser checks together.'
     readiness: ready
     references:
-    - docs/source-vault.md
-    - https://github.com/egohygiene/mindgarden/pull/199
+    - docs/portal-composition.md
+    - https://github.com/egohygiene/mindgarden/pull/200
     depends_on: []
 state:
   base:
-    ref: refs/heads/main
-    revision: a3de1cd3fb0a40578426f5e6a0763b2b4c87f301
-    verified_at: '2026-12-08T23:01:10Z'
+    ref: refs/heads/fix/45-check-vault-file-types
+    revision: e4996c387bd70c26cc745c5e656013a6919572ef
+    verified_at: '2026-12-08T23:01:48Z'
   candidate:
-    branch: fix/45-check-vault-file-types
-    revision: d8377455811e8ae59dfd4ef82fd6c25e1a0bcc23
+    branch: fix/18-retry-portal-receipt
+    revision: 9faf9fa58e9cd9ac92a8df8369ee4d04261bc4ca
     handoff_state: ready-for-review
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#199
-      url: https://github.com/egohygiene/mindgarden/pull/199
+      id: egohygiene/mindgarden#200
+      url: https://github.com/egohygiene/mindgarden/pull/200
   live:
     status: verified
-    observed_at: '2026-12-08T23:01:10Z'
+    observed_at: '2026-12-08T23:01:48Z'
     default_branch_revision: a3de1cd3fb0a40578426f5e6a0763b2b4c87f301
     issue_state: open
     pull_request_state: draft
-    notes: "PRs #196\u2013#198 merged in order with verified trees at a3de1cd. Current draft review order is #199."
+    notes: "PRs #196\u2013#198 merged in order with verified trees at a3de1cd. Current draft review order is #199\
+      \ \u2192 #200."
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-08T23:01:10Z'
+  reviewed_at: '2026-12-08T23:01:48Z'
   reviewed_by: codex
   evidence:
-  - command: PYTHONPATH=src python -m unittest tests.test_local_vault -q
+  - command: PYTHONPATH=src python -m unittest tests.test_portal.PortalTests.test_receipt_sync_failure_leaves_complete_site_and_allows_same_cli_plan
+      tests.test_portal.PortalTests.test_changed_source_while_staging_never_commits_receipt tests.test_portal.PortalTests.test_late_receipt_creation_verifies_identical_bytes_and_preserves_conflicts
+      -q
     outcome: passed
-    notes: Eight cases each with Python 3.12.14 and python3.13 (3.13.5). No skips on the local Linux host.
-    observed_at: '2026-12-08T23:01:10Z'
-  - command: git diff --exit-code 7c10f92 HEAD && git diff --check a3de1cd...HEAD
+    notes: 'Three on Python 3.12.14 in 23.134s. Two previous faults reproduced on old #198.'
+    observed_at: '2026-12-08T23:01:48Z'
+  - command: git diff --check e4996c3...HEAD
     outcome: passed
-    notes: Candidate on the newly merged baseline matches the tested checkpoint exactly.
-    observed_at: '2026-12-08T23:01:10Z'
+    notes: Candidate adds the local portal receipt change and synthetic evidence.
+    observed_at: '2026-12-08T23:01:48Z'
   environment_limitations:
-  - The local files and portable reference contract are covered. Remote and encrypted adapters, owner policy, and
-    approved private pilot remain separate work. The broader local storage suite was running when this draft was opened.
+  - 'The supported path is local same-filesystem composition. Whole-portal promotion, Relay #40 adoption and the actual
+    Empathy mount have their own acceptance. No hosted surface was changed.'
   - Hosted checks are independent of local verification.
 privacy:
   classification: public-repository
@@ -141,39 +145,39 @@ privacy:
 
 ## Purpose and precedence
 
-Reject non-regular files in filesystem vault inventory and verified reads while retaining original objects.
+Preserve local portal recovery when writing or syncing its final ownership receipt is interrupted.
 
 ## Resume protocol
 
-Refresh live GitHub state before acting. Read [Draft #199](https://github.com/egohygiene/mindgarden/pull/199) and the [checkpoint guide](docs/source-vault.md).
+Refresh live GitHub state before acting. Read [Draft #200](https://github.com/egohygiene/mindgarden/pull/200) and the [checkpoint guide](docs/portal-composition.md).
 
 ## Current objective and success conditions
 
-Exercise the supported local checkpoint for #45 with synthetic fixtures and preserve the existing authority model.
+Exercise the supported local checkpoint for #18 with synthetic fixtures and preserve the existing authority model.
 
 ## State snapshot
 
-Main is `a3de1cd` after the ordered merge of #196 through #198. Each merge tree matched its reviewed draft head. [Draft #199](https://github.com/egohygiene/mindgarden/pull/199) on `fix/45-check-vault-file-types` has functional revision `d837745`.
+Main is `a3de1cd` after the ordered merge of #196 through #198. Each merge tree matched its reviewed draft head. [Draft #200](https://github.com/egohygiene/mindgarden/pull/200) on `fix/18-retry-portal-receipt` has functional revision `9faf9fa`.
 
 ## Completed and material changes
 
-Vault inventory now reports recognized object paths of the wrong file type as corrupted and unknown special entries as unsupported. Manifest and object reads use regular-file checks before and after opening to avoid a blocking read. Audit and export preserve the original bytes and unexpected entries.
+The compositor stages and syncs its final receipt, rechecks the current reviewed input and composed output, then installs the complete bytes without replacing a competing file. A failure preserves the complete garden and leaves the prior reviewed digest usable for an unchanged retry.
 
 ## Validation and review evidence
 
-Eight local vault tests passed per supported interpreter. The old engine returned a verified audit despite named pipes, lacked the nonblocking object open, and missed the replaced manifest descriptor. The replayed functional tree matches the tested patch exactly.
+Three focused regressions passed locally. An interrupted receipt sync and source mutation during staging both reproduced spurious final receipts on the prior implementation. Separate fixtures verify identical and conflicting receipt races. The wider suites were running when this draft was opened.
 
 ## Blockers, risks, unknowns, and deferred work
 
-The local files and portable reference contract are covered. Remote and encrypted adapters, owner policy, and approved private pilot remain separate work. The broader local storage suite was running when this draft was opened.
+The supported path is local same-filesystem composition. Whole-portal promotion, Relay #40 adoption and the actual Empathy mount have their own acceptance. No hosted surface was changed.
 
 ## Next dependency-ready work
 
-Review #199 first. Continue with the portal composition receipt checkpoint and run recovery plus browser checks on the combined branch.
+Review #199 then #200. Once the Studio exact chat citation draft is stacked, rerun the local portal, storage, CLI, and browser checks together.
 
 ## Parallel changes and reconciliation
 
-The draft review order is #199. The individual checkpoints are independently scoped. The stack keeps the handoff and combined checkout reproducible.
+The draft review order is #199 → #200. The individual checkpoints are independently scoped. The stack keeps the handoff and combined checkout reproducible.
 
 ## Privacy and redaction
 
