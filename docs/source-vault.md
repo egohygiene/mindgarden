@@ -52,8 +52,11 @@ mindgarden validate --repository-root "/private/garden" \
 Initialization is previewed and digest-bound, refuses unowned nonempty roots,
 and is idempotent. Objects are staged and linked into place without replacing
 existing content, then checked on reads. Symlinks, conflicting checksums and
-unknown formats fail closed. Missing bindings produce incomplete general source
-validation, not successful integrity verification.
+unknown formats fail closed. Manifests and immutable objects must be regular
+files. Audit reports special entries such as named pipes as invalid and export
+requires a verified inventory. Reading a damaged vault returns an integrity
+error without waiting for input from a pipe. Missing bindings leave general
+source validation incomplete.
 
 Capabilities are runtime-discovered: immutable put/read/checksums, audit,
 deterministic export, clean restore and copy/verify/rebind relocation exist.

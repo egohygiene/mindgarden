@@ -7,12 +7,34 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import tempfile
 
-from ..domain.contracts import canonical_json, digest_bytes, read_object, safe_path
+from ..domain.contracts import canonical_json, digest_bytes, safe_path, strict_json
 from ..domain.storage import ContentState, content_digest
 from ..domain.validation import ContractError
 from .vault_bundle import MAX_BUNDLE_BYTES, MAX_OBJECT_BYTES, MAX_OBJECTS, MAX_PAYLOAD_BYTES, pack_bundle, unpack_bundle
+
+
+def _read_regular_file(path: Path, maximum: int, oversized_error: str) -> bytes:
+    if not stat.S_ISREG(path.lstat().st_mode):
+        raise ContractError("VAULT_CORRUPTED: expected a regular vault file")
+    # A replacement after lstat must neither block at open nor be read as data.
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    descriptor = os.open(path, flags)
+    try:
+        info = os.fstat(descriptor)
+        if not stat.S_ISREG(info.st_mode):
+            raise ContractError("VAULT_CORRUPTED: expected a regular vault file")
+        if info.st_size > maximum:
+            raise ContractError(oversized_error)
+        with os.fdopen(descriptor, "rb", closefd=False) as source:
+            content = source.read(maximum + 1)
+    finally:
+        os.close(descriptor)
+    if len(content) > maximum:
+        raise ContractError("VAULT_CORRUPTED: vault file exceeds its supported read budget")
+    return content
 
 
 class FilesystemVault:
@@ -75,7 +97,13 @@ class FilesystemVault:
         if not self.root.is_dir():
             raise ContractError("VAULT_UNAVAILABLE: configured storage is unavailable")
         try:
-            observed = read_object(safe_path(self.root, "vault.json"))
+            content = _read_regular_file(
+                safe_path(self.root, "vault.json"), 2_000_000,
+                "VAULT_CORRUPTED: storage manifest exceeds the metadata budget",
+            )
+            observed = strict_json(content)
+            if not isinstance(observed, dict):
+                raise ContractError("VAULT_CORRUPTED: storage manifest must be an object")
         except (OSError, ContractError) as error:
             raise ContractError("VAULT_CORRUPTED: storage manifest cannot be verified") from error
         if observed != self.manifest():
@@ -114,14 +142,10 @@ class FilesystemVault:
 
     def _read(self, content_id: str) -> bytes:
         self._check_root()
-        path = self._object_path(content_id)
-        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
-        with os.fdopen(os.open(path, flags), "rb") as source:
-            if os.fstat(source.fileno()).st_size > MAX_OBJECT_BYTES:
-                raise ContractError("VAULT_UNSUPPORTED: object exceeds the bounded filesystem format")
-            content = source.read(MAX_OBJECT_BYTES + 1)
-        if len(content) > MAX_OBJECT_BYTES:
-            raise ContractError("VAULT_CORRUPTED: object exceeds its supported read budget")
+        content = _read_regular_file(
+            self._object_path(content_id), MAX_OBJECT_BYTES,
+            "VAULT_UNSUPPORTED: object exceeds the bounded filesystem format",
+        )
         if digest_bytes(content) != content_digest(content_id):
             raise ContractError("VAULT_CORRUPTED: immutable content checksum differs")
         return content
@@ -187,33 +211,29 @@ class FilesystemVault:
 
     def audit(self, expected: set[str] | None = None) -> dict:
         self._check_root()
-        objects = safe_path(self.root, "objects")
         results = []
         for path in sorted(self.root.rglob("*")):
             relative = path.relative_to(self.root).as_posix()
-            if path.is_symlink():
+            mode = path.lstat().st_mode
+            if stat.S_ISLNK(mode):
                 raise ContractError("PATH_SYMLINK: vault inventory contains a symlink")
-            if path.is_file() and relative != "vault.json" and not relative.startswith("objects/"):
-                results.append({"content_id": None, "state": "unsupported"})
-            if path.is_dir() and not (relative in {"objects", "objects/sha256"}
-                                      or re.fullmatch(r"objects/sha256/[0-9a-f]{2}", relative)):
-                results.append({"content_id": None, "state": "unsupported"})
-        if objects.exists() and not objects.is_dir():
-            raise ContractError("VAULT_CORRUPTED: object ownership root is not a directory")
-        if objects.exists():
-            for path in sorted(objects.rglob("*")):
-                if path.is_symlink():
-                    raise ContractError("PATH_SYMLINK: vault inventory contains a symlink")
-                if not path.is_file():
-                    continue
-                content_id = "sha256:" + path.name
-                try:
-                    expected_path = self._object_path(content_id)
-                except ContractError:
+            if relative == "objects" and not stat.S_ISDIR(mode):
+                raise ContractError("VAULT_CORRUPTED: object ownership root is not a directory")
+            if stat.S_ISDIR(mode):
+                if (relative not in {"objects", "objects/sha256"}
+                        and not re.fullmatch(r"objects/sha256/[0-9a-f]{2}", relative)):
                     results.append({"content_id": None, "state": "unsupported"})
-                    continue
-                results.append({"content_id": content_id,
-                                "state": self.state(content_id).value if path == expected_path else "corrupted"})
+                continue
+            if relative == "vault.json" and stat.S_ISREG(mode):
+                continue
+            if not relative.startswith("objects/") or not re.fullmatch(r"[0-9a-f]{64}", path.name):
+                results.append({"content_id": None, "state": "unsupported"})
+                continue
+            content_id = "sha256:" + path.name
+            state = ContentState.CORRUPTED
+            if stat.S_ISREG(mode) and path == self._object_path(content_id):
+                state = self.state(content_id)
+            results.append({"content_id": content_id, "state": state.value})
         represented = {item["content_id"] for item in results}
         for content_id in sorted(expected or set()):
             content_digest(content_id)
