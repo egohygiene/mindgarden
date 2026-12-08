@@ -431,7 +431,7 @@ const diagnostics = {
   CHATGPT_OAUTH_DEPENDENCY: "The Studio Python environment needs the ChatGPT verification dependencies.",
   BOOKLET_REVIEW: "The approved booklet changed. Preview and review it again.",
   BOOKLET_UNAVAILABLE: "The booklet is unavailable in this session.",
-  BOOKLET_STALE: "The selected request changed. Restart Studio with the current reviewed request.",
+  BOOKLET_STALE: "The selected request changed. Reload the reviewed request before opening a new preview.",
   BOOKLET_FORMAT: "This request could not be rendered as a monthly booklet.",
 } as const;
 
@@ -454,7 +454,7 @@ function remoteError(value: unknown, status: number): GardenApiError {
 }
 
 type Endpoint = "garden" | "session" | "search" | "note" | "evidence" | "context" | "connectors"
-  | "assistant/preview" | "assistant/run" | "booklet/selection" | "booklet/preview" | "booklet/artifact" | "booklet/correction" | "booklet/source"
+  | "assistant/preview" | "assistant/run" | "booklet/selection" | "booklet/reload" | "booklet/preview" | "booklet/artifact" | "booklet/correction" | "booklet/source"
   | "models" | "models/check" | "models/preview" | "models/run" | "models/install/preview" | "models/install"
   | "diagnostics" | "models/chatgpt/connection" | `models/chatgpt/${ChatGPTConnectionAction}`;
 
@@ -645,6 +645,9 @@ export function createGardenClient(access: string | null) {
     },
     async bookletSelection(signal?: AbortSignal): Promise<BookletSelection> {
       return readValue(privateBookletSelection, await request(access, "booklet/selection", {}, signal));
+    },
+    async reloadBooklet(signal?: AbortSignal): Promise<BookletSelection> {
+      return readValue(privateBookletSelection, await request(access, "booklet/reload", {}, signal, {}));
     },
     async bookletPreview(selection: BookletSelection, signal?: AbortSignal): Promise<BookletPreview> {
       const { month, timezone, accounts, selection_sha256 } = selection;

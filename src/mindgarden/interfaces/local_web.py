@@ -76,7 +76,9 @@ MAX_POST_BYTES = 4096
 STREAM_PAUSE_SECONDS = 0.14
 ASSISTANT_POST = frozenset({"/api/assistant/preview", "/api/assistant/run"})
 BOOKLET_POST = frozenset({"/api/booklet/preview", "/api/booklet/artifact", "/api/booklet/correction"})
-PRIVATE_BOOKLET_POST = (BOOKLET_POST - {"/api/booklet/correction"}) | {"/api/booklet/source"}
+PRIVATE_BOOKLET_POST = (BOOKLET_POST - {"/api/booklet/correction"}) | {
+    "/api/booklet/source", "/api/booklet/reload",
+}
 MODEL_POST = {
     "/api/models/check": ("check", {"provider"}),
     "/api/models/preview": ("preview", {"provider", "model"}),
@@ -174,7 +176,7 @@ def browser_error(error: ContractError) -> RequestError:
     if code in {"ASSISTANT_INVALID", "BOOKLET_FORMAT"}:
         return RequestError(HTTPStatus.BAD_REQUEST, code, "Choose a supported bounded preview or run request.")
     if code == "BOOKLET_STALE":
-        return RequestError(HTTPStatus.CONFLICT, code, "Restart Studio with the current reviewed booklet request.")
+        return RequestError(HTTPStatus.CONFLICT, code, "Reload the selected reviewed booklet request.")
     if code in {"ASSISTANT_APPROVAL", "BOOKLET_REVIEW"}:
         return RequestError(HTTPStatus.CONFLICT, code, "Preview and approve the current selection again.")
     if code in {"ASSISTANT_FOCUS", "BOOKLET_UNAVAILABLE"}:
@@ -204,6 +206,12 @@ def browser_error(error: ContractError) -> RequestError:
     if code == "EVIDENCE_UNAVAILABLE":
         return unavailable()
     return RequestError(HTTPStatus.SERVICE_UNAVAILABLE, "WEB_UNAVAILABLE", "The explicit local view could not be verified.")
+
+
+def check_browser_output(context: QueryContext, body: bytes) -> None:
+    if len(body) > MAX_RESPONSE_BYTES:
+        raise ContractError("QUERY_BUDGET: browser output exceeds its byte ceiling")
+    context.ensure_output(body)
 
 
 def note_summary(record: dict) -> dict:
@@ -425,7 +433,13 @@ class GardenHandler(BaseHTTPRequestHandler):
             ))
         elif path == "/api/booklet/selection" and self.server.reviewed_booklet is not None:
             parameters(raw_query, set())
-            body = canonical_json(self.server.reviewed_booklet.describe(context))
+            with self.server.booklet_lock:
+                selected = self.server.reviewed_booklet
+                body = canonical_json(selected.describe(context))
+                check_browser_output(context, body)
+                selected.check_current()
+                context.check_live()
+                return body
         elif path == "/api/session":
             parameters(raw_query, set())
             verified_metadata(context)
@@ -463,9 +477,7 @@ class GardenHandler(BaseHTTPRequestHandler):
                 body = canonical_json(evidence_payload(context, args["ref"], int(args["citation"])))
         else:
             raise unavailable()
-        if len(body) > MAX_RESPONSE_BYTES:
-            raise ContractError("QUERY_BUDGET: browser output exceeds its byte ceiling")
-        context.ensure_output(body)
+        check_browser_output(context, body)
         return body
 
     def connectors(self, context: QueryContext) -> dict:
@@ -530,7 +542,14 @@ class GardenHandler(BaseHTTPRequestHandler):
         action = self.path.rsplit("/", 1)[-1]
         if self.server.reviewed_booklet is not None:
             with self.server.booklet_lock:
-                return self.private_booklet_post(context, action, value)
+                selected = self.server.reviewed_booklet
+                if action == "reload":
+                    return self.reload_booklet(context, selected, value)
+                response = self.private_booklet_post(context, action, value, selected)
+                check_browser_output(context, response[1])
+                selected.check_current()
+                context.check_live()
+                return response
         expected = {"month"}
         if action in {"artifact", "correction"}:
             expected.add("plan_sha256")
@@ -557,10 +576,26 @@ class GardenHandler(BaseHTTPRequestHandler):
         with self.server.booklet_lock:
             return self.booklet_edition(context, action, month, digest, value.get("format"), selection)
 
-    def private_booklet_post(self, context, action, value):
+    def reload_booklet(
+        self, context: QueryContext, selected: ReviewedBooklet, value: dict,
+    ) -> tuple[str, bytes, None]:
+        from ..application.booklet import ReviewedBooklet
+
+        if value:
+            raise bad_query()
+        refreshed = ReviewedBooklet.load(
+            context, selected.path, selected.timezone, generation=selected.generation + 1,
+        )
+        body = canonical_json(refreshed.describe(context))
+        check_browser_output(context, body)
+        refreshed.check_current()
+        context.check_live()
+        self.server.reviewed_booklet = refreshed
+        return JSON, body, None
+
+    def private_booklet_post(self, context, action, value, selected):
         from ..application.booklet import booklet_artifact, booklet_preview, booklet_source
 
-        selected = self.server.reviewed_booklet
         expected = {"selection_sha256"}
         if action != "preview":
             expected.update({"plan_sha256", "format" if action == "artifact" else "citation"})
@@ -689,12 +724,8 @@ class GardenHandler(BaseHTTPRequestHandler):
             else:
                 run = False
                 mime, body, filename = self.booklet_post(context, value)
-            if not run:
-                if len(body) > MAX_RESPONSE_BYTES:
-                    raise ContractError("QUERY_BUDGET: browser output exceeds its byte ceiling")
-                context.ensure_output(body)
-                if booklet and self.server.reviewed_booklet is not None:
-                    self.server.reviewed_booklet.check_current()
+            if not run and not (booklet and self.server.reviewed_booklet is not None):
+                check_browser_output(context, body)
         except RequestError as error:
             self.respond_error(error)
         except ContractError as error:
