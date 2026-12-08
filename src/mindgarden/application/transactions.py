@@ -147,9 +147,11 @@ def apply_group(plans: dict[str, ChangePlan], reviewed_digest: str, *, expected_
                 descriptor = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             except FileExistsError as error:
                 raise ContractError("WRITE_LOCKED: another operation or recovery owns a target") from error
+            # Exclusive creation gives this operation ownership even if writing
+            # or closing the descriptor fails before a journal exists.
+            locks.append(lock)
             with os.fdopen(descriptor, "wb") as output:
                 output.write(canonical_json({"schema": "mindgarden.routing-lock/v1", "plan_sha256": expected_digest}))
-            locks.append(lock)
         completed = [plan.verify(plan.digest) for plan in plans.values()]
         if all(completed):
             validate({key: plan.root / ".garden" for key, plan in plans.items()})

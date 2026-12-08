@@ -1,6 +1,6 @@
 """Explained routing, explicit public review, canonical homes and recovery."""
 
-from contextlib import redirect_stdout
+from contextlib import contextmanager, redirect_stdout
 from copy import deepcopy
 import io
 import json
@@ -186,6 +186,58 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(before, {key: garden_fingerprint(item["root"]) for key, item in self.bindings.gardens.items()})
         self.assertFalse(journal_path(self.bindings, plan.digest).exists())
         self.assertTrue(plan.apply(plan.digest))
+
+    def test_incomplete_second_lock_write_preserves_originals_and_allows_exact_retry(self):
+        plan = self.plan()
+        digest = plan.digest
+        roots = [change.root for _, change in sorted(plan.changes.items())]
+        before = {root: garden_fingerprint(root) for root in roots}
+        open_stream = os.fdopen
+        opened = 0
+
+        @contextmanager
+        def interrupt_second_lock(descriptor, mode):
+            nonlocal opened
+            opened += 1
+            with open_stream(descriptor, mode) as stream:
+                if opened == 2:
+                    stream.write(b'{"schema":')
+                    stream.flush()
+                    raise OSError("Synthetic lock write interruption")
+                yield stream
+
+        with (
+            patch("mindgarden.application.transactions.os.fdopen", side_effect=interrupt_second_lock),
+            self.assertRaisesRegex(OSError, "Synthetic lock write interruption"),
+        ):
+            plan.apply(digest)
+
+        self.assertEqual(opened, 2)
+        self.assertFalse(journal_path(self.bindings, digest).exists())
+        self.assertEqual(before, {root: garden_fingerprint(root) for root in roots})
+        for root in roots:
+            self.assertFalse((root / ".mindgarden-write.lock").exists())
+            self.assertEqual(list(root.glob(".mindgarden-route-*")), [])
+        with redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(main([
+                "route", "--local-config", str(self.configuration), "--catalog", str(self.catalog_path),
+                "--input", str(self.request_path), "--apply", "--plan-digest", digest,
+            ]), 0)
+        self.assertTrue(json.loads(output.getvalue())["applied"])
+
+    def test_preexisting_later_lock_is_preserved_when_acquisition_stops(self):
+        plan = self.plan()
+        first, second, *_ = [change.root for _, change in sorted(plan.changes.items())]
+        existing = second / ".mindgarden-write.lock"
+        marker = b"Synthetic lock owned by another operation"
+        existing.write_bytes(marker)
+
+        with self.assertRaisesRegex(ContractError, "WRITE_LOCKED"):
+            plan.apply(plan.digest)
+
+        self.assertEqual(existing.read_bytes(), marker)
+        self.assertFalse((first / ".mindgarden-write.lock").exists())
+        self.assertFalse(journal_path(self.bindings, plan.digest).exists())
 
     def test_failed_rollback_retains_last_original_and_explicit_recovery_converges(self):
         plan = self.plan(); replace = os.replace

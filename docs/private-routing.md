@@ -79,6 +79,9 @@ order, stages and validates the combined result, and persists a private operatio
 journal beside the local bindings before selecting any tree. Ordinary validation
 and combined reads refuse a locked state. A selection failure restores all
 originals. A failed rollback retains the journal, locks and last original backups.
+If creating or writing a target lock fails before journaling, apply removes the
+locks it acquired and leaves pre-existing locks alone. After the write problem
+is resolved, an unchanged reviewed plan can retry directly.
 There is no claim of a distributed filesystem transaction or multi-writer isolation.
 
 ```sh
@@ -102,8 +105,8 @@ backups to verify before it can record a checkpoint.
 
 `tests/test_routing.py` builds synthetic repository, organization, personal and
 public gardens and exercises explained fallback, no fallback, stable references,
-public review, reruns, conflict refusal, partial selection failure and failed
-rollback followed by CLI recovery. Full #14 and #30 integration remains open.
+public review, reruns, conflict refusal, partial lock or selection failure and
+failed rollback followed by CLI recovery. Full #14 and #30 integration remains open.
 
 `tests/test_routing_lifecycle.py` reproduces an interruption during removal of
 the second backup of a reviewed private move. Recovery refuses a changed
