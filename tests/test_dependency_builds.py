@@ -7,15 +7,22 @@ import json
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 from mindgarden.application.dependency_builds import plan_build, reconcile_build
-from mindgarden.adapters.generated_files import apply_generated
-from mindgarden.domain.contracts import canonical_json
+from mindgarden.adapters.generated_files import (
+    MARKER,
+    apply_generated,
+    verify_generated,
+)
+from mindgarden.adapters.registry_files import MAX_CONTROL_BYTES, read_control
+from mindgarden.domain.contracts import canonical_json, read_object
 from mindgarden.domain.scope import local_scope
 from mindgarden.domain.validation import ContractError
 from mindgarden.interfaces.cli import main
 from tests import dependency_fixture as fixture
+from tests.support_v1 import create_garden, write_json, write_session
 
 
 class DependencyBuildTests(unittest.TestCase):
@@ -161,6 +168,181 @@ class DependencyBuildTests(unittest.TestCase):
                 verify_inputs=lambda: None,
             )
         self.assertEqual((output / "notes.txt").read_text(), "preserve")
+
+    def save_projection(self):
+        request_path = self.root / "reviewed-build.json"
+        write_json(request_path, self.request)
+        args = [
+            "build-projections",
+            "--local-config",
+            str(self.configuration),
+            "--scope",
+            str(self.session_path),
+            "--input",
+            str(request_path),
+            "--select-output",
+            "agent-context",
+        ]
+        target = self.root / "historical-projection"
+        with redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(main(args), 0)
+        digest = json.loads(output.getvalue())["plan_sha256"]
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(
+                main(
+                    args
+                    + [
+                        "--output-directory",
+                        str(target),
+                        "--apply",
+                        "--plan-digest",
+                        digest,
+                    ]
+                ),
+                0,
+            )
+        return args, target, digest
+
+    def check_failure(self, args, target, code):
+        with (
+            redirect_stdout(io.StringIO()) as output,
+            redirect_stderr(io.StringIO()) as error,
+        ):
+            self.assertEqual(
+                main(args + ["--check", "--output-directory", str(target)]), 3
+            )
+        self.assertEqual(output.getvalue(), "")
+        self.assertIn(code, error.getvalue())
+        self.assertNotIn(str(target), error.getvalue())
+
+    def test_check_accepts_relocated_bytes_with_renewed_read_authority(self):
+        args, target, old_digest = self.save_projection()
+        moved = target.rename(self.root / "moved-projection")
+        before = {
+            path.name: (path.read_bytes(), path.stat().st_mode, path.stat().st_mtime_ns)
+            for path in moved.iterdir()
+        }
+        configuration = read_object(self.configuration)
+        configuration["gardens"][0]["root"] = str(
+            self.workspace.rename(self.root / "moved-garden")
+        )
+        configuration["vaults"][0]["root"] = str(
+            self.vault.root.rename(self.root / "moved-vault")
+        )
+        write_json(self.configuration, configuration)
+        renewed = write_session(self.session_path, self.configuration, writable=None)
+        self.assertEqual(renewed["readable"], self.context.session["readable"])
+        self.check_failure(args + ["--plan-digest", old_digest], moved, "BUILD_OPTIONS")
+
+        with (
+            patch(
+                "mindgarden.application.dependency_builds.apply_generated",
+                side_effect=AssertionError("Write attempted"),
+            ),
+            patch("socket.socket", side_effect=AssertionError("Network attempted")),
+            redirect_stdout(io.StringIO()) as output,
+        ):
+            self.assertEqual(
+                main(args + ["--check", "--output-directory", str(moved)]), 0
+            )
+        result = json.loads(output.getvalue())
+        self.assertEqual(result["status"], "verified-no-op")
+        self.assertNotEqual(result["plan_sha256"], old_digest)
+        self.assertEqual(json.loads(before[MARKER][0])["plan_sha256"], old_digest)
+        self.assertEqual(
+            before,
+            {
+                path.name: (
+                    path.read_bytes(),
+                    path.stat().st_mode,
+                    path.stat().st_mtime_ns,
+                )
+                for path in moved.iterdir()
+            },
+        )
+        for path in (target, self.workspace, self.vault.root):
+            self.assertFalse(path.exists())
+
+    def test_check_refuses_missing_extra_and_corrupt_artifacts_without_repair(self):
+        args, target, _digest = self.save_projection()
+        absent = self.root / "absent-parent" / "absent-bundle"
+        self.check_failure(args, absent, "REGISTRY_UNAVAILABLE")
+        self.assertFalse(absent.parent.exists())
+
+        marker = (target / MARKER).read_bytes()
+        artifact = target / "agent-context.json"
+        original = artifact.read_bytes()
+        artifact.write_bytes(b"corrupt synthetic output\n")
+        with redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(
+                main(
+                    args
+                    + [
+                        "--previous-manifest",
+                        str(target / "projection-dependencies.json"),
+                    ]
+                ),
+                0,
+            )
+        self.assertEqual(
+            json.loads(output.getvalue())["outputs"][0]["state"], "current"
+        )
+        self.check_failure(args, target, "GENERATED_CONFLICT")
+        self.assertEqual(artifact.read_bytes(), b"corrupt synthetic output\n")
+        artifact.unlink()
+        self.check_failure(args, target, "GENERATED_CONFLICT")
+        self.assertFalse(artifact.exists())
+
+        artifact.write_bytes(original)
+        artifact.chmod(0o600)
+        extra = target / "unowned.txt"
+        extra.write_bytes(b"retain synthetic extra file\n")
+        self.check_failure(args, target, "GENERATED_CONFLICT")
+        self.assertEqual(extra.read_bytes(), b"retain synthetic extra file\n")
+        self.assertEqual((target / MARKER).read_bytes(), marker)
+
+    def test_generated_check_bounds_large_artifact_reads_by_known_current_bytes(self):
+        target = self.root / "large-projection"
+        member = "synthetic-evidence.json"
+        content = canonical_json({"fixture": "x" * MAX_CONTROL_BYTES})
+        current = {member: content}
+        digest = "1" * 64
+        guards = {"check_live": self.context.check_live, "verify_inputs": lambda: None}
+        self.assertTrue(apply_generated(target, current, digest, digest, **guards))
+        with self.assertRaisesRegex(ContractError, "REGISTRY_BUDGET"):
+            read_control(target / member)
+        verify_generated(target, current, **guards)
+
+        oversized = content + b"x"
+        (target / member).write_bytes(oversized)
+        with self.assertRaisesRegex(ContractError, "REGISTRY_BUDGET"):
+            verify_generated(target, current, **guards)
+        self.assertEqual((target / member).read_bytes(), oversized)
+
+    def test_check_denies_narrowed_and_revoked_authority_before_prior_bundle_read(self):
+        args, target, _digest = self.save_projection()
+        target = target.rename(self.root / "private-output-path-canary")
+        other = self.root / "unrelated-garden"
+        create_garden(other, "unrelated-garden")
+        configuration = read_object(self.configuration)
+        configuration["gardens"].append(
+            {"id": "unrelated-garden", "root": str(other), "scope": local_scope()}
+        )
+        write_json(self.configuration, configuration)
+        narrowed = write_session(
+            self.session_path,
+            self.configuration,
+            readable_ids=["unrelated-garden"],
+            writable=None,
+        )
+        with patch(
+            "mindgarden.adapters.generated_files.read_control",
+            side_effect=AssertionError("Prior read attempted"),
+        ):
+            self.check_failure(args, target, "BUILD_INPUT")
+            configuration["revoked_sessions"] = [narrowed["id"]]
+            write_json(self.configuration, configuration)
+            self.check_failure(args, target, "SESSION_REVOKED")
 
     def test_committed_authored_fixture_and_lost_event_golden_match(self):
         root = Path(__file__).parent / "fixtures/dependency-builds"

@@ -110,3 +110,28 @@ apply session but do not change an unrelated artifact's fingerprint. Reconcile
 with a newly bound session and review the selected build's new digest. This
 adapter does not infer that a retained old source has a semantic replacement;
 reviewed canonical knowledge must be updated explicitly.
+
+## Verify a saved bundle after relocation
+
+After updating local bindings and renewing the session, verify an existing
+owner-only output directory against the same reviewed request. Repeat the
+original `--select-output` flags if it was a targeted build. Omit `--plan-digest`.
+
+```bash
+mindgarden build-projections --local-config "/private/bindings.json" \
+  --scope "/private/renewed-session.json" --input "/private/authored-build.json" \
+  --check --output-directory "/private/relocated-build"
+```
+
+`--previous-manifest` reports input freshness. A `current` result compares
+fingerprints from the supplied manifest. `--check` verifies the saved ownership
+inventory, artifact sizes and checksums against the exact recomputed bytes.
+It requires current approval and access before reading the saved bundle.
+Unchanged artifacts can verify after a move or session renewal. The historical
+marker supplies the saved inventory and the returned digest describes the
+currently authorized plan. Verification creates, repairs, and rewrites nothing.
+Missing, altered, or extra files fail the check. Keep the old bundle for
+inspection and make any newly reviewed build in a separate directory.
+
+This checks the explicit local inputs and output. Drive capture and refresh
+retain their own review and verification steps.

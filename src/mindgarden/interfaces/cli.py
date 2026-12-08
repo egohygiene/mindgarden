@@ -865,7 +865,7 @@ def build_parser() -> ArgumentParser:
     memory.set_defaults(handler=run_memory)
     from ..application.dependency_builds import run_dependency_build
 
-    dependency_build = commands.add_parser("build-projections", help="Plan selected-record dependency builds or reconcile prior outputs")
+    dependency_build = commands.add_parser("build-projections", help="Plan dependency builds, reconcile inputs, or verify saved outputs")
     dependency_build.add_argument("--local-config", type=Path, required=True)
     dependency_build.add_argument("--scope", type=Path, required=True)
     dependency_build.add_argument("--input", type=Path, required=True)
@@ -873,6 +873,7 @@ def build_parser() -> ArgumentParser:
     dependency_mode = dependency_build.add_mutually_exclusive_group()
     dependency_mode.add_argument("--previous-manifest", type=Path)
     dependency_mode.add_argument("--apply", action="store_true")
+    dependency_mode.add_argument("--check", action="store_true", help="Verify an existing private output directory without writing")
     dependency_build.add_argument("--plan-digest")
     dependency_build.add_argument("--output-directory", type=Path)
     dependency_build.set_defaults(handler=run_dependency_build)

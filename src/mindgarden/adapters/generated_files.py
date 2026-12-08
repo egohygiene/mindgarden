@@ -4,7 +4,12 @@ import os
 from pathlib import Path
 import re
 
-from .registry_files import control_path, private_parent, read_control
+from .registry_files import (
+    MAX_CONTROL_BYTES,
+    control_path,
+    private_parent,
+    read_control,
+)
 from ..domain.contracts import canonical_json, digest_bytes, safe_path
 from ..domain.validation import ContractError
 
@@ -154,7 +159,11 @@ def verify_generated(
             )
         for name, content in complete.items():
             check_live()
-            if read_control(safe_path(directory, name)) != content:
+            path = safe_path(directory, name)
+            # A verified generated member can be larger than a registry control.
+            # Bound that read by the recomputed authorized bytes, not its marker.
+            limit = max(MAX_CONTROL_BYTES, len(content))
+            if read_control(path, max_bytes=limit) != content:
                 raise ContractError(
                     "GENERATED_CONFLICT: existing projection differs; retain it for review"
                 )

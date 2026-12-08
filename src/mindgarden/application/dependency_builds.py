@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from copy import deepcopy
 from datetime import datetime
 
-from ..adapters.generated_files import apply_generated, inventory
+from ..adapters.generated_files import apply_generated, inventory, verify_generated
 from ..domain.contracts import (
     ContractRegistry,
     canonical_json,
@@ -307,6 +307,11 @@ def reconcile_build(current, previous):
 
 
 def run_dependency_build(arguments):
+    check = getattr(arguments, "check", False)
+    if check and arguments.plan_digest is not None:
+        raise ContractError(
+            "BUILD_OPTIONS: omit --plan-digest when verifying an existing projection"
+        )
     context = QueryContext.load(arguments.local_config, arguments.scope)
     request = read_object(arguments.input)
     selection = getattr(arguments, "select_output", None)
@@ -318,38 +323,54 @@ def run_dependency_build(arguments):
     )
     if arguments.previous_manifest:
         result = reconcile_build(plan, read_object(arguments.previous_manifest))
-    elif arguments.apply:
+    elif arguments.apply or check:
         if request["review"]["state"] != "approved":
+            operation = "verifying a saved" if check else "applying a"
             raise ContractError(
-                "BUILD_REVIEW: applying a projection requires explicit human review"
+                f"BUILD_REVIEW: {operation} projection requires explicit human review"
             )
         require_review_authority(request["review"], request["review_authority"])
         if arguments.output_directory is None:
-            raise ContractError("BUILD_OUTPUT: supply a new private output directory")
+            location = "the existing" if check else "a new"
+            raise ContractError(
+                f"BUILD_OUTPUT: supply {location} private output directory"
+            )
+
+        document = plan.document()
 
         def verify():
             if (
                 plan_build(
                     context, read_object(arguments.input), output_ids=selection
                 ).document()
-                != plan.document()
+                != document
             ):
                 raise ContractError(
                     "BUILD_STALE: upstream evidence, request or policy changed"
                 )
 
-        changed = apply_generated(
-            arguments.output_directory,
-            plan.files,
-            arguments.plan_digest,
-            plan.document()["plan_sha256"],
-            check_live=context.check_live,
-            validate_output=context.ensure_bundle,
-            verify_inputs=verify,
-        )
+        changed = False
+        if check:
+            verify_generated(
+                arguments.output_directory.absolute(),
+                plan.files,
+                check_live=context.check_live,
+                validate_output=context.ensure_bundle,
+                verify_inputs=verify,
+            )
+        else:
+            changed = apply_generated(
+                arguments.output_directory,
+                plan.files,
+                arguments.plan_digest,
+                document["plan_sha256"],
+                check_live=context.check_live,
+                validate_output=context.ensure_bundle,
+                verify_inputs=verify,
+            )
         result = {
             "status": "created" if changed else "verified-no-op",
-            "plan_sha256": plan.document()["plan_sha256"],
+            "plan_sha256": document["plan_sha256"],
         }
     else:
         result = plan.document()
