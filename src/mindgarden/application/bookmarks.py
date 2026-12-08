@@ -7,7 +7,7 @@ from urllib.parse import urlsplit, parse_qsl
 
 from ..adapters.captured_source import CapturedSourceAdapter
 from ..adapters.generated_files import apply_generated, inventory
-from ..adapters.registry_files import control_path, private_parent
+from ..adapters.registry_files import MAX_CONTROL_BYTES, control_path, private_parent
 from ..domain.contracts import (
     ContractRegistry,
     canonical_json,
@@ -234,6 +234,23 @@ def bookmark_html(records):
     ).encode()
 
 
+def _review_input_bytes(path):
+    with path.open("rb") as stream:
+        content = stream.read(MAX_CONTROL_BYTES + 1)
+    if len(content) > MAX_CONTROL_BYTES:
+        raise ContractError("RECORD_OVERSIZED: metadata exceeds 2000000 bytes")
+    return content
+
+
+def _review_input_snapshot(path):
+    # Verify the exact bytes that were parsed, even if a writer replaces the path.
+    content = _review_input_bytes(path)
+    value = strict_json(content)
+    if not isinstance(value, dict):
+        raise ContractError("JSON_OBJECT: expected an object")
+    return value, digest_bytes(content)
+
+
 def plan_bookmarks(
     source_path,
     catalog_path,
@@ -255,7 +272,7 @@ def plan_bookmarks(
     source, records, captured = _bookmark_input(
         source_path, classification, input_format
     )
-    catalog = read_object(catalog_path)
+    catalog, catalog_sha256 = _review_input_snapshot(catalog_path)
     if (
         catalog.get("schema") != "mindgarden.local-bookmark-catalog/v1"
         or set(catalog) != {"schema", "urls"}
@@ -267,7 +284,7 @@ def plan_bookmarks(
         )
     inputs = {
         "source_sha256": digest_bytes(captured),
-        "catalog_sha256": digest_bytes(catalog_path.read_bytes()),
+        "catalog_sha256": catalog_sha256,
         "policy": POLICY_REFERENCE,
         "source_profile": source["schema"],
     }
@@ -482,7 +499,7 @@ def _run_bookmarks(arguments):
             "schema": "mindgarden.bookmark-private-inventory/v1",
             "records": records,
             "source_sha256": digest_bytes(captured),
-            "catalog_sha256": digest_bytes(arguments.catalog.read_bytes()),
+            "catalog_sha256": digest_bytes(_review_input_bytes(arguments.catalog)),
             "publication": "never-exportable",
         }
         if arguments.input_format == "captured-source-bundle":
@@ -498,16 +515,13 @@ def _run_bookmarks(arguments):
                 "BOOKMARK_REQUEST: supply an authored private review request"
             )
         request = read_object(arguments.request)
-        previous = (
-            read_object(control_path(arguments.previous_receipt))
-            if arguments.previous_receipt
-            else None
-        )
-        previous_sha = (
-            digest_bytes(arguments.previous_receipt.read_bytes())
-            if arguments.previous_receipt
-            else None
-        )
+
+        def previous_checkpoint():
+            if arguments.previous_receipt is None:
+                return None, None
+            return _review_input_snapshot(control_path(arguments.previous_receipt))
+
+        previous, previous_sha = previous_checkpoint()
         preview, files = plan_bookmarks(
             arguments.input,
             arguments.catalog,
@@ -530,16 +544,7 @@ def _run_bookmarks(arguments):
 
             def verify():
                 current = read_object(arguments.request)
-                prior = (
-                    read_object(control_path(arguments.previous_receipt))
-                    if arguments.previous_receipt
-                    else None
-                )
-                prior_sha = (
-                    digest_bytes(arguments.previous_receipt.read_bytes())
-                    if arguments.previous_receipt
-                    else None
-                )
+                prior, prior_sha = previous_checkpoint()
                 if (
                     plan_bookmarks(
                         arguments.input,

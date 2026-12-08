@@ -87,6 +87,12 @@ covers cumulative dispositions and complete regenerated exports. Changed source/
 catalog requires fresh reconciliation. The original normalized file and prior
 bundles remain available for rollback/re-export; no browser deletion is performed.
 
+Planning and apply rechecks compute the catalog and prior receipt digests from
+the same bytes used to compare URLs and resume earlier decisions. If a file is
+replaced during a read, the digest still represents the bytes read from the
+opened file. A request with the replacement's digest fails as stale until a
+planning pass actually reads that revision.
+
 `akashic-handoff-status.json` contains a fixed unavailable/denied contract state
 and no candidate identities, URLs, folders, profiles, counts or source hashes.
 Per-item approval is recorded privately; it cannot manufacture an accepted public
