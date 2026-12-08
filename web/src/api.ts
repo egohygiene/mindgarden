@@ -181,14 +181,21 @@ const assistantEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("error"), code: z.string() }),
 ]);
 
-const bookletMonth = z.literal("2026-01");
+const bookletMonth = z.string().regex(/^[0-9]{4}-(?:0[1-9]|1[0-2])$/);
+const bookletControls = z.object({
+  month: bookletMonth,
+  timezone: z.string().min(1).max(80),
+  accounts: z.array(identifier).min(1).max(32),
+});
+const privateBookletSelection = bookletControls.extend({ selection_sha256: digest });
+
 const period = z.object({ start: z.string(), end: z.string() });
 const bookletPreview = z.object({
   schema: z.literal("mindgarden.monthly-booklet-preview/v1"),
-  month: bookletMonth,
-  timezone: z.literal("UTC"),
-  accounts: z.array(identifier).min(1),
-  edition: z.enum(["original", "corrected"]),
+  ...bookletControls.shape,
+  fictional: z.boolean(),
+  edition: z.enum(["original", "corrected", "reviewed"]),
+  selection_sha256: digest.optional(),
   supersedes_plan_sha256: digest.optional(),
   scope,
   period,
@@ -301,7 +308,7 @@ export type ModelResult = z.infer<typeof modelResult>;
 export type ModelInstallPreview = z.infer<typeof modelInstallPreview>;
 
 export type BookletMonth = z.infer<typeof bookletMonth>;
-export type BookletSelection = Pick<BookletPreview, "month" | "timezone" | "accounts">;
+export type BookletSelection = Pick<BookletPreview, "month" | "timezone" | "accounts" | "selection_sha256">;
 export type BookletPreview = z.infer<typeof bookletPreview>;
 export type BookletFormat = "pdf" | "evidence";
 
@@ -397,7 +404,9 @@ const diagnostics = {
   CHATGPT_STATE_BUSY: "A ChatGPT connection action is already in progress. Wait for it to finish and check sign-in status.",
   CHATGPT_OAUTH_DEPENDENCY: "The Studio Python environment needs the ChatGPT verification dependencies.",
   BOOKLET_REVIEW: "The approved booklet changed. Preview and review it again.",
-  BOOKLET_UNAVAILABLE: "The fictional booklet is unavailable in this session.",
+  BOOKLET_UNAVAILABLE: "The booklet is unavailable in this session.",
+  BOOKLET_STALE: "The selected request changed. Restart Studio with the current reviewed request.",
+  BOOKLET_FORMAT: "This request could not be rendered as a monthly booklet.",
 } as const;
 
 type DiagnosticCode = keyof typeof diagnostics;
@@ -419,7 +428,7 @@ function remoteError(value: unknown, status: number): GardenApiError {
 }
 
 type Endpoint = "garden" | "session" | "search" | "note" | "evidence" | "context" | "connectors"
-  | "assistant/preview" | "assistant/run" | "booklet/preview" | "booklet/artifact" | "booklet/correction"
+  | "assistant/preview" | "assistant/run" | "booklet/selection" | "booklet/preview" | "booklet/artifact" | "booklet/correction"
   | "models" | "models/check" | "models/preview" | "models/run" | "models/install/preview" | "models/install"
   | "diagnostics" | "models/chatgpt/connection" | `models/chatgpt/${ChatGPTConnectionAction}`;
 
@@ -604,8 +613,20 @@ export function createGardenClient(access: string | null) {
       }, "application/x-ndjson");
       await readAssistantStream(response, onDelta, signal);
     },
+    async bookletSelection(signal?: AbortSignal): Promise<BookletSelection> {
+      return readValue(privateBookletSelection, await request(access, "booklet/selection", {}, signal));
+    },
     async bookletPreview(selection: BookletSelection, signal?: AbortSignal): Promise<BookletPreview> {
-      return readValue(bookletPreview, await request(access, "booklet/preview", {}, signal, selection));
+      const { month, timezone, accounts, selection_sha256 } = selection;
+      const payload = selection_sha256 ? { selection_sha256 } : { month, timezone, accounts };
+      const preview = readValue(bookletPreview, await request(access, "booklet/preview", {}, signal, payload));
+      if (preview.month !== month || preview.timezone !== timezone
+          || preview.accounts.length !== accounts.length
+          || preview.accounts.some((account, i) => account !== accounts[i])
+          || preview.selection_sha256 !== selection_sha256 || preview.fictional === !!selection_sha256) {
+        throw new GardenApiError("INVALID_RESPONSE", 200);
+      }
+      return preview;
     },
     async bookletCorrection(preview: BookletPreview, signal?: AbortSignal): Promise<BookletPreview> {
       const { month, timezone, accounts, plan_sha256 } = preview;
@@ -617,9 +638,10 @@ export function createGardenClient(access: string | null) {
     },
     async bookletArtifact(preview: BookletPreview, format: BookletFormat, signal?: AbortSignal) {
       const expectedType = format === "pdf" ? "application/pdf" : "application/json";
+      const { month, timezone, accounts, plan_sha256, selection_sha256 } = preview;
+      const selection = selection_sha256 ? { selection_sha256 } : { month, timezone, accounts };
       const response = await localFetch(access, "booklet/artifact", {}, signal, {
-        month: preview.month, timezone: preview.timezone, accounts: preview.accounts,
-        plan_sha256: preview.plan_sha256, format,
+        ...selection, plan_sha256, format,
       }, expectedType);
       if (!response.ok) await jsonResponse(response, signal);
       if (mediaType(response) !== expectedType) throw new GardenApiError("INVALID_RESPONSE", response.status);
@@ -635,7 +657,8 @@ export function createGardenClient(access: string | null) {
           }
         } else {
           const json = bookletEvidence.parse(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
-          if (json.plan_sha256 !== preview.plan_sha256 || json.pdf_sha256 !== preview.pdf_sha256) {
+          if (json.plan_sha256 !== preview.plan_sha256 || json.pdf_sha256 !== preview.pdf_sha256
+              || json.selection_sha256 !== preview.selection_sha256) {
             throw new GardenApiError("INVALID_RESPONSE", response.status);
           }
         }

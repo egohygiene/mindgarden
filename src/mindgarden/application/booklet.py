@@ -1,14 +1,21 @@
-"""Printable, explicitly reviewed editions of Willow Garden's fictional ledger."""
+"""Printable, explicitly reviewed local ledger editions."""
 
+from calendar import monthrange
+from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 import re
 from secrets import compare_digest
 import sys
 from textwrap import wrap
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from ..adapters.registry_files import read_control
+from ..domain.consultation import validate_request
 from ..domain.contracts import canonical_json, digest_bytes, strict_json
 from ..domain.validation import ContractError
 from .consultation import plan_packet
+from .local_federation import require_private, verified_metadata
 
 
 BOOKLET_MONTH = "2026-01"
@@ -52,9 +59,97 @@ def read_booklet_request() -> dict:
     )
 
 
+@dataclass(frozen=True)
+class ReviewedBooklet:
+    """Pin one operator-selected request for a private, offline Studio visit."""
+
+    path: Path
+    request_sha256: str
+    request: dict
+    month: str
+    timezone: str
+
+    @classmethod
+    def load(cls, context, path: Path, timezone: str):
+        require_private(context)
+        context.require("context")
+        context.require("source-evidence")
+        if not isinstance(timezone, str) or not re.fullmatch(
+            r"[A-Za-z0-9_+/-]{1,80}", timezone
+        ):
+            raise ContractError(
+                "BOOKLET_FORMAT: supply an IANA timezone for the reviewed calendar dates"
+            )
+        try:
+            ZoneInfo(timezone)
+        except (ValueError, ZoneInfoNotFoundError) as error:
+            raise ContractError(
+                "BOOKLET_FORMAT: supply an IANA timezone available on this host"
+            ) from error
+        raw = read_control(path)
+        request = validate_request(strict_json(raw))
+        start = date.fromisoformat(request["period"]["start"])
+        end = date.fromisoformat(request["period"]["end"])
+        last = monthrange(start.year, start.month)[1]
+        if start.day != 1 or end != start.replace(day=last):
+            raise ContractError(
+                "BOOKLET_FORMAT: select a reviewed request for one complete calendar month"
+            )
+        booklet = cls(path, digest_bytes(raw), request, start.isoformat()[:7], timezone)
+        # Check the operator's grants and all reviewed inputs before opening the visit.
+        prepare_booklet(
+            context,
+            booklet.month,
+            timezone=timezone,
+            accounts=request["accounts"],
+            reviewed=booklet,
+        )
+        return booklet
+
+    @property
+    def selection(self) -> dict:
+        chosen = {
+            "month": self.month,
+            "timezone": self.timezone,
+            "accounts": list(self.request["accounts"]),
+        }
+        digest = digest_bytes(
+            canonical_json({**chosen, "request_sha256": self.request_sha256})
+        )
+        return {**chosen, "selection_sha256": digest}
+
+    def check_current(self) -> None:
+        try:
+            raw = read_control(self.path)
+        except ContractError:
+            raise ContractError(
+                "BOOKLET_STALE: restart with a current reviewed booklet request"
+            ) from None
+        if not compare_digest(digest_bytes(raw), self.request_sha256):
+            raise ContractError(
+                "BOOKLET_STALE: restart with a current reviewed booklet request"
+            )
+
+    def describe(self, context) -> dict:
+        require_private(context)
+        context.require("context")
+        context.require("source-evidence")
+        self.check_current()
+        verified_metadata(context)
+        self.check_current()
+        return context.finalize(self.selection)
+
+
 def report_lines(report: dict):
-    yield f"Willow finance booklet | {report['month']}"
-    yield "Fictional ledger - private example"
+    title = (
+        "Willow finance booklet" if report["fictional"] else "Monthly finance booklet"
+    )
+    yield f"{title} | {report['month']}"
+    yield (
+        "Fictional ledger - private example"
+        if report["fictional"]
+        else "Private reviewed ledger"
+    )
     yield ""
     if report.get("edition") == "corrected":
         yield "Corrected edition"
@@ -138,6 +233,9 @@ def print_pdf(report: dict) -> bytes:
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>",
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
     ]
+    fictional = report["fictional"]
+    brand = "Willow Garden" if fictional else "Mindgarden"
+    footer = "Private fictional booklet" if fictional else "Private reviewed booklet"
     for number, page in enumerate(pages, 1):
         stream_id = len(objects) + 2
         objects.append(
@@ -150,7 +248,7 @@ def print_pdf(report: dict) -> bytes:
             b"0.71 0.78 0.73 RG 0.5 w 48 64 m 564 64 l S\n"
             b"0.14 0.20 0.18 rg\n"
         )
-        items = [(727, "F2", 12, f"Willow Garden / {report['month']}")]
+        items = [(727, "F2", 12, f"{brand} / {report['month']}")]
         for index, line in enumerate(page):
             if number == 1 and index == 0:
                 items.append((698, "F2", 16, line))
@@ -163,9 +261,7 @@ def print_pdf(report: dict) -> bytes:
                         line,
                     )
                 )
-        items.append(
-            (50, "F1", 9, f"Private fictional booklet | Page {number} of {len(pages)}")
-        )
+        items.append((50, "F1", 9, f"{footer} | Page {number} of {len(pages)}"))
         for offset, font, size, line in items:
             content.extend(
                 f"BT /{font} {size} Tf 1 0 0 1 56 {offset} Tm (".encode("ascii")
@@ -201,24 +297,46 @@ def prepare_booklet(
     timezone: str = BOOKLET_TIMEZONE,
     accounts: list[str] | None = None,
     correction: tuple[dict, str] | None = None,
+    reviewed: ReviewedBooklet | None = None,
 ) -> tuple[dict, dict[str, bytes]]:
     context.require("context")
     context.require("source-evidence")
-    if month != BOOKLET_MONTH:
-        raise ContractError(
-            "BOOKLET_UNAVAILABLE: Willow has reviewed inputs only for 2026-01"
-        )
-    request = read_booklet_request() if correction is None else correction[0]
-    if (
-        request.get("period") != BOOKLET_PERIOD
-        or timezone != BOOKLET_TIMEZONE
-        or (accounts is not None and accounts != request["accounts"])
-    ):
-        raise ContractError(
-            "BOOKLET_UNAVAILABLE: month, timezone and accounts must match the reviewed fixture"
-        )
+    if reviewed is not None:
+        require_private(context)
+        reviewed.check_current()
+        request = reviewed.request
+        if correction is not None or (month, timezone, accounts) != (
+            reviewed.month,
+            reviewed.timezone,
+            request["accounts"],
+        ):
+            raise ContractError("BOOKLET_REVIEW: confirm the selected reviewed request")
+    else:
+        if month != BOOKLET_MONTH:
+            raise ContractError(
+                "BOOKLET_UNAVAILABLE: Willow has reviewed inputs only for 2026-01"
+            )
+        request = read_booklet_request() if correction is None else correction[0]
+        if (
+            request.get("period") != BOOKLET_PERIOD
+            or timezone != BOOKLET_TIMEZONE
+            or accounts is not None
+            and accounts != request["accounts"]
+        ):
+            raise ContractError(
+                "BOOKLET_UNAVAILABLE: month, timezone and accounts must match the reviewed fixture"
+            )
     plan, files = plan_packet(context, request)
     packet = plan["packet"]
+    if reviewed is not None and any(
+        not request["period"]["start"]
+        <= item["row"]["date"]
+        <= request["period"]["end"]
+        for item in packet["transactions"]
+    ):
+        raise ContractError(
+            "BOOKLET_FORMAT: review displayed transactions within the selected month"
+        )
     dependencies = strict_json(files["packet-dependencies.json"])
     citations = {
         canonical_json(item): f"E{number:02}"
@@ -243,9 +361,11 @@ def prepare_booklet(
         "status": "current",
         "month": month,
         "timezone": timezone,
-        "edition": "original" if correction is None else "corrected",
+        "edition": "reviewed"
+        if reviewed is not None
+        else ("original" if correction is None else "corrected"),
         "renderer": RENDERER,
-        "fictional": True,
+        "fictional": reviewed is None,
         "period": packet["period"],
         "accounts": request["accounts"],
         "scope": packet["scope"],
@@ -271,6 +391,15 @@ def prepare_booklet(
     }
     if correction is not None:
         preview["supersedes_plan_sha256"] = correction[1]
+    if reviewed is not None:
+        preview["selection_sha256"] = reviewed.selection["selection_sha256"]
+        try:
+            for line in report_lines(preview):
+                line.encode("cp1252")
+        except UnicodeEncodeError as error:
+            raise ContractError(
+                "BOOKLET_FORMAT: selected print text exceeds this edition's font encoding"
+            ) from error
     pdf = print_pdf(preview)
     preview["pdf_sha256"] = digest_bytes(pdf)
     preview["plan_sha256"] = digest_bytes(canonical_json(preview))
@@ -278,14 +407,15 @@ def prepare_booklet(
         {**preview, "schema": "mindgarden.monthly-booklet-evidence/v1"}
     )
     artifacts = {"pdf": pdf, "evidence": manifest}
-    if (
-        sum(map(len, artifacts.values()))
-        > context.session["budgets"]["max_context_bytes"]
+    if sum(map(len, artifacts.values())) > min(
+        request["limits"]["max_bytes"], context.session["budgets"]["max_context_bytes"]
     ):
         raise ContractError(
             "QUERY_BUDGET: the complete booklet exceeds the session byte budget"
         )
     context.ensure_bundle(artifacts)
+    if reviewed is not None:
+        reviewed.check_current()
     return context.finalize(preview), artifacts
 
 

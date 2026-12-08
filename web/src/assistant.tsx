@@ -191,6 +191,7 @@ export function useStudioBooklet(client: GardenClient) {
   const [preview, setPreview] = useState<BookletPreview | null>(null);
   const [approved, setApproved] = useState(false);
   const [error, setError] = useState("");
+  const [requestStale, setRequestStale] = useState(false);
   const [downloaded, setDownloaded] = useState("");
 
   function clear() {
@@ -198,12 +199,20 @@ export function useStudioBooklet(client: GardenClient) {
     setPreview(null);
     setApproved(false);
     setConfirmed(false);
+    setRequestStale(false);
     setError("");
     setDownloaded("");
   }
 
-  async function getPreview() {
-    if (!confirmed) return;
+  function reportProblem(problem: unknown) {
+    const code = problem instanceof GardenApiError ? problem.code : null;
+    if (sessionDenied(problem) || code === "BOOKLET_REVIEW" || code === "BOOKLET_STALE") clear();
+    if (code === "BOOKLET_STALE") setRequestStale(true);
+    setError(errorText(problem));
+  }
+
+  async function getPreview(selection: BookletSelection) {
+    if (!confirmed || requestStale) return;
     const controller = operation.start("preview");
     if (!controller) return;
     setPreview(null);
@@ -211,13 +220,12 @@ export function useStudioBooklet(client: GardenClient) {
     setError("");
     setDownloaded("");
     try {
-      const next = await client.bookletPreview(bookletSelection, controller.signal);
+      const next = await client.bookletPreview(selection, controller.signal);
       controller.signal.throwIfAborted();
       setPreview(next);
     } catch (problem) {
       if (controller.signal.aborted) return;
-      if (sessionDenied(problem)) clear();
-      setError(errorText(problem));
+      reportProblem(problem);
     } finally {
       operation.finish(controller);
     }
@@ -236,8 +244,7 @@ export function useStudioBooklet(client: GardenClient) {
       setPreview(next);
     } catch (problem) {
       if (controller.signal.aborted) return;
-      if (sessionDenied(problem) || (problem instanceof GardenApiError && problem.code === "BOOKLET_REVIEW")) clear();
-      setError(errorText(problem));
+      reportProblem(problem);
     } finally {
       operation.finish(controller);
     }
@@ -252,19 +259,20 @@ export function useStudioBooklet(client: GardenClient) {
     try {
       const artifact = await client.bookletArtifact(preview, format, controller.signal);
       controller.signal.throwIfAborted();
-      const edition = preview.edition === "corrected" ? "-corrected" : "";
+      const edition = preview.fictional
+        ? (preview.edition === "corrected" ? "-corrected" : "")
+        : `-${preview.plan_sha256.slice(0, 16)}`;
       saveArtifact(artifact, `mindgarden-booklet-${preview.month}${edition}${format === "pdf" ? ".pdf" : "-evidence.json"}`);
       setDownloaded(format === "pdf" ? "PDF download started." : "Evidence download started.");
     } catch (problem) {
       if (controller.signal.aborted) return;
-      if (sessionDenied(problem) || (problem instanceof GardenApiError && problem.code === "BOOKLET_REVIEW")) clear();
-      setError(errorText(problem));
+      reportProblem(problem);
     } finally {
       operation.finish(controller);
     }
   }
 
-  return { preview, approved, setApproved, confirmed, setConfirmed, error, downloaded, busy: operation.busy, getPreview, openCorrection, download, cancel: operation.stop, clear };
+  return { preview, approved, setApproved, confirmed, setConfirmed, error, downloaded, requestStale, busy: operation.busy, getPreview, openCorrection, download, cancel: operation.stop, clear };
 }
 
 function countLabel(count: number, item: string) {
@@ -275,10 +283,10 @@ function FormatLabel({ value }: { value: string }) {
   return <>{value.charAt(0).toUpperCase() + value.slice(1).replace(/[-_]/g, " ")}</>;
 }
 
-function PageHeading({ title, description }: { title: string; description: string }) {
+function PageHeading({ title, description, fictional = true }: { title: string; description: string; fictional?: boolean }) {
   return <header className="studio-page-heading pilot-heading">
     <div><h1>{title}</h1><p>{description}</p></div>
-    <p className="pilot-badge"><CircleDot size={13} aria-hidden="true" /> Fictional local pilot</p>
+    <p className="pilot-badge"><CircleDot size={13} aria-hidden="true" /> {fictional ? "Fictional local pilot" : "Private local session"}</p>
   </header>;
 }
 
@@ -490,13 +498,18 @@ function BookletTransactions({ transactions }: { transactions: BookletPreview["t
   </details>;
 }
 
+function monthLabel(month: string) {
+  const formatter = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" });
+  return formatter.format(new Date(`${month}-01T00:00:00Z`));
+}
+
 function BookletSheet({ preview }: { preview: BookletPreview }) {
   return <article className="panel pilot-panel pilot-sheet" aria-label="Booklet preview">
     <header className="pilot-sheet-header">
       <div className="pilot-icon"><BookOpenCheck size={23} aria-hidden="true" /></div>
       <p>Monthly financial movement</p>
-      <h2>January 2026</h2>
-      <p>{preview.period.start} to {preview.period.end} · {preview.timezone} · Fictional data</p>
+      <h2>{monthLabel(preview.month)}</h2>
+      <p>{preview.period.start} to {preview.period.end} · {preview.timezone} · {preview.fictional ? "Fictional data" : "Reviewed local data"}</p>
     </header>
     <div className="pilot-sheet-content">
       {preview.totals.map((total) => <MoneyRows total={total} key={total.currency} />)}
@@ -531,20 +544,36 @@ function BookletSheet({ preview }: { preview: BookletPreview }) {
   </article>;
 }
 
-export function BookletView({ booklet, canCorrect }: {
-  booklet: ReturnType<typeof useStudioBooklet>; canCorrect: boolean;
+export function BookletView({ booklet, canCorrect, demo, client }: {
+  booklet: ReturnType<typeof useStudioBooklet>; canCorrect: boolean; demo: boolean; client: GardenClient;
 }) {
+  const [selected, setSelected] = useState<BookletSelection | null>(null);
+  const [selectionError, setSelectionError] = useState("");
+  useEffect(() => {
+    if (demo) return;
+    const controller = new AbortController();
+    client.bookletSelection(controller.signal).then((selection) => {
+      if (!controller.signal.aborted) setSelected(selection);
+    }).catch((problem: unknown) => {
+      if (!controller.signal.aborted) setSelectionError(errorText(problem));
+    });
+    return () => controller.abort();
+  }, [demo, client]);
+
+  const choice = booklet.requestStale ? null : (demo ? bookletSelection : selected);
+  const preview = choice ? booklet.preview : null;
   return <>
-    <PageHeading title="Consultation booklet" description="Preview the fictional monthly financial record. After review, download the PDF and exact source evidence." />
+    <PageHeading title="Consultation booklet" fictional={demo} description="Review a monthly financial record and download its PDF and evidence manifest." />
     <div className="pilot-grid pilot-booklet-grid">
       <section className="panel pilot-panel pilot-booklet-control" aria-label="Booklet controls">
         <div className="pilot-section-heading">
           <div className="pilot-icon"><ScrollText size={21} aria-hidden="true" /></div>
-          <div><h2>Review and download</h2><p>Fictional financial records</p></div>
+          <div><h2>Review and download</h2><p>{demo ? "Fictional financial records" : "Selected reviewed request"}</p></div>
         </div>
+        {choice && <>
         <div className="pilot-details">
-          <p><strong>Month:</strong> January 2026 · <strong>Timezone:</strong> {bookletSelection.timezone}</p>
-          <p><strong>Accounts:</strong> {bookletSelection.accounts.join(", ")}</p>
+          <p><strong>Month:</strong> {monthLabel(choice.month)} · <strong>Timezone:</strong> {choice.timezone}</p>
+          <p><strong>Accounts:</strong> {choice.accounts.join(", ")}</p>
           <label>
             <input type="checkbox" checked={booklet.confirmed} disabled={booklet.busy !== null}
               onChange={(event) => {
@@ -554,12 +583,15 @@ export function BookletView({ booklet, canCorrect }: {
           </label>
         </div>
         <div className="pilot-buttons">
-          <button className="button" type="button" disabled={!booklet.confirmed || booklet.busy !== null} onClick={() => void booklet.getPreview()}>
+          <button className="button" type="button" disabled={!booklet.confirmed || booklet.busy !== null} onClick={() => void booklet.getPreview(choice)}>
             {booklet.busy === "preview" ? "Building preview…" : "Preview booklet"} <ArrowRight size={16} aria-hidden="true" />
           </button>
         </div>
-        {booklet.preview && <div className="pilot-review">
-          {booklet.preview.edition === "corrected" && <p className="pilot-message" role="status">
+        </>}
+        {!choice && !selectionError && !booklet.requestStale && <p role="status">Loading the selected request…</p>}
+        {selectionError && <p className="pilot-message pilot-error" role="alert">{selectionError}</p>}
+        {preview && <div className="pilot-review">
+          {preview.edition === "corrected" && <p className="pilot-message" role="status">
             The original edition is superseded. Review the corrected draft before downloading it.
           </p>}
           <p className="pilot-muted">Review the figures, selected transactions, open questions, and source citations before downloading.</p>
@@ -575,7 +607,7 @@ export function BookletView({ booklet, canCorrect }: {
             <button className="button" type="button" disabled={!booklet.approved || booklet.busy !== null}
               onClick={() => void booklet.download("evidence")}><FileText size={15} aria-hidden="true" /> Download evidence</button>
           </div>
-          {canCorrect && booklet.preview.edition === "original" && <button className="button" type="button"
+          {canCorrect && preview.edition === "original" && <button className="button" type="button"
             disabled={!booklet.approved || booklet.busy !== null} onClick={() => void booklet.openCorrection()}>
             {booklet.busy === "correction" ? "Checking corrected sources…" : "Open fictional correction"}
           </button>}
@@ -583,11 +615,11 @@ export function BookletView({ booklet, canCorrect }: {
         {booklet.error && <p className="pilot-message pilot-error" role="alert">{booklet.error}</p>}
         {booklet.downloaded && <p className="pilot-message" role="status">{booklet.downloaded}</p>}
       </section>
-      {booklet.preview ? <BookletSheet preview={booklet.preview} /> : (
+      {preview ? <BookletSheet preview={preview} /> : (
         <section className="panel pilot-panel pilot-booklet-empty" aria-label="Booklet preview">
           <BookOpen size={30} strokeWidth={1.4} aria-hidden="true" />
           <h2>Booklet preview</h2>
-          <p>Generate a preview to see the figures and evidence for January 2026.</p>
+          <p>Confirm the selected request to see its figures and evidence.</p>
         </section>
       )}
     </div>

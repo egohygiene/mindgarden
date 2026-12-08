@@ -113,6 +113,9 @@ Use `--interface studio` after building the optional
 [React client](mindgarden-studio.md). For the optional offline walkthrough,
 add `--assistant fixture` to `visit --interface studio --demo`. See the
 [assistant pilot guide](studio-assistant-pilot.md) for the launch and review flow.
+A private Studio visit can open an existing approved monthly request with
+`--booklet-request <request.json> --booklet-timezone <IANA-timezone>`.
+See [Open a reviewed private booklet](mindgarden-studio.md#open-a-reviewed-private-booklet).
 Choose `--assistant providers` with the same demo Studio launch to add the
 [Models pilot](studio-model-connections.md), including browser sign-in
 from its **ChatGPT plan** card. Add

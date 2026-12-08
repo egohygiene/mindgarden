@@ -7,13 +7,13 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-08T19:26:45Z'
+  updated_at: '2026-12-08T19:33:27Z'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Require exact approval of the previous checkpoint before refreshing a Drive collection.
+  purpose: Open a selected, reviewed monthly request in regular Studio and verify the offline Drive-to-PDF journey.
   includes:
   - listed-criteria acceptance audit
   - bounded ready integration checkpoints and tested merges
@@ -63,66 +63,88 @@ scope:
   - docs/dependency-builds.md
   - docs/document-ingestion.md
 work:
-  objective: Require exact approval of the previous checkpoint before refreshing a Drive collection.
+  objective: Open a selected, reviewed monthly request in regular Studio and verify the offline Drive-to-PDF journey.
   success_conditions:
   - Complete bounded synthetic checkpoints with exact evidence and explicit review authority.
   - Preserve Python/v0, original sources, live scope enforcement and proposed ADR status.
   - Keep real inputs/credentials outside the repository and report unavailable live/private contracts honestly.
   active_issue:
     provider: github
-    id: egohygiene/mindgarden#87
-    url: https://github.com/egohygiene/mindgarden/issues/87
+    id: egohygiene/mindgarden#165
+    url: https://github.com/egohygiene/mindgarden/issues/165
   next:
     kind: action
-    id: review-bounded-87-checkpoint
-    description: 'Review draft #190 after #189. Check the prior checkpoint substitution and reviewed-versus-pending
-      evidence cases.'
+    id: review-bounded-165-checkpoint
+    description: 'Review drafts #189, #190 and #191 in that order. Start the combined branch with the synthetic mapped
+      Drive rehearsal before selecting any real inputs.'
     readiness: ready
     references:
-    - docs/drive-capture.md
-    - https://github.com/egohygiene/mindgarden/pull/190
+    - docs/mindgarden-studio.md
+    - https://github.com/egohygiene/mindgarden/pull/191
     depends_on: []
 state:
   base:
-    ref: refs/heads/fix/46-compaction-retention-checkpoint
-    revision: a6fd7a7ae379e4337ed9d0922733d1d500f28fae
-    verified_at: '2026-12-08T19:26:45Z'
+    ref: refs/heads/test/87-reviewed-refresh-journey
+    revision: c165204bc95afb397a4e7236803fef569547d4d7
+    verified_at: '2026-12-08T19:33:27Z'
   candidate:
-    branch: test/87-reviewed-refresh-journey
-    revision: 8369241a959918644ffbfc7d3fdfa2ce110c27a3
+    branch: feature/165-reviewed-local-booklet
+    revision: 57e2d3c815007cc74fe1ab2611be3ad0ef32af97
     handoff_state: ready-for-review
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#190
-      url: https://github.com/egohygiene/mindgarden/pull/190
+      id: egohygiene/mindgarden#191
+      url: https://github.com/egohygiene/mindgarden/pull/191
   live:
     status: verified
-    observed_at: '2026-12-08T19:26:45Z'
+    observed_at: '2026-12-08T19:33:27Z'
     default_branch_revision: 625f7aba38aa9b1164639d1ecd08d3302fca2b56
     issue_state: open
     pull_request_state: draft
-    notes: "Prior PRs #186\u2013#188 are merged. Current draft review order is #189 \u2192 #190."
+    notes: "Prior PRs #186\u2013#188 are merged. Current draft review order is #189 \u2192 #190 \u2192 #191."
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-08T19:26:45Z'
+  reviewed_at: '2026-12-08T19:33:27Z'
   reviewed_by: codex
   evidence:
-  - command: PYTHONPATH=src python -m unittest tests.test_drive_capture tests.test_drive_normalization tests.test_drive_review_refresh
+  - command: PYTHONPATH=src python -m unittest tests.test_studio_private_booklet tests.test_visit_launch -q
+    outcome: passed
+    notes: 11 tests each on Python 3.12.14 and 3.13.5.
+    observed_at: '2026-12-08T19:33:27Z'
+  - command: PYTHONPATH=src python -m unittest tests.test_monthly_booklet tests.test_studio_assistant tests.test_studio_model_routes
       -q
     outcome: passed
-    notes: 25 passed per interpreter on 3.12.14 and 3.13.5 after the final preview refinement.
-    observed_at: '2026-12-08T19:26:45Z'
-  - command: PYTHONPATH=src python scripts/drive_consultation_demo.py --workspace <ordinary> --require-source --check-golden
-      && PYTHONPATH=src python scripts/mapped_drive_consultation_demo.py --workspace <mapped> --require-source --check-golden
+    notes: 19 legacy tests on Python 3.12.14 in 178.980s.
+    observed_at: '2026-12-08T19:33:27Z'
+  - command: npm --prefix web run build && npm --prefix web test && python scripts/check_mapped_drive_studio_booklet.py
     outcome: passed
-    notes: Ordinary proof on Python 3.12.14 and mapped proof on 3.13.5 matched their committed goldens before the
-      final preview validation refinement.
-    observed_at: '2026-12-08T19:26:45Z'
+    notes: Production Vite build and 11 web tests passed. The mapped Drive loopback CLI passed on Python 3.12.14 and
+      3.13.5, returned USD 2259.76 and eight exact citations, rejected stale request download and preserved both captures.
+      The inherited garden-cover.webp build warning remains.
+    observed_at: '2026-12-08T19:33:27Z'
+  - command: PYTHONPATH=src python scripts/check_studio_private_booklet_browser.py --chromium /usr/bin/chromium --axe
+      <axe-core> --artifacts <synthetic-downloads>
+    outcome: passed
+    notes: One 1120x900 private browser workflow and zero axe violations on its audited view. Verified two downloads
+      and stale request rejection. Legacy `check_studio_assistant_browser.py` also passed on 1440 and 390 with axe.
+    observed_at: '2026-12-08T19:33:27Z'
+  - command: PYTHONPATH=src python -m unittest tests.test_source_compaction tests.test_drive_capture tests.test_drive_normalization
+      tests.test_drive_review_refresh tests.test_studio_private_booklet tests.test_visit_launch tests.test_monthly_booklet
+      tests.test_release_journey -q
+    outcome: passed
+    notes: Combined functional 57e2d3c passed 58 tests in 183.263s on Python 3.12.14 and 58 in 178.107s on Python
+      3.13.5.
+    observed_at: '2026-12-08T19:33:27Z'
+  - command: python -m build --sdist --wheel --no-isolation --outdir <distribution-directory>
+    outcome: passed
+    notes: Installed via --no-index. Version, public v0 fixture validate/verify, and visit help for both booklet flags
+      passed.
+    observed_at: '2026-12-08T19:33:27Z'
   environment_limitations:
-  - Live Drive OAuth and user-selected folders, native export semantics and the private consumer pilot remain open.
-    Legacy partial refreshes without a prior digest can restart in a new output while retaining the old checkpoint
-    and vault objects.
+  - The ordinary flow uses one pre-reviewed full calendar month and a WinAnsi PDF. Corrected real inputs require a
+    fresh request, scope when revisions change and a new review. Live Drive, real private pilot and provider-assisted
+    authoring require separate qualification.
   - Hosted workflows run separately from local verification.
 privacy:
   classification: public-repository
@@ -143,39 +165,39 @@ privacy:
 
 ## Purpose and precedence
 
-Require exact approval of the previous checkpoint before refreshing a Drive collection.
+Open a selected, reviewed monthly request in regular Studio and verify the offline Drive-to-PDF journey.
 
 ## Resume protocol
 
-Refresh live GitHub state before acting. Read [Draft #190](https://github.com/egohygiene/mindgarden/pull/190) and the [checkpoint guide](docs/drive-capture.md).
+Refresh live GitHub state before acting. Read [Draft #191](https://github.com/egohygiene/mindgarden/pull/191) and the [checkpoint guide](docs/mindgarden-studio.md).
 
 ## Current objective and success conditions
 
-Exercise the supported local checkpoint for #87 with synthetic fixtures and preserve the existing authority model.
+Exercise the supported local checkpoint for #165 with synthetic fixtures and preserve the existing authority model.
 
 ## State snapshot
 
-The last merged stack ends at `625f7ab`. [Draft #190](https://github.com/egohygiene/mindgarden/pull/190) on `test/87-reviewed-refresh-journey` has functional revision `8369241`.
+The last merged stack ends at `625f7ab`. [Draft #191](https://github.com/egohygiene/mindgarden/pull/191) on `feature/165-reviewed-local-booklet` has functional revision `57e2d3c`.
 
 ## Completed and material changes
 
-The Drive capture plan binds the explicitly selected previous checkpoint. Refresh validates the same bytes before provider access and on retry. Changed evidence remains pending while prior citations and unrelated approved notes stay intact.
+A regular private Studio visit can preview and download a selected reviewed monthly booklet and exact evidence manifest with AI off. Scope and request changes invalidate download. Mocked Drive capture and refresh now feed the same entry point using an existing mapped fixture.
 
 ## Validation and review evidence
 
-The final targeted suite passed 25 cases on each Python interpreter. The ordinary and mapped synthetic Drive journey receipts matched the existing goldens before the final preview refinement.
+The combined checkout passed 58 focused cases per Python interpreter, 11 frontend tests, the private and fictional Chromium replays with axe, and a clean installed-wheel smoke. The mapped Drive rehearsal retained both original captures and exported a PDF with eight exact citations.
 
 ## Blockers, risks, unknowns, and deferred work
 
-Live Drive OAuth and user-selected folders, native export semantics and the private consumer pilot remain open. Legacy partial refreshes without a prior digest can restart in a new output while retaining the old checkpoint and vault objects.
+The ordinary flow uses one pre-reviewed full calendar month and a WinAnsi PDF. Corrected real inputs require a fresh request, scope when revisions change and a new review. Live Drive, real private pilot and provider-assisted authoring require separate qualification.
 
 ## Next dependency-ready work
 
-Review draft #190 after #189. Check the prior checkpoint substitution and reviewed-versus-pending evidence cases.
+Review drafts #189, #190 and #191 in that order. Start the combined branch with the synthetic mapped Drive rehearsal before selecting any real inputs.
 
 ## Parallel changes and reconciliation
 
-The draft review order is #189 → #190. The individual checkpoints are independently scoped. The stack keeps the handoff and combined checkout reproducible.
+The draft review order is #189 → #190 → #191. The individual checkpoints are independently scoped. The stack keeps the handoff and combined checkout reproducible.
 
 ## Privacy and redaction
 
