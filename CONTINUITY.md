@@ -7,14 +7,13 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-08T21:06:51Z'
+  updated_at: '2026-12-08T21:10:25Z'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Make private bookmark cleanup review bind the exact comparison catalog and prior receipt consumed by the
-    planner and apply recheck.
+  purpose: Keep typed public decision projections tied to actual pinned GitHub routes and exact represented revisions.
   includes:
   - listed-criteria acceptance audit
   - bounded ready integration checkpoints and tested merges
@@ -66,67 +65,69 @@ scope:
   - docs/drive-normalization.md
   - docs/source-vault.md
 work:
-  objective: Make private bookmark cleanup review bind the exact comparison catalog and prior receipt consumed by
-    the planner and apply recheck.
+  objective: Keep typed public decision projections tied to actual pinned GitHub routes and exact represented revisions.
   success_conditions:
   - Complete bounded synthetic checkpoints with exact evidence and explicit review authority.
   - Preserve Python/v0, original sources, live scope enforcement and proposed ADR status.
   - Keep real inputs/credentials outside the repository and report unavailable live/private contracts honestly.
   active_issue:
     provider: github
-    id: egohygiene/mindgarden#48
-    url: https://github.com/egohygiene/mindgarden/issues/48
+    id: egohygiene/mindgarden#44
+    url: https://github.com/egohygiene/mindgarden/issues/44
   next:
     kind: action
-    id: review-bounded-48-checkpoint
-    description: 'Review #196 and proceed with exact pinned ADR route verification on its child draft. Keep the native
-      bookmark pilot and Akashic handoff separate from this local checkpoint.'
+    id: review-bounded-44-checkpoint
+    description: 'Review #196 and #197 in order. Verify the private Studio booklet citation checkpoint on its child
+      draft before selecting any real source.'
     readiness: ready
     references:
-    - docs/bookmark-cleanup.md
-    - https://github.com/egohygiene/mindgarden/pull/196
+    - docs/adr-projections.md
+    - https://github.com/egohygiene/mindgarden/pull/197
     depends_on: []
 state:
   base:
-    ref: refs/heads/main
-    revision: 9fb269c2a50c4bc16ac1f1299824354b81ad967e
-    verified_at: '2026-12-08T21:06:51Z'
+    ref: refs/heads/fix/48-pin-bookmark-review-inputs
+    revision: 2d6f89600a7412abf430d91e3605b0f1fe36e9a0
+    verified_at: '2026-12-08T21:10:25Z'
   candidate:
-    branch: fix/48-pin-bookmark-review-inputs
-    revision: 741efc770b68890dc7a188a970da40c523c8fc6b
+    branch: fix/44-verify-pinned-adr-routes
+    revision: b1e7d3bee41259e0791acbc6d282b09afbb76e11
     handoff_state: ready-for-review
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#196
-      url: https://github.com/egohygiene/mindgarden/pull/196
+      id: egohygiene/mindgarden#197
+      url: https://github.com/egohygiene/mindgarden/pull/197
   live:
     status: verified
-    observed_at: '2026-12-08T21:06:51Z'
+    observed_at: '2026-12-08T21:10:25Z'
     default_branch_revision: 9fb269c2a50c4bc16ac1f1299824354b81ad967e
     issue_state: open
     pull_request_state: draft
-    notes: "PRs #189\u2013#195 merged in order with verified trees at 9fb269c. Current draft review order is #196."
+    notes: "PRs #189\u2013#195 merged in order with verified trees at 9fb269c. Current draft review order is #196\
+      \ \u2192 #197."
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-08T21:06:51Z'
+  reviewed_at: '2026-12-08T21:10:25Z'
   reviewed_by: codex
   evidence:
-  - command: PYTHONPATH=src python -m unittest tests.test_bookmarks tests.test_captured_bookmarks -q
+  - command: PYTHONPATH=src python -m unittest tests.test_decisions tests.test_decision_relationships tests.test_portal
+      -q
     outcome: passed
-    notes: 16 cases in 12.793s on Python 3.12.14. Equivalent run on Python 3.13.5 passed 16 in 12.942s.
-    observed_at: '2026-12-08T21:06:51Z'
-  - command: PYTHONPATH=src python -m unittest tests.test_captured_source -q
+    notes: 28 tests on Python 3.12.14 in 51.349s and 28 with python3.13 in 48.913s on the equivalent ADR patch. The
+      rebase preserved all three changed files exactly.
+    observed_at: '2026-12-08T21:10:25Z'
+  - command: cmp <cli-relationship-projection> tests/fixtures/decisions/expected-relationships.json
     outcome: passed
-    notes: Six cases in 1.976s on Python 3.12.14 and six with python3.13 in 1.946s.
-    observed_at: '2026-12-08T21:06:51Z'
-  - command: git diff --check 9fb269c...HEAD && git diff --exit-code d5bfbad HEAD
+    notes: The CLI projection compared byte for byte on both interpreters.
+    observed_at: '2026-12-08T21:10:25Z'
+  - command: git diff --check 2d6f896...HEAD
     outcome: passed
-    notes: The rebased functional tree is identical to the qualified tree.
-    observed_at: '2026-12-08T21:06:51Z'
+    notes: 'Docs, decision route verification, and its synthetic tests are the only functional difference from #196.'
+    observed_at: '2026-12-08T21:10:25Z'
   environment_limitations:
-  - Native Chrome import, recurring private adoption and separate approved Akashic publication remain open. The checks
-    exercised no personal profile, Drive, or publication.
+  - The exact pinned Relay and Observatory source inputs were unavailable for the native owner proof. Broader actual
+    consumer and private/inherited projection acceptance remain open. ADR statuses and publication are separate.
   - Hosted checks are independent of local verification.
 privacy:
   classification: public-repository
@@ -147,39 +148,39 @@ privacy:
 
 ## Purpose and precedence
 
-Make private bookmark cleanup review bind the exact comparison catalog and prior receipt consumed by the planner and apply recheck.
+Keep typed public decision projections tied to actual pinned GitHub routes and exact represented revisions.
 
 ## Resume protocol
 
-Refresh live GitHub state before acting. Read [Draft #196](https://github.com/egohygiene/mindgarden/pull/196) and the [checkpoint guide](docs/bookmark-cleanup.md).
+Refresh live GitHub state before acting. Read [Draft #197](https://github.com/egohygiene/mindgarden/pull/197) and the [checkpoint guide](docs/adr-projections.md).
 
 ## Current objective and success conditions
 
-Exercise the supported local checkpoint for #48 with synthetic fixtures and preserve the existing authority model.
+Exercise the supported local checkpoint for #44 with synthetic fixtures and preserve the existing authority model.
 
 ## State snapshot
 
-Main is `9fb269c` after the ordered merge of #189 through #195. Each merge tree matched its reviewed draft head. [Draft #196](https://github.com/egohygiene/mindgarden/pull/196) on `fix/48-pin-bookmark-review-inputs` has functional revision `741efc7`.
+Main is `9fb269c` after the ordered merge of #189 through #195. Each merge tree matched its reviewed draft head. [Draft #197](https://github.com/egohygiene/mindgarden/pull/197) on `fix/44-verify-pinned-adr-routes` has functional revision `b1e7d3b`.
 
 ## Completed and material changes
 
-The planner now hashes the same bounded bytes that it parses for each review input. The CLI rejects a catalog or prior receipt replaced between reads. The existing private review and publication boundaries remain in effect.
+The decision projector now verifies the route operation and revision in their GitHub positions. A canonical decision must use its pinned blob. It rejects mutable routes with misleading nested revisions and paths normalized across segments, while preserving normal quoted filenames and line anchors.
 
 ## Validation and review evidence
 
-Both regressions reproduced an unexpected successful apply on the old engine. Python 3.12.14 and 3.13.5 each passed 16 bookmark and six captured-source tests. The rebased draft tree matched the tested tree.
+Eight synthetic routes reproduced the false pin on the previous version. The exact decision and portal suites passed 28 cases per interpreter and the original relationship golden stayed byte-identical.
 
 ## Blockers, risks, unknowns, and deferred work
 
-Native Chrome import, recurring private adoption and separate approved Akashic publication remain open. The checks exercised no personal profile, Drive, or publication.
+The exact pinned Relay and Observatory source inputs were unavailable for the native owner proof. Broader actual consumer and private/inherited projection acceptance remain open. ADR statuses and publication are separate.
 
 ## Next dependency-ready work
 
-Review #196 and proceed with exact pinned ADR route verification on its child draft. Keep the native bookmark pilot and Akashic handoff separate from this local checkpoint.
+Review #196 and #197 in order. Verify the private Studio booklet citation checkpoint on its child draft before selecting any real source.
 
 ## Parallel changes and reconciliation
 
-The draft review order is #196. The individual checkpoints are independently scoped. The stack keeps the handoff and combined checkout reproducible.
+The draft review order is #196 → #197. The individual checkpoints are independently scoped. The stack keeps the handoff and combined checkout reproducible.
 
 ## Privacy and redaction
 

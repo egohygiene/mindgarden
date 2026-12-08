@@ -129,6 +129,14 @@ withholds both sources and their dependent links. The original owner golden
 rebuilds byte-for-byte on Python 3.12.14 and 3.13.5. All 26 focused decision and
 portal tests pass on each interpreter, in 185.001 s and 194.003 s respectively.
 
+GitHub evidence binds the revision at the route immediately after the owning
+repository. A decision requires a pinned `/blob/<commit>/<file>` link. Pinned
+commit and tree links can supply related provenance. Synthetic cases verify
+that a revision-like file or directory name under a branch or tree cannot
+substitute for the actual decision pin. Dot segments and escaped separators in
+GitHub Git paths are withheld because URL normalization can change their route.
+Ordinary quoted filenames and exact source line anchors are retained.
+
 The browser check reuses the same pinned Relay renderer and assets. It builds
 the synthetic snapshot under `/intelligence/` in a disposable portal. The 22
 files rebuild identically and the existing `/garden/`, `/decisions/`, and
