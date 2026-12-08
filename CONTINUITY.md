@@ -7,13 +7,14 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-08T23:01:48Z'
+  updated_at: '2026-12-08T23:05:10Z'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Preserve local portal recovery when writing or syncing its final ownership receipt is interrupted.
+  purpose: Open the precise authorized excerpt from a Studio chat citation and qualify the combined offline follow-through
+    batch.
   includes:
   - listed-criteria acceptance audit
   - bounded ready integration checkpoints and tested merges
@@ -66,65 +67,92 @@ scope:
   - docs/source-vault.md
   - docs/portal-composition.md
 work:
-  objective: Preserve local portal recovery when writing or syncing its final ownership receipt is interrupted.
+  objective: Open the precise authorized excerpt from a Studio chat citation and qualify the combined offline follow-through
+    batch.
   success_conditions:
   - Complete bounded synthetic checkpoints with exact evidence and explicit review authority.
   - Preserve Python/v0, original sources, live scope enforcement and proposed ADR status.
   - Keep real inputs/credentials outside the repository and report unavailable live/private contracts honestly.
   active_issue:
     provider: github
-    id: egohygiene/mindgarden#18
-    url: https://github.com/egohygiene/mindgarden/issues/18
+    id: egohygiene/mindgarden#164
+    url: https://github.com/egohygiene/mindgarden/issues/164
   next:
     kind: action
-    id: review-bounded-18-checkpoint
-    description: 'Review #199 then #200. Once the Studio exact chat citation draft is stacked, rerun the local portal,
-      storage, CLI, and browser checks together.'
+    id: review-bounded-164-checkpoint
+    description: 'Review drafts #199, #200 and #201 in order. Reproduce the fictional chat citation from the combined
+      branch before selecting any real session or provider. Keep the live provider and consumer rollout separate.'
     readiness: ready
     references:
-    - docs/portal-composition.md
-    - https://github.com/egohygiene/mindgarden/pull/200
+    - docs/studio-assistant-pilot.md
+    - https://github.com/egohygiene/mindgarden/pull/201
     depends_on: []
 state:
   base:
-    ref: refs/heads/fix/45-check-vault-file-types
-    revision: e4996c387bd70c26cc745c5e656013a6919572ef
-    verified_at: '2026-12-08T23:01:48Z'
+    ref: refs/heads/fix/18-retry-portal-receipt
+    revision: 998a30d7378163b98276964b2004975df58b61ce
+    verified_at: '2026-12-08T23:05:10Z'
   candidate:
-    branch: fix/18-retry-portal-receipt
-    revision: 9faf9fa58e9cd9ac92a8df8369ee4d04261bc4ca
+    branch: fix/164-open-reviewed-chat-citations
+    revision: 5213e799713fd307c68d3851f36cd21f21a91baf
     handoff_state: ready-for-review
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#200
-      url: https://github.com/egohygiene/mindgarden/pull/200
+      id: egohygiene/mindgarden#201
+      url: https://github.com/egohygiene/mindgarden/pull/201
   live:
     status: verified
-    observed_at: '2026-12-08T23:01:48Z'
+    observed_at: '2026-12-08T23:05:10Z'
     default_branch_revision: a3de1cd3fb0a40578426f5e6a0763b2b4c87f301
     issue_state: open
     pull_request_state: draft
     notes: "PRs #196\u2013#198 merged in order with verified trees at a3de1cd. Current draft review order is #199\
-      \ \u2192 #200."
+      \ \u2192 #200 \u2192 #201."
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-08T23:01:48Z'
+  reviewed_at: '2026-12-08T23:05:10Z'
   reviewed_by: codex
   evidence:
-  - command: PYTHONPATH=src python -m unittest tests.test_portal.PortalTests.test_receipt_sync_failure_leaves_complete_site_and_allows_same_cli_plan
-      tests.test_portal.PortalTests.test_changed_source_while_staging_never_commits_receipt tests.test_portal.PortalTests.test_late_receipt_creation_verifies_identical_bytes_and_preserves_conflicts
+  - command: PYTHONPATH=src python -m unittest tests.test_local_vault tests.test_vault_recovery tests.test_portal
+      tests.test_studio_private_booklet tests.test_release_journey -q
+    outcome: passed
+    notes: 41 per interpreter on combined 5213e79. Python 3.12.14 ran in 131.505s and python3.13 in 124.042s.
+    observed_at: '2026-12-08T23:05:10Z'
+  - command: PYTHONPATH=src python -m unittest tests.test_studio_assistant tests.test_local_web -q
+    outcome: passed
+    notes: 21 tests on 3.12.14 in 224.977s and 21 with 3.13.5 in 217.686s on the exact Studio patch.
+    observed_at: '2026-12-08T23:05:10Z'
+  - command: PYTHONPATH=src python scripts/check_studio_assistant_browser.py --chromium /usr/bin/chromium --axe <axe-core>
+    outcome: passed
+    notes: 1440 and 390 px. Exact second citation, stale case with no source request, and inherited full synthetic
+      assistant proof. Ordinary Studio and scope replays also passed.
+    observed_at: '2026-12-08T23:05:10Z'
+  - command: npm --prefix web run build && npm --prefix web test && PYTHONPATH=src python3.13 scripts/check_mapped_drive_studio_booklet.py
+    outcome: passed
+    notes: Production build, 12 web tests and scoped synthetic PDF with eight citations. The inherited garden-cover.webp
+      build warning remains.
+    observed_at: '2026-12-08T23:05:10Z'
+  - command: PYTHONPATH=src python -m unittest tests.test_local_vault tests.test_vault_recovery tests.test_vault_migration
+      tests.test_storage_adapters tests.test_mixed_vault_workflow -q
+    outcome: passed
+    notes: 41 per interpreter on the vault patch. Python 3.12.14 in 99.866s and python3.13 in 102.835s.
+    observed_at: '2026-12-08T23:05:10Z'
+  - command: PYTHONPATH=src python -m unittest tests.test_portal tests.test_site tests.test_publication_conformance
       -q
     outcome: passed
-    notes: 'Three on Python 3.12.14 in 23.134s. Two previous faults reproduced on old #198.'
-    observed_at: '2026-12-08T23:01:48Z'
-  - command: git diff --check e4996c3...HEAD
+    notes: 36 per interpreter on the portal patch. Python 3.12.14 in 206.282s and python3.13 in 198.332s. Portal golden
+      matched both.
+    observed_at: '2026-12-08T23:05:10Z'
+  - command: python -m build --sdist --wheel --no-isolation --outdir <distribution-directory>
     outcome: passed
-    notes: Candidate adds the local portal receipt change and synthetic evidence.
-    observed_at: '2026-12-08T23:01:48Z'
+    notes: Installed with --no-index. Version, v0 validation and verification, packaged vault/portal imports and Studio
+      assets passed.
+    observed_at: '2026-12-08T23:05:10Z'
   environment_limitations:
-  - 'The supported path is local same-filesystem composition. Whole-portal promotion, Relay #40 adoption and the actual
-    Empathy mount have their own acceptance. No hosted surface was changed.'
+  - 'Live provider and approved private pilot evidence remain open. Broader #45 storage and the hosted consumer/Relay
+    portions of #18 remain open. The work used synthetic files. No Drive, private archives, release or hosted surface
+    was changed.'
   - Hosted checks are independent of local verification.
 privacy:
   classification: public-repository
@@ -145,39 +173,39 @@ privacy:
 
 ## Purpose and precedence
 
-Preserve local portal recovery when writing or syncing its final ownership receipt is interrupted.
+Open the precise authorized excerpt from a Studio chat citation and qualify the combined offline follow-through batch.
 
 ## Resume protocol
 
-Refresh live GitHub state before acting. Read [Draft #200](https://github.com/egohygiene/mindgarden/pull/200) and the [checkpoint guide](docs/portal-composition.md).
+Refresh live GitHub state before acting. Read [Draft #201](https://github.com/egohygiene/mindgarden/pull/201) and the [checkpoint guide](docs/studio-assistant-pilot.md).
 
 ## Current objective and success conditions
 
-Exercise the supported local checkpoint for #18 with synthetic fixtures and preserve the existing authority model.
+Exercise the supported local checkpoint for #164 with synthetic fixtures and preserve the existing authority model.
 
 ## State snapshot
 
-Main is `a3de1cd` after the ordered merge of #196 through #198. Each merge tree matched its reviewed draft head. [Draft #200](https://github.com/egohygiene/mindgarden/pull/200) on `fix/18-retry-portal-receipt` has functional revision `9faf9fa`.
+Main is `a3de1cd` after the ordered merge of #196 through #198. Each merge tree matched its reviewed draft head. [Draft #201](https://github.com/egohygiene/mindgarden/pull/201) on `fix/164-open-reviewed-chat-citations` has functional revision `5213e79`.
 
 ## Completed and material changes
 
-The compositor stages and syncs its final receipt, rechecks the current reviewed input and composed output, then installs the complete bytes without replacing a competing file. A failure preserves the complete garden and leaves the prior reviewed digest usable for an unchanged retry.
+Studio carries the exact note revision and citation into its reader, opens only the matching excerpt, and verifies the authorizing note and source checksum before rendering. The stack also includes non-regular vault file rejection and no-replace portal receipt recovery.
 
 ## Validation and review evidence
 
-Three focused regressions passed locally. An interrupted receipt sync and source mutation during staging both reproduced spurious final receipts on the prior implementation. Separate fixtures verify identical and conflicting receipt races. The wider suites were running when this draft was opened.
+The exact combined tree passed 41 tests per supported Python, 12 web tests, compilation, the synthetic Drive-to-PDF rehearsal and a clean wheel install. The identical Studio patch passed desktop and mobile Chromium with axe, including the second of two citations and stale rejection before an excerpt request.
 
 ## Blockers, risks, unknowns, and deferred work
 
-The supported path is local same-filesystem composition. Whole-portal promotion, Relay #40 adoption and the actual Empathy mount have their own acceptance. No hosted surface was changed.
+Live provider and approved private pilot evidence remain open. Broader #45 storage and the hosted consumer/Relay portions of #18 remain open. The work used synthetic files. No Drive, private archives, release or hosted surface was changed.
 
 ## Next dependency-ready work
 
-Review #199 then #200. Once the Studio exact chat citation draft is stacked, rerun the local portal, storage, CLI, and browser checks together.
+Review drafts #199, #200 and #201 in order. Reproduce the fictional chat citation from the combined branch before selecting any real session or provider. Keep the live provider and consumer rollout separate.
 
 ## Parallel changes and reconciliation
 
-The draft review order is #199 → #200. The individual checkpoints are independently scoped. The stack keeps the handoff and combined checkout reproducible.
+The draft review order is #199 → #200 → #201. The individual checkpoints are independently scoped. The stack keeps the handoff and combined checkout reproducible.
 
 ## Privacy and redaction
 

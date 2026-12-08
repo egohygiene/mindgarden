@@ -5,8 +5,8 @@ import {
 } from "lucide-react";
 import { useId, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { QUERY_MAX_LENGTH, referenceKey } from "./api";
-import type { GardenClient, NoteSummary, SourceCitation } from "./api";
+import { QUERY_MAX_LENGTH, referenceKey, sameCitation, sameReference } from "./api";
+import type { AssistantCitation, GardenClient, NoteSummary, SourceCitation } from "./api";
 import "./features.css";
 
 type OpenNote = (reference: string) => void;
@@ -193,13 +193,15 @@ export function EvidenceExcerpt({ text }: { text: string }) {
   </div>;
 }
 
-function EvidenceBody({ client, reference, ordinal }: {
-  client: GardenClient; reference: string; ordinal: number;
+type EvidenceReader = { client: GardenClient; reference: NoteSummary["reference"] };
+
+function EvidenceBody({ client, reference, ordinal, citation }: EvidenceReader & {
+  ordinal: number; citation: SourceCitation;
 }) {
   const excerpt = useQuery({
     ...queryOptions,
-    queryKey: ["studio", "evidence", reference, ordinal],
-    queryFn: ({ signal }) => client.evidence(reference, ordinal, signal),
+    queryKey: ["studio", "evidence", reference, ordinal, citation],
+    queryFn: ({ signal }) => client.evidence(reference, ordinal, citation, signal),
   });
   if (excerpt.isFetching) return <Feedback loading>Verifying the exact excerpt…</Feedback>;
   if (excerpt.isError) return <Feedback error>{errorMessage(excerpt.error)}</Feedback>;
@@ -207,10 +209,10 @@ function EvidenceBody({ client, reference, ordinal }: {
   return <EvidenceExcerpt text={excerpt.data.text} />;
 }
 
-function CitationCard({ citation, ordinal, evidence }: {
-  citation: SourceCitation; ordinal: number; evidence?: { client: GardenClient; reference: string };
+function CitationCard({ citation, ordinal, evidence, selected }: {
+  citation: SourceCitation; ordinal: number; evidence?: EvidenceReader; selected: boolean;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(selected);
   const excerptId = useId();
   return <li className="fv-citation">
     <div className="fv-citation-top">
@@ -222,25 +224,25 @@ function CitationCard({ citation, ordinal, evidence }: {
     </div>
     <CitationIdentity citation={citation} />
     {evidence && <>
-      <button type="button" className="fv-disclosure-button" aria-controls={excerptId} aria-expanded={expanded}
+      <button type="button" className="fv-disclosure-button" aria-controls={excerptId} aria-expanded={expanded} autoFocus={selected}
         aria-label={`${expanded ? "Hide" : "Open"} source excerpt: ${citation.source.id}, citation ${ordinal + 1}`}
         onClick={() => setExpanded(!expanded)}>
         {expanded ? "Hide source excerpt" : "Open source excerpt"}<ChevronDown aria-hidden="true" size={16} />
       </button>
       <div id={excerptId} hidden={!expanded}>
-        {expanded && <EvidenceBody {...evidence} ordinal={ordinal} />}
+        {expanded && <EvidenceBody {...evidence} ordinal={ordinal} citation={citation} />}
       </div>
     </>}
   </li>;
 }
 
-function CitationList({ citations, evidence }: {
-  citations: readonly SourceCitation[]; evidence?: { client: GardenClient; reference: string };
+function CitationList({ citations, evidence, selected }: {
+  citations: readonly SourceCitation[]; evidence?: EvidenceReader; selected?: number;
 }) {
   if (!citations.length) return <p className="fv-subtle">No source citations are visible.</p>;
   return <ul className="fv-citations">{citations.map((citation, index) => <CitationCard
     key={`${referenceKey(citation.source)}:${citation.locator}:${citation.content_sha256}:${index}`}
-    citation={citation} ordinal={index} evidence={evidence} />)}</ul>;
+    citation={citation} ordinal={index} evidence={evidence} selected={selected === index} />)}</ul>;
 }
 
 function QualificationsCard({ qualifications, notes, onOpenNote }: {
@@ -288,9 +290,9 @@ function RelatedNotes({ title, relations, onOpenNote }: {
   </Section>;
 }
 
-export function NoteView({ client, reference, onOpenNote, onBack, backLabel = "Back to notes", onExplore, canReadEvidence, notes = [] }: {
+export function NoteView({ client, reference, cited, onOpenNote, onBack, backLabel = "Back to notes", onExplore, canReadEvidence, notes = [] }: {
   client: GardenClient; reference: string; onOpenNote: OpenNote; onBack: () => void;
-  backLabel?: string; onExplore?: OpenNote; canReadEvidence: boolean; notes?: readonly NoteSummary[];
+  cited?: AssistantCitation; backLabel?: string; onExplore?: OpenNote; canReadEvidence: boolean; notes?: readonly NoteSummary[];
 }) {
   const detail = useQuery({
     ...queryOptions,
@@ -306,6 +308,12 @@ export function NoteView({ client, reference, onOpenNote, onBack, backLabel = "B
       : <Feedback loading>Opening reviewed knowledge…</Feedback>}
   </div>;
   const { note, links, backlinks } = detail.data;
+  const selected = cited && canReadEvidence && sameReference(note.reference, cited.reference)
+    ? note.sources.findIndex((citation) => sameCitation(citation, cited.citation)) : -1;
+  if (cited && selected < 0) return <div className="fv-page">
+    {back}<Heading title="Cited source" />
+    <Feedback error>The cited source is unavailable in the active visit.</Feedback>
+  </div>;
   return <div className="fv-page">
     <div className="fv-note-actions">
       {back}
@@ -331,7 +339,8 @@ export function NoteView({ client, reference, onOpenNote, onBack, backLabel = "B
       </div>
       <div className="fv-note-column">
         <Section title={`Source citations (${note.sources.length})`} icon={<Fingerprint aria-hidden="true" size={19} />}>
-          <CitationList key={reference} citations={note.sources} evidence={canReadEvidence ? { client, reference } : undefined} />
+          <CitationList key={reference} citations={note.sources} selected={selected}
+            evidence={canReadEvidence ? { client, reference: note.reference } : undefined} />
         </Section>
       </div>
     </div>

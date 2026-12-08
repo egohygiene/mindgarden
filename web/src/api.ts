@@ -373,9 +373,12 @@ export function referenceKey(value: ArtifactReference | string): string {
   return typeof value === "string" ? value : `${value.garden}/${value.id}`;
 }
 
+export function sameReference(first: ArtifactReference, second: ArtifactReference): boolean {
+  return referenceKey(first) === referenceKey(second) && first.revision === second.revision;
+}
+
 export function sameCitation(first: SourceCitation, second: SourceCitation): boolean {
-  return referenceKey(first.source) === referenceKey(second.source)
-    && first.source.revision === second.source.revision
+  return sameReference(first.source, second.source)
     && first.locator === second.locator
     && first.content_sha256 === second.content_sha256;
 }
@@ -383,6 +386,14 @@ export function sameCitation(first: SourceCitation, second: SourceCitation): boo
 async function sha256Hex(bytes: BufferSource): Promise<string> {
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   return Array.from(hash, (value) => value.toString(16).padStart(2, "0")).join("");
+}
+
+async function verifyExcerpt(result: SourceCitation & { text: string }, expected: SourceCitation, signal?: AbortSignal) {
+  if (!sameCitation(result, expected)
+      || await sha256Hex(new TextEncoder().encode(result.text)) !== expected.content_sha256) {
+    throw new GardenApiError("INVALID_RESPONSE", 200);
+  }
+  signal?.throwIfAborted();
 }
 
 const diagnostics = {
@@ -582,9 +593,13 @@ export function createGardenClient(access: string | null) {
     async note(ref: ArtifactReference | string, signal?: AbortSignal): Promise<NoteDetail> {
       return readValue(noteDetail, await request(access, "note", { ref: referenceKey(ref) }, signal));
     },
-    async evidence(ref: ArtifactReference | string, citation: number, signal?: AbortSignal): Promise<Evidence> {
-      const parameters = { ref: referenceKey(ref), citation: String(citation) };
-      return readValue(evidence, await request(access, "evidence", parameters, signal));
+    async evidence(ref: NoteSummary["reference"], ordinal: number, expected: SourceCitation, signal?: AbortSignal): Promise<Evidence> {
+      const parameters = { ref: referenceKey(ref), citation: String(ordinal) };
+      const result = readValue(evidence, await request(access, "evidence", parameters, signal));
+      const authorized = result.authorized_by.some((item) => sameReference(item.reference, ref));
+      if (!authorized) throw new GardenApiError("INVALID_RESPONSE", 200);
+      await verifyExcerpt(result, expected, signal);
+      return result;
     },
     async diagnostics(signal?: AbortSignal): Promise<StudioDiagnostics> {
       return readValue(studioDiagnostics, await request(access, "diagnostics", {}, signal));
@@ -657,11 +672,7 @@ export function createGardenClient(access: string | null) {
       if (!selection_sha256 || !selected) throw new GardenApiError("BOOKLET_REVIEW", 409);
       const result = readValue(bookletSource,
         await request(access, "booklet/source", {}, signal, { selection_sha256, plan_sha256, citation }));
-      if (!sameCitation(result, selected)
-          || await sha256Hex(new TextEncoder().encode(result.text)) !== selected.content_sha256) {
-        throw new GardenApiError("INVALID_RESPONSE", 200);
-      }
-      signal?.throwIfAborted();
+      await verifyExcerpt(result, selected, signal);
       return result;
     },
     async bookletArtifact(preview: BookletPreview, format: BookletFormat, signal?: AbortSignal) {

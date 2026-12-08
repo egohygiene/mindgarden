@@ -4,7 +4,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { GardenApiError, QUERY_MAX_LENGTH, referenceKey, sameCitation } from "./api";
+import { GardenApiError, QUERY_MAX_LENGTH, referenceKey, sameCitation, sameReference } from "./api";
 import type {
   AssistantCitation, AssistantInput, AssistantLens, AssistantPreview, BookletFormat, BookletSelection,
   BookletPreview, GardenClient, GardenOverview, SourceCitation,
@@ -12,7 +12,7 @@ import type {
 import { EvidenceExcerpt } from "./features";
 import "./assistant.css";
 
-type ReadNote = (ref: string) => void;
+type ReadNote = (ref: string, cited?: AssistantCitation) => void;
 
 const initialChat: AssistantInput = { lens: "garden", question: "", focus: null };
 const bookletSelection: BookletSelection = {
@@ -145,8 +145,7 @@ export function useStudioChat(client: GardenClient) {
           setAnswer((current) => current && { ...current, text: current.text + delta.text });
           return;
         }
-        const record = reviewed.records.find((entry) => referenceKey(entry.reference) === referenceKey(delta.reference)
-          && entry.reference.revision === delta.reference.revision);
+        const record = reviewed.records.find((entry) => sameReference(entry.reference, delta.reference));
         if (!record || !record.sources.some((citation) => sameCitation(citation, delta.citation))) {
           throw new GardenApiError("INVALID_RESPONSE", 200);
         }
@@ -386,9 +385,10 @@ function ContextPreview({ preview, busy, announce }: {
   </section>;
 }
 
-function ChatAnswer({ answer, running, onOpenNote, onOpenBooklet }: {
+function ChatAnswer({ answer, running, canReadEvidence, onOpenNote, onOpenBooklet }: {
   answer: Answer;
   running: boolean;
+  canReadEvidence: boolean;
   onOpenNote: ReadNote;
   onOpenBooklet?: () => void;
 }) {
@@ -408,8 +408,9 @@ function ChatAnswer({ answer, running, onOpenNote, onOpenBooklet }: {
           return <li key={`${key}:${event.citation.locator}:${event.citation.content_sha256}`}>
             <div className="pilot-citation-head">
               <strong>{note?.title || key}</strong>
-              <button className="studio-text-button" type="button" disabled={running} onClick={() => onOpenNote(key)}>
-                Open cited note <ArrowUpRight size={14} aria-hidden="true" />
+              <button className="studio-text-button" type="button" disabled={running}
+                onClick={() => onOpenNote(key, canReadEvidence ? event : undefined)}>
+                {canReadEvidence ? "Open cited source" : "Open cited note"} <ArrowUpRight size={14} aria-hidden="true" />
               </button>
             </div>
             <SourceDetails source={event.citation} />
@@ -501,7 +502,8 @@ export function ChatView({ garden, chat, onOpenNote, onOpenBooklet }: {
           {running && <p className="pilot-sr-only" role="status">Generating a fictional response.</p>}
           {chat.answer && !running && <p className="pilot-sr-only" role="status">Response ready.</p>}
         </section>
-        {chat.answer && <ChatAnswer answer={chat.answer} running={running} onOpenNote={onOpenNote} onOpenBooklet={onOpenBooklet} />}
+        {chat.answer && <ChatAnswer answer={chat.answer} running={running} canReadEvidence={garden.capabilities.evidence}
+          onOpenNote={onOpenNote} onOpenBooklet={onOpenBooklet} />}
       </div>
       {chat.preview ? <ContextPreview preview={chat.preview} busy={running} announce="Context preview ready." /> : (
         <section className="panel pilot-panel pilot-context" aria-label="Context preview">
