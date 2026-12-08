@@ -84,3 +84,34 @@ Existing ADR-0008/0009/0010/0019 boundaries are reused; every proposed decision
 retains its status and null approval. The [local Git recovery proof](drive-capture.md#portable-reviewed-garden-through-a-local-git-remote)
 clones reviewed garden records and restores the source vault separately. Live
 Drive/OAuth, confidential runtime and hosted storage controls remain unverified.
+
+## Work while folders are being reorganized
+
+1. Keep the last complete capture, its checkpoint, and reviewed garden records.
+   A saved citation represents an exact captured revision and vault checksum.
+   It can be reopened locally with a current source grant while Drive is
+   unavailable or the original file is being reorganized.
+2. When ready to refresh, choose a small reviewed set of folder IDs and
+   explicit `file_ids`. Folder names are display hints. An empty `file_ids`
+   list selects all eligible files within the bounded folder selection, which
+   can include newly filed material on the next capture. Use a new output
+   directory and the exact prior checkpoint for a refresh of the same reviewed
+   selection. A changed selection requires a newly reviewed binding and a fresh
+   capture plan. Keep the earlier checkpoint with its original selection.
+3. Inspect the capture before normalization. If an explicitly chosen file
+   leaves the selected tree, the capture fails. For a folder-wide selection,
+   compare `unavailable_previous` with the prior complete capture. It records
+   coverage changes, including possible moves or permission changes. Preserve
+   the previous evidence and resolve any missing mapping targets through human
+   review of the new selection and configuration.
+4. Review new evidence before using it in a summary or report. An earlier
+   approved report still represents its original selected snapshots. Use the
+   [packet comparison](consultation-packets.md#compare-an-earlier-packet-with-current-selected-inputs)
+   to check it against an explicitly selected current request. Rebuildable
+   search indexes and agent context packs can continue using the earlier
+   approved records while captured changes await review.
+
+See [portable backup and relocation](source-vault.md#portable-backup-and-relocation)
+for a separate move of the local source vault. Review the physical binding
+change and verify the same source checksum afterward. This workflow leaves
+provider folder organization under the Drive owner's control.
