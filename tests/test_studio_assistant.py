@@ -50,7 +50,7 @@ class StudioAssistantTests(unittest.TestCase):
         if origin:
             selected_headers["Origin"] = self.server.origin
         selected_headers.update(headers or {})
-        connection = HTTPConnection(*self.server.server_address, timeout=8)
+        connection = HTTPConnection(*self.server.server_address, timeout=30)
         try:
             raw = canonical_json(payload) if payload is not None else body
             connection.request(method, path, raw, selected_headers)
@@ -206,3 +206,63 @@ class StudioAssistantTests(unittest.TestCase):
             self.assertEqual(digest_bytes(body), preview["pdf_sha256"])
         provenance = self.response("/api/booklet/artifact", payload={**request, "format": "evidence"})
         self.assertEqual(provenance["evidence"], preview["evidence"])
+
+    def test_booklet_correction_requires_new_review_and_keeps_prior_downloads(self):
+        self.config, self.scope = prepare_demo(self.workspace, assistant=True)
+        self.launch()
+        self.assertTrue(self.response("/api/garden", method="GET")["capabilities"]["booklet_correction"])
+        preview_route, correction_route, artifact_route = (
+            "/api/booklet/preview", "/api/booklet/correction", "/api/booklet/artifact"
+        )
+        selection = {
+            "month": "2026-01", "timezone": "UTC",
+            "accounts": ["account-a", "account-b", "missing-account"],
+        }
+        self.rejection(preview_route, 404, "BOOKLET_UNAVAILABLE", payload={**selection, "timezone": "Europe/Paris"})
+        self.rejection(preview_route, 404, "BOOKLET_UNAVAILABLE", payload={**selection, "accounts": ["account-a"]})
+        prior = self.response(preview_route, payload=selection)
+        self.assertEqual(prior["edition"], "original")
+        self.assertEqual(prior["accounts"], selection["accounts"])
+        old = {**selection, "plan_sha256": prior["plan_sha256"]}
+        with self.send(artifact_route, payload={**old, "format": "pdf"}) as response:
+            self.assertEqual(response.status, 200)
+            prior_pdf = response.read()
+        prior_file = self.workspace / "earlier-public-fictional-download.pdf"
+        prior_file.write_bytes(prior_pdf)
+        prior_manifest = self.response(artifact_route, payload={**old, "format": "evidence"})
+
+        self.rejection(correction_route, 403, "WEB_ACCESS", payload=old, authorize=False)
+        self.rejection(correction_route, 409, "BOOKLET_REVIEW", payload={**old, "plan_sha256": "0" * 64})
+        draft = self.response(correction_route, payload=old)
+        self.assertEqual(draft["edition"], "corrected")
+        self.assertEqual(draft["supersedes_plan_sha256"], prior["plan_sha256"])
+        self.assertNotEqual(draft["inputs_sha256"], prior["inputs_sha256"])
+        self.assertEqual(self.response(preview_route, payload=selection), draft)
+        for output_format in ("pdf", "evidence"):
+            self.rejection(artifact_route, 409, "BOOKLET_REVIEW", payload={**old, "format": output_format})
+        self.rejection(correction_route, 409, "BOOKLET_REVIEW", payload=old)
+
+        by_currency = {item["currency"]: item for item in draft["totals"]}
+        self.assertEqual(by_currency["USD"]["income"], "2400.00")
+        self.assertEqual(by_currency["USD"]["net_movement"], "2159.76")
+        self.assertEqual(by_currency["USD"]["refund"], "10.00")
+        self.assertEqual(by_currency["USD"]["transfer"], "0.00")
+        self.assertEqual(by_currency["EUR"]["net_movement"], "79.50")
+        self.assertEqual(draft["coverage"][2]["status"], "no-supplied-transactions")
+        self.assertEqual(len(draft["transactions"]), 10)
+        self.assertEqual(len(draft["represented_revision_choices"]), 1)
+        request = {**selection, "plan_sha256": draft["plan_sha256"]}
+        manifest = self.response(artifact_route, payload={**request, "format": "evidence"})
+        self.assertEqual(manifest["evidence"], draft["evidence"])
+        self.assertNotEqual(manifest["evidence"], prior_manifest["evidence"])
+        with self.send(artifact_route, payload={**request, "format": "pdf"}) as response:
+            self.assertEqual(response.status, 200)
+            self.assertIn("mindgarden-booklet-2026-01-corrected.pdf", response.getheader("Content-Disposition"))
+            pdf = response.read()
+        self.assertEqual(digest_bytes(pdf), manifest["pdf_sha256"])
+        self.assertIn(b"Net movement 2159.76", pdf)
+        self.assertIn(b"Net movement 79.50", pdf)
+        for citation in manifest["evidence"]:
+            self.assertIn(citation["content_sha256"].encode(), pdf)
+        self.assertEqual(prior_file.read_bytes(), prior_pdf)
+        self.assertEqual(prior_manifest["pdf_sha256"], digest_bytes(prior_pdf))

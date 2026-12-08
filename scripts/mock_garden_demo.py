@@ -387,23 +387,120 @@ def run_demo(workspace):
         return workflow(workspace.absolute())
 
 
+def booklet_correction(workspace, base):
+    """Stage an immutable reviewed correction through the ordinary ledger adapter."""
+    from mindgarden.domain.ledger import transaction_key
+
+    config = workspace / "clean-bindings.json"
+    source = workspace / "fictional-ledger-correction.csv"
+    create_file(
+        source,
+        (
+            b"transaction_id,account_id,date,amount,currency,description\n"
+            b"payroll,account-a,2026-01-02,2400.00,USD,Synthetic payroll correction\n"
+            b"euro-income,account-b,2026-01-15,100.00,EUR,Synthetic received amount\n"
+            b"euro-expense,account-b,2026-01-16,-20.50,EUR,Synthetic outflow\n"
+        ),
+    )
+    plan = apply_reviewed(
+        [
+            "ingest",
+            "--repository-root",
+            str(workspace / "clean-garden"),
+            "--local-config",
+            str(config),
+            "--vault-id",
+            "synthetic-vault",
+            "--input",
+            str(source),
+            "--source-id",
+            "willow-ledger-correction",
+            "--title",
+            "Fictional Willow January ledger correction",
+            "--origin",
+            "urn:mindgarden:fictional:willow-ledger-correction",
+            "--captured",
+            "2026-11-05T00:00:00Z",
+            "--owner",
+            "synthetic-reviewer",
+            "--rights",
+            "Wholly fictional authored demonstration fixture.",
+            "--media-type",
+            "text/csv",
+            "--adapter",
+            "ledger-csv",
+            "--manifest-version",
+            "1.0.0",
+        ]
+    )
+    additions = [item["evidence"][0] for item in plan["inputs"]["normalized_sources"]]
+    payroll = transaction_key("account-a", "payroll")
+    corrected_payroll = next(
+        item["evidence"][0]["source"]
+        for item in plan["inputs"]["normalized_sources"]
+        if item["metadata"]["csv_record"] == 2
+    )
+    request = read_object(SEED / "booklet-request.json")
+    request.update(
+        id="willow-january-2026-corrected-finance", created_at="2026-11-05T00:00:00Z"
+    )
+    request["review"].update(
+        reviewed_at="2026-11-05T00:00:00Z",
+        rationale="Authored review of the corrected USD payroll and additional EUR rows.",
+    )
+    request["sources"].extend(additions)
+    request["revisions"] = [
+        {
+            "transaction": payroll,
+            "source": corrected_payroll,
+            "rationale": "Use the explicitly reviewed correction and retain the superseded payroll evidence.",
+        }
+    ]
+    request["currencies"].append({"code": "EUR", "scale": 2})
+    for category in ("income", "expense"):
+        identity = transaction_key("account-b", "euro-" + category)
+        request["selection"].append(identity)
+        request["decisions"].append(
+            {
+                "transaction": identity,
+                "category": category,
+                "paired_with": None,
+                "rationale": "Explicit fictional EUR ledger review.",
+            }
+        )
+    scope = bind_session_revisions(
+        config,
+        {
+            **base,
+            "projections": [*base["projections"], "source-evidence"],
+            "source_grants": [item["source"] for item in request["sources"]],
+        },
+    )
+    return {
+        "booklet-corrected-request.json": canonical_json(request),
+        "booklet-corrected-scope.json": canonical_json(scope),
+    }
+
+
 def visit_fixture(workspace):
     """Package the verified canonical copy and vault for the installed browser demo."""
     garden = workspace / "clean-garden/.garden"
     vault = workspace / "restored-vault"
     generated = read_object(garden / "garden.json")["roots"]["generated"]
-    files = {}
-    for root, target in ((garden, "garden/.garden"), (vault, "vault")):
-        for path in root.rglob("*"):
-            relative = path.relative_to(root)
-            if root == garden and any(relative.is_relative_to(item) for item in generated):
-                continue
-            if path.is_file():
-                files[f"{target}/{relative.as_posix()}"] = path.read_bytes()
     session = read_object(workspace / "mock-session.json")
     session.update(id="fictional-visit-session", writable=None)
     session["projections"].remove("source-evidence")
     del session["source_grants"]
+    files = booklet_correction(workspace, session)
+    for root, target in ((garden, "garden/.garden"), (vault, "vault")):
+        for path in root.rglob("*"):
+            relative = path.relative_to(root)
+            if root == garden and any(
+                relative.is_relative_to(item) for item in generated
+            ):
+                continue
+            if path.is_file():
+                files[f"{target}/{relative.as_posix()}"] = path.read_bytes()
     files["scope.json"] = canonical_json(session)
     files["MANIFEST.sha256"] = "".join(
         f"{digest_bytes(content)}  {path}\n" for path, content in sorted(files.items())
@@ -413,7 +510,9 @@ def visit_fixture(workspace):
         for path, content in sorted(files.items()):
             entry = ZipInfo(path)
             entry.external_attr = 0o100600 << 16
-            archive.writestr(entry, content, compress_type=ZIP_DEFLATED, compresslevel=9)
+            archive.writestr(
+                entry, content, compress_type=ZIP_DEFLATED, compresslevel=9
+            )
     return result.getvalue()
 
 
@@ -427,7 +526,11 @@ def main():
     )
     parser.add_argument("--report", type=Path)
     parser.add_argument("--check-golden", action="store_true")
-    parser.add_argument("--visit-fixture", type=Path, help="Write the browser demo seed to a new ZIP file")
+    parser.add_argument(
+        "--visit-fixture",
+        type=Path,
+        help="Write the browser demo seed to a new ZIP file",
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--require-source", action="store_true")
     mode.add_argument("--require-installed", action="store_true")

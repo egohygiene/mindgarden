@@ -460,7 +460,7 @@ export function Studio({ client }: { client: GardenClient }) {
           onOpenBooklet={canOpen({ name: "booklet" }, garden) ? () => navigate({ name: "booklet" }) : undefined} />;
         break;
       }
-      case "booklet": content = <BookletView booklet={booklet} />; break;
+      case "booklet": content = <BookletView booklet={booklet} canCorrect={garden.capabilities.booklet_correction === true} />; break;
       case "models": content = <ModelsView client={client} onOpenDiagnostics={() => navigate({ name: "diagnostics" })} />; break;
       case "diagnostics": content = <DiagnosticsPanel client={client} browserEvents={browserEvents} />; break;
     }

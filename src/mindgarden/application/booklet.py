@@ -12,6 +12,7 @@ from .consultation import plan_packet
 
 
 BOOKLET_MONTH = "2026-01"
+BOOKLET_TIMEZONE = "UTC"
 BOOKLET_PERIOD = {"start": "2026-01-01", "end": "2026-01-31"}
 RENDERER = "mindgarden.monthly-booklet-pdf/v1"
 REQUEST_SHA256 = "f76f7ffa54d863292a5acfad3d45d2f6ab9a87c90e1416c97a36f4f979fd4a15"
@@ -55,6 +56,9 @@ def report_lines(report: dict):
     yield f"Willow finance booklet | {report['month']}"
     yield "Fictional ledger - private example"
     yield ""
+    if report.get("edition") == "corrected":
+        yield "Corrected edition"
+        yield f"Supersedes plan {report['supersedes_plan_sha256']}"
     period = report["period"]
     yield f"Calendar dates: {period['start']} through {period['end']} ({report['timezone']})"
     yield "Amounts below reflect the selected movements. Currency totals stay separate."
@@ -190,17 +194,28 @@ def print_pdf(report: dict) -> bytes:
     return bytes(output)
 
 
-def prepare_booklet(context, month: str) -> tuple[dict, dict[str, bytes]]:
+def prepare_booklet(
+    context,
+    month: str,
+    *,
+    timezone: str = BOOKLET_TIMEZONE,
+    accounts: list[str] | None = None,
+    correction: tuple[dict, str] | None = None,
+) -> tuple[dict, dict[str, bytes]]:
     context.require("context")
     context.require("source-evidence")
     if month != BOOKLET_MONTH:
         raise ContractError(
             "BOOKLET_UNAVAILABLE: Willow has reviewed inputs only for 2026-01"
         )
-    request = read_booklet_request()
-    if request.get("period") != BOOKLET_PERIOD:
+    request = read_booklet_request() if correction is None else correction[0]
+    if (
+        request.get("period") != BOOKLET_PERIOD
+        or timezone != BOOKLET_TIMEZONE
+        or (accounts is not None and accounts != request["accounts"])
+    ):
         raise ContractError(
-            "BOOKLET_UNAVAILABLE: the requested month lacks an exact review"
+            "BOOKLET_UNAVAILABLE: month, timezone and accounts must match the reviewed fixture"
         )
     plan, files = plan_packet(context, request)
     packet = plan["packet"]
@@ -227,7 +242,8 @@ def prepare_booklet(context, month: str) -> tuple[dict, dict[str, bytes]]:
         "schema": "mindgarden.monthly-booklet-preview/v1",
         "status": "current",
         "month": month,
-        "timezone": "UTC",
+        "timezone": timezone,
+        "edition": "original" if correction is None else "corrected",
         "renderer": RENDERER,
         "fictional": True,
         "period": packet["period"],
@@ -253,6 +269,8 @@ def prepare_booklet(context, month: str) -> tuple[dict, dict[str, bytes]]:
         "inputs_sha256": dependencies["inputs_sha256"],
         "calculation": packet["calculation"],
     }
+    if correction is not None:
+        preview["supersedes_plan_sha256"] = correction[1]
     pdf = print_pdf(preview)
     preview["pdf_sha256"] = digest_bytes(pdf)
     preview["plan_sha256"] = digest_bytes(canonical_json(preview))
@@ -271,13 +289,13 @@ def prepare_booklet(context, month: str) -> tuple[dict, dict[str, bytes]]:
     return context.finalize(preview), artifacts
 
 
-def booklet_preview(context, month: str) -> dict:
+def booklet_preview(context, month: str, **selection) -> dict:
     """Preview the exact scope, selected evidence and bytes under current authority."""
-    return prepare_booklet(context, month)[0]
+    return prepare_booklet(context, month, **selection)[0]
 
 
 def booklet_artifact(
-    context, month: str, plan_sha256: str, format: str
+    context, month: str, plan_sha256: str, format: str, **selection
 ) -> tuple[str, bytes]:
     """Recompute before handing approved bytes to the explicit local caller."""
     mime_types = {
@@ -292,7 +310,7 @@ def booklet_artifact(
         raise ContractError(
             "BOOKLET_REVIEW: select the current preview and review it again"
         )
-    preview, artifacts = prepare_booklet(context, month)
+    preview, artifacts = prepare_booklet(context, month, **selection)
     if not compare_digest(preview["plan_sha256"], plan_sha256):
         raise ContractError(
             "BOOKLET_REVIEW: select the current preview and review it again"
