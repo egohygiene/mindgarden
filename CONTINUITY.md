@@ -7,7 +7,7 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-06T17:37:20Z'
+  updated_at: '2026-12-08T13:39:39Z'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
@@ -72,9 +72,9 @@ work:
     url: https://github.com/egohygiene/mindgarden/issues/17
   next:
     kind: action
-    id: review-offline-closeout-stack
-    description: 'Review drafts #179 through #185 in order. Start with the combined test record and the original and corrected
-      fictional booklet from the Studio walkthrough.'
+    id: collect-housekeeping-notes
+    description: "Collect the owner\u2019s housekeeping notes before starting the proposed private booklet and selected-source\
+      \ replay."
     readiness: ready
     references:
     - docs/offline-closeout-sprint.md
@@ -83,29 +83,29 @@ work:
     depends_on: []
 state:
   base:
-    revision: 151c617e508932917e8971016ac2e429e48e6403
-    ref: refs/heads/test/164-offline-studio-chat
-    verified_at: '2026-12-06T17:37:20Z'
+    revision: 42862acfb3aa7eff4eef97faa22fc1fea6dce34b
+    ref: refs/heads/main
+    verified_at: '2026-12-08T13:39:39Z'
   candidate:
     branch: fix/17-public-garden-reading
-    revision: 3a37a210595e0fe943e0da78a1a29a481fd22fa3
+    revision: 617d1469c838684e8ffab250ca291a890829d2e9
     pull_request:
       provider: github
       id: egohygiene/mindgarden#185
       url: https://github.com/egohygiene/mindgarden/pull/185
-    handoff_state: ready-for-review
+    handoff_state: review-reference-recorded
   live:
     status: verified
-    observed_at: '2026-12-06T17:37:20Z'
-    default_branch_revision: 410e038a693e94568c2e4e1b4c14d5d08abd5232
+    observed_at: '2026-12-08T13:39:39Z'
+    default_branch_revision: 42862acfb3aa7eff4eef97faa22fc1fea6dce34b
     issue_state: open
     pull_request_state: draft
-    notes: "Offline closeout draft stack #179 \u2192 #180 \u2192 #181 \u2192 #182 \u2192 #183 \u2192 #184 \u2192 #185.\
-      \ Main includes #178."
+    notes: 'PRs #179 through #184 merged with exact tested tree matches. #185 targets main and corrects one stale synthetic
+      release-journey revision.'
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-06T17:37:20Z'
+  reviewed_at: '2026-12-08T13:39:39Z'
   reviewed_by: codex
   evidence:
   - command: python3.12 scripts/site_browser_check.py --workspace <workspace> --renderer <pinned-quartz> --npm-cache <npm-cache>
@@ -122,7 +122,8 @@ review:
     observed_at: '2026-12-06T17:37:20Z'
   - command: PYTHONPATH=src python -m unittest <combined-set-in-docs/offline-closeout-sprint.md> -q
     outcome: passed
-    notes: 120 tests on Python 3.12 and 83 on 3.13 at 2968c09. The updated title CSS and derived proofs passed separate checks.
+    notes: 120 tests on Python 3.12 and 83 on 3.13 at 2968c09. The updated title CSS and derived proofs passed separate
+      checks.
     observed_at: '2026-12-06T17:37:20Z'
   - command: python -m build --sdist --wheel --no-isolation --outdir <dist>
     outcome: passed
@@ -138,6 +139,14 @@ review:
     notes: Final title layout and its affected canonical and reading proofs. The sprint report includes cross-interpreter
       results.
     observed_at: '2026-12-06T17:37:20Z'
+  - command: python3.12 -m unittest discover --start-directory tests --pattern test_release_journey.py --verbose
+    outcome: passed
+    notes: Two cases passed. A fresh regeneration changes only the site revision after the Quartz asset update.
+    observed_at: '2026-12-08T13:39:39Z'
+  - command: python3.13 -m unittest discover --start-directory tests --pattern test_release_journey.py --verbose
+    outcome: passed
+    notes: Two cases passed. A fresh regeneration changes only the site revision after the Quartz asset update.
+    observed_at: '2026-12-08T13:39:39Z'
   environment_limitations:
   - Neutral-theme contrast and reflow, manual WCAG and native screen readers, hosted adoption, live account and private
     capture, and the shared Decisions presentation findings remain open.
@@ -165,7 +174,7 @@ Finish the offline closeout stack with the public garden reading proof.
 
 ## Resume protocol
 
-Refresh GitHub before acting. Review [Draft #185](https://github.com/egohygiene/mindgarden/pull/185) and its exact local evidence.
+Refresh GitHub before acting. See [PR #185](https://github.com/egohygiene/mindgarden/pull/185) for the final merge and verification status.
 
 ## Current objective and success conditions
 
@@ -173,7 +182,7 @@ Advance the approved offline closeout work for #17, preserving existing public a
 
 ## State snapshot
 
-Main `410e038` contains the merged Studio Diagnostics panel. Draft #185 on `fix/17-public-garden-reading` has functional revision `3a37a21`.
+The first six PRs merged in order through `42862ac`. The final #185 branch includes correction `617d146` after its public renderer changes.
 
 ## Completed and material changes
 
@@ -181,7 +190,7 @@ Repair native static links, tag result landmarks, canonical metadata, accessible
 
 ## Validation and review evidence
 
-The combined Python slice passed 120 cases on 3.12 and 83 on 3.13 before the title CSS update. Exact updated branded layouts passed 26 axe audits. The combined Studio replay, 11 web tests, fresh wheel v0 smoke checks and pinned bookmark receipt passed.
+The combined Python slice passed 120 cases on 3.12 and 83 on 3.13 before the title CSS update. Exact updated branded layouts passed 26 axe audits. The combined Studio replay, 11 web tests, fresh wheel v0 smoke checks and pinned bookmark receipt passed. Release-journey discovery passed two cases on each interpreter after regenerating the stale site revision.
 
 ## Blockers, risks, unknowns, and deferred work
 
@@ -189,11 +198,11 @@ Neutral-theme contrast and reflow, manual WCAG and native screen readers, hosted
 
 ## Next dependency-ready work
 
-Review drafts #179 through #185 in order. Start with the combined test record and the original and corrected fictional booklet from the Studio walkthrough.
+Collect the owner’s housekeeping notes before starting the proposed private booklet and selected-source replay.
 
 ## Parallel changes and reconciliation
 
-Review the stack in order #179 → #180 → #181 → #182 → #183 → #184 → #185. The combined checkout for this checkpoint is `fix/17-public-garden-reading`.
+The authorized merge order is #179 → #180 → #181 → #182 → #183 → #184 → #185. The sprint report records the tree and test evidence.
 
 ## Privacy and redaction
 

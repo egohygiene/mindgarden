@@ -1,3 +1,8 @@
+**Ordered merge, 2026-12-08.** #179 through #184 merged to `main` at
+`42862ac`, with exact tree matches. #185 corrects the stale release-journey
+fixture found during hosted Test. The owner will share housekeeping notes
+before the next implementation batch. [Verification and remaining acceptance](offline-closeout-sprint.md#ordered-merge-and-release-journey-verification)
+
 **Offline closeout, 2026-12-06:** [Draft #185](https://github.com/egohygiene/mindgarden/pull/185) advances #17 from
 functional revision `3a37a21`. The pinned public renderer corrects tag navigation, metadata, keyboard paths and mobile branded text sizing. Broader accessibility and hosting remain open.
 Review order #179 → #180 → #181 → #182 → #183 → #184 → #185. GitHub showed 33 open issues. The [sprint report](offline-closeout-sprint.md) and [continuity handoff](../CONTINUITY.md) record exact checks and remaining acceptance.

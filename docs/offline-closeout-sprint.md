@@ -1,9 +1,8 @@
 # Offline closeout sprint
 
-Review the seven drafts in the order below. The combined branch is
-`fix/17-public-garden-reading`, based on main `410e038`. Each draft targets the
-preceding branch so its diff isolates one checkpoint. The checks use fictional
-and public fixtures. GitHub's automatic checks run separately from local checks.
+The review stack began at main `410e038` and used the order below. The combined
+branch is `fix/17-public-garden-reading`. The checks use fictional and public
+fixtures. GitHub's automatic checks run separately from local checks.
 
 | Issue | Draft | Bounded result | Remaining acceptance |
 | --- | --- | --- | --- |
@@ -112,3 +111,22 @@ checks add ten axe audits with zero violations and zero incomplete findings.
 The local 205-record build and durable output checks took 692.607 seconds
 while other checks ran. The exact final CSS revision was exercised with the
 two branded three-record layouts.
+
+## Ordered merge and release-journey verification
+
+On December 8, #179 through #184 merged in order after their exact-head Test
+and release-preparation workflows passed. The merge at `42862ac` contains
+all six qualified trees. Each PR targeted `main` after its predecessor merged.
+
+The original #185 Linux workflow failed its standalone tests. Local discovery
+at `014b525` reproduced a stale `site.revision` in the release journey fixture.
+That revision includes the updated Quartz CSS and JavaScript. A fresh source
+rebuild changed only that field. The fixture now pins the reproduced revision.
+
+```sh
+python3.12 -m unittest discover --start-directory tests --pattern test_release_journey.py --verbose
+python3.13 -m unittest discover --start-directory tests --pattern test_release_journey.py --verbose
+```
+
+Two cases passed on each interpreter. The corrected #185 reruns the automatic
+workflows. The prior failure stays in the [original Test run](https://github.com/egohygiene/mindgarden/actions/runs/47680460565).
