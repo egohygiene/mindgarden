@@ -38,6 +38,7 @@ from ..domain.validation import ContractError
 from .studio_diagnostics import StudioDiagnostics, login_action_code, model_check_code
 
 if TYPE_CHECKING:
+    from ..application.booklet import ReviewedBooklet
     from ..application.model_lab import ModelLab
     from .studio_chatgpt_login import StudioChatGPTLogin
 
@@ -73,7 +74,9 @@ JSON = "application/json; charset=utf-8"
 NDJSON = "application/x-ndjson; charset=utf-8"
 MAX_POST_BYTES = 4096
 STREAM_PAUSE_SECONDS = 0.14
-PILOT_POST = frozenset({"/api/assistant/preview", "/api/assistant/run", "/api/booklet/preview", "/api/booklet/artifact", "/api/booklet/correction"})
+ASSISTANT_POST = frozenset({"/api/assistant/preview", "/api/assistant/run"})
+PRIVATE_BOOKLET_POST = frozenset({"/api/booklet/preview", "/api/booklet/artifact"})
+BOOKLET_POST = PRIVATE_BOOKLET_POST | {"/api/booklet/correction"}
 MODEL_POST = {
     "/api/models/check": ("check", {"provider"}),
     "/api/models/preview": ("preview", {"provider", "model"}),
@@ -170,6 +173,8 @@ def browser_error(error: ContractError) -> RequestError:
         return RequestError(HTTPStatus.FORBIDDEN, code, "The explicit session does not allow this view.")
     if code in {"ASSISTANT_INVALID", "BOOKLET_FORMAT"}:
         return RequestError(HTTPStatus.BAD_REQUEST, code, "Choose a supported bounded preview or run request.")
+    if code == "BOOKLET_STALE":
+        return RequestError(HTTPStatus.CONFLICT, code, "Restart Studio with the current reviewed booklet request.")
     if code in {"ASSISTANT_APPROVAL", "BOOKLET_REVIEW"}:
         return RequestError(HTTPStatus.CONFLICT, code, "Preview and approve the current selection again.")
     if code in {"ASSISTANT_FOCUS", "BOOKLET_UNAVAILABLE"}:
@@ -211,7 +216,7 @@ def overview_limit(context: QueryContext) -> int:
 
 
 def garden_payload(context: QueryContext, demo: bool, *, assistant: bool = False, models: bool = False,
-                   booklet_correction: bool = False) -> dict:
+                   booklet_correction: bool = False, private_booklet: bool = False) -> dict:
     index = build_index(context, enforce_bytes=False)
     capabilities = {
         name: name in context.session["projections"]
@@ -219,7 +224,7 @@ def garden_payload(context: QueryContext, demo: bool, *, assistant: bool = False
     }
     projections = set(context.session["projections"])
     capabilities["assistant"] = assistant and REQUIRED_PROJECTIONS <= projections
-    capabilities["booklet"] = assistant and {"context", "source-evidence"} <= projections
+    capabilities["booklet"] = (assistant or private_booklet) and {"context", "source-evidence"} <= projections
     capabilities["booklet_correction"] = capabilities["booklet"] and booklet_correction
     capabilities["models"] = models
     maximum = overview_limit(context)
@@ -312,7 +317,8 @@ class GardenServer(ThreadingHTTPServer):
 
     def __init__(self, port: int, context: QueryContext, demo: bool, assets: dict[str, tuple[str, str]],
                  assistant: AssistantProvider | None = None, model_lab: ModelLab | None = None,
-                 chatgpt_login: StudioChatGPTLogin | None = None, *, booklet_correction=None):
+                 chatgpt_login: StudioChatGPTLogin | None = None, *, booklet_correction=None,
+                 reviewed_booklet: ReviewedBooklet | None = None):
         self.context = context
         self.demo = demo
         self.assets = assets
@@ -320,6 +326,7 @@ class GardenServer(ThreadingHTTPServer):
         self.model_lab = model_lab
         self.chatgpt_login = chatgpt_login
         self.booklet_correction = booklet_correction
+        self.reviewed_booklet = reviewed_booklet
         self.booklet_prior_plan = None
         self.booklet_lock = Lock()
         self.diagnostics = StudioDiagnostics() if model_lab is not None else None
@@ -414,7 +421,11 @@ class GardenHandler(BaseHTTPRequestHandler):
                 context, self.server.demo, assistant=self.server.assistant is not None,
                 models=self.server.model_lab is not None,
                 booklet_correction=self.server.booklet_correction is not None,
+                private_booklet=self.server.reviewed_booklet is not None,
             ))
+        elif path == "/api/booklet/selection" and self.server.reviewed_booklet is not None:
+            parameters(raw_query, set())
+            body = canonical_json(self.server.reviewed_booklet.describe(context))
         elif path == "/api/session":
             parameters(raw_query, set())
             verified_metadata(context)
@@ -517,6 +528,9 @@ class GardenHandler(BaseHTTPRequestHandler):
     def booklet_post(self, context: QueryContext, value: dict) -> tuple[str, bytes, str | None]:
         context.require("source-evidence")
         action = self.path.rsplit("/", 1)[-1]
+        if self.server.reviewed_booklet is not None:
+            with self.server.booklet_lock:
+                return self.private_booklet_post(context, action, value)
         expected = {"month"}
         if action in {"artifact", "correction"}:
             expected.add("plan_sha256")
@@ -542,6 +556,30 @@ class GardenHandler(BaseHTTPRequestHandler):
             raise bad_query()
         with self.server.booklet_lock:
             return self.booklet_edition(context, action, month, digest, value.get("format"), selection)
+
+    def private_booklet_post(self, context, action, value):
+        from ..application.booklet import booklet_artifact, booklet_preview
+
+        selected = self.server.reviewed_booklet
+        artifact = action == "artifact"
+        expected = {"selection_sha256", "plan_sha256", "format"} if artifact else {"selection_sha256"}
+        if value.keys() != expected or not isinstance(value["selection_sha256"], str):
+            raise bad_query()
+        selected.check_current()
+        choice = selected.selection
+        if not compare_digest(value["selection_sha256"].encode(), choice["selection_sha256"].encode()):
+            raise ContractError("BOOKLET_REVIEW: confirm the exact selected month, timezone and accounts")
+        options = {"timezone": choice["timezone"], "accounts": choice["accounts"], "reviewed": selected}
+        month = choice["month"]
+        if not artifact:
+            return JSON, canonical_json(booklet_preview(context, month, **options)), None
+        if (value["format"] not in ("pdf", "evidence") or not isinstance(value["plan_sha256"], str)
+                or not re.fullmatch(r"[a-f0-9]{64}", value["plan_sha256"])):
+            raise bad_query()
+        digest = value["plan_sha256"]
+        mime, data = booklet_artifact(context, month, digest, value["format"], **options)
+        suffix = ".pdf" if value["format"] == "pdf" else "-evidence.json"
+        return mime, data, f"mindgarden-booklet-{month}-{digest[:16]}{suffix}"
 
     def booklet_edition(self, context, action, month, digest, format, selection):
         from ..application.booklet import booklet_artifact, booklet_preview
@@ -616,12 +654,13 @@ class GardenHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         provider = self.server.assistant
         lab = self.server.model_lab
-        models = self.path in MODEL_POST
-        login = self.path in CHATGPT_LOGIN_POST
+        models = self.path in MODEL_POST and lab is not None
+        login = self.path in CHATGPT_LOGIN_POST and self.server.chatgpt_login is not None
+        assistant = self.path in ASSISTANT_POST and provider is not None
+        booklet = (self.path in BOOKLET_POST and provider is not None
+                   or self.path in PRIVATE_BOOKLET_POST and self.server.reviewed_booklet is not None)
         try:
-            if (models and lab is None) or (login and self.server.chatgpt_login is None) or (
-                not (models or login) and (provider is None or self.path not in PILOT_POST)
-            ):
+            if not (models or login or assistant or booklet):
                 raise RequestError(HTTPStatus.METHOD_NOT_ALLOWED, "WEB_METHOD", "This route does not support POST.")
             self.authorize_host(require_origin=True)
             self.authorize_browser()
@@ -633,7 +672,7 @@ class GardenHandler(BaseHTTPRequestHandler):
                 run, mime, body = False, JSON, self.models_post(context, lab, value)
             elif login:
                 run, mime, body = False, JSON, self.chatgpt_login_post(context, value)
-            elif self.path.startswith("/api/assistant/"):
+            elif assistant:
                 run = self.path == "/api/assistant/run"
                 prepared = prepare_turn(context, provider, value, run=run)
                 if run:
@@ -647,6 +686,8 @@ class GardenHandler(BaseHTTPRequestHandler):
                 if len(body) > MAX_RESPONSE_BYTES:
                     raise ContractError("QUERY_BUDGET: browser output exceeds its byte ceiling")
                 context.ensure_output(body)
+                if booklet and self.server.reviewed_booklet is not None:
+                    self.server.reviewed_booklet.check_current()
         except RequestError as error:
             self.respond_error(error)
         except ContractError as error:
@@ -690,7 +731,8 @@ class GardenHandler(BaseHTTPRequestHandler):
 
 def make_server(local_config: Path, scope: Path, *, port: int = 0, demo: bool = False,
                 interface: str = "classic", assistant: str = "off",
-                chatgpt_state_directory: Path | None = None) -> GardenServer:
+                chatgpt_state_directory: Path | None = None, booklet_request: Path | None = None,
+                booklet_timezone: str | None = None) -> GardenServer:
     """Pin an explicitly approved local view and bind a numeric loopback socket."""
     if type(port) is not int or not 0 <= port <= 65535:
         raise ContractError("WEB_PORT: supply a port between 0 and 65535")
@@ -698,6 +740,9 @@ def make_server(local_config: Path, scope: Path, *, port: int = 0, demo: bool = 
         raise ContractError("VISIT_ASSISTANT: the selected assistant requires the fictional Studio launch")
     if chatgpt_state_directory is not None and assistant != "providers":
         raise ContractError("VISIT_ASSISTANT: ChatGPT plan use requires the fictional Models lab")
+    if ((booklet_request is None) != (booklet_timezone is None)
+            or booklet_request is not None and (demo or interface != "studio")):
+        raise ContractError("VISIT_ARGUMENTS: reviewed booklets require a request and timezone in a private Studio visit")
     assets = browser_assets(interface)
     context = QueryContext.load(local_config, scope)
     context.require("index")
@@ -705,6 +750,11 @@ def make_server(local_config: Path, scope: Path, *, port: int = 0, demo: bool = 
     lab = None
     login = None
     booklet_correction = None
+    reviewed_booklet = None
+    if booklet_request is not None:
+        from ..application.booklet import ReviewedBooklet
+
+        reviewed_booklet = ReviewedBooklet.load(context, booklet_request, booklet_timezone)
     if assistant != "off":
         require_private(context)
         provider = FixtureAssistant()
@@ -721,15 +771,18 @@ def make_server(local_config: Path, scope: Path, *, port: int = 0, demo: bool = 
 
             lab = ModelLab(chatgpt_state_directory=chatgpt_state_directory)
             login = StudioChatGPTLogin(chatgpt_state_directory)
-    return GardenServer(port, context, demo, assets, provider, lab, login, booklet_correction=booklet_correction)
+    return GardenServer(port, context, demo, assets, provider, lab, login,
+                        booklet_correction=booklet_correction, reviewed_booklet=reviewed_booklet)
 
 
 def serve_garden(local_config: Path, scope: Path, *, port: int = 0, demo: bool = False,
                  interface: str = "classic", assistant: str = "off",
-                 chatgpt_state_directory: Path | None = None) -> int:
+                 chatgpt_state_directory: Path | None = None, booklet_request: Path | None = None,
+                 booklet_timezone: str | None = None) -> int:
     """Print the browser access link and serve until interrupted."""
     with make_server(local_config, scope, port=port, demo=demo, interface=interface, assistant=assistant,
-                     chatgpt_state_directory=chatgpt_state_directory) as server:
+                     chatgpt_state_directory=chatgpt_state_directory, booklet_request=booklet_request,
+                     booklet_timezone=booklet_timezone) as server:
         print(server.url, flush=True)
         try:
             server.serve_forever()

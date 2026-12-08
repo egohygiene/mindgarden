@@ -129,6 +129,10 @@ def add_visit_command(commands: ParserCollection) -> None:
                         help="Enable the fictional assistant, or add the synthetic Models lab, with --demo --interface studio (default: off)")
     parser.add_argument("--chatgpt-state-directory", type=Path,
                         help="Override the Models lab's private ChatGPT consent directory")
+    parser.add_argument("--booklet-request", type=Path,
+                        help="Open one existing reviewed consultation request in the private Studio visit")
+    parser.add_argument("--booklet-timezone",
+                        help="IANA timezone to display for the reviewed ledger calendar dates")
     parser.set_defaults(handler=run_visit)
 
 
@@ -138,12 +142,19 @@ def run_visit(arguments: Namespace) -> int:
         raise ContractError("VISIT_PORT: choose a port between 0 and 65535")
     if arguments.assistant != "off" and (not arguments.demo or arguments.visit_interface != "studio"):
         raise ContractError(f"VISIT_ARGUMENTS: use --assistant {arguments.assistant} with --demo --interface studio")
-    model_options = {}
+    options = {}
+    if (arguments.booklet_request is None) != (arguments.booklet_timezone is None):
+        raise ContractError("VISIT_ARGUMENTS: supply both --booklet-request and --booklet-timezone")
+    if arguments.booklet_request is not None:
+        if arguments.demo or arguments.visit_interface != "studio":
+            raise ContractError("VISIT_ARGUMENTS: reviewed booklets require an explicit private --interface studio visit")
+        options.update(booklet_request=arguments.booklet_request.expanduser().absolute(),
+                       booklet_timezone=arguments.booklet_timezone)
     if arguments.chatgpt_state_directory is not None and arguments.assistant != "providers":
         raise ContractError("VISIT_ARGUMENTS: use --chatgpt-state-directory with --assistant providers")
     if arguments.assistant == "providers":
         directory = arguments.chatgpt_state_directory or Path.home() / ".config" / "mindgarden" / "chatgpt"
-        model_options["chatgpt_state_directory"] = directory.expanduser().absolute()
+        options["chatgpt_state_directory"] = directory.expanduser().absolute()
     from .local_web import browser_assets, serve_garden
 
     if arguments.demo:
@@ -159,7 +170,7 @@ def run_visit(arguments: Namespace) -> int:
             raise ContractError("VISIT_ARGUMENTS: use --local-config with --scope")
         config, scope = arguments.local_config.expanduser().absolute(), arguments.scope.expanduser().absolute()
     return serve_garden(config, scope, port=arguments.port, demo=arguments.demo,
-                        interface=arguments.visit_interface, assistant=arguments.assistant, **model_options)
+                        interface=arguments.visit_interface, assistant=arguments.assistant, **options)
 
 
 def add_chatgpt_command(commands: ParserCollection) -> None:

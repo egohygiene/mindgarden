@@ -61,6 +61,53 @@ The optional [Models pilot](studio-model-connections.md) adds provider
 checks, per-request model selection, a fictional comparison prompt, and
 reviewed Ollama downloads.
 
+## Open a reviewed private booklet
+
+Use an existing [reviewed consultation request](consultation-packets.md) for
+one full calendar month and an ordinary personal, offline, never-exportable
+session. The session needs the `index`, `context` and `source-evidence`
+projections and exact source grants for every reviewed ledger row. The
+request is an owner-only local control file outside Git and garden records. A `reviewed-request.json` produced by the existing
+`packet` command in a private output directory can supply this input.
+
+After building Studio, launch the explicit local visit with the reviewed
+request and the timezone of its recorded calendar dates.
+
+```sh
+mindgarden visit --interface studio \
+  --local-config /private/bindings.json --scope /private/session.json \
+  --booklet-request /private/reviewed-request.json \
+  --booklet-timezone America/New_York
+```
+
+Open **Consultation booklet** and confirm the displayed month, timezone and
+account aliases. Review the totals by currency, coverage gaps, unresolved
+rows and exact citations. Approve the preview to download its PDF and JSON
+evidence manifest. The PDF and manifest share a plan digest. Choose a private
+destination for the browser downloads.
+
+Studio uses the selected timezone as a display and review input. The
+existing ledger calendar dates drive the calculation. The local renderer
+uses the same reviewed classifications, amounts and provenance as the
+packet command. It works without chat or a model, sends no inputs to a
+provider and leaves sharing to the operator. The current PDF uses standard
+Letter pages and supports WinAnsi text.
+
+If the selected request changes during the visit, the next booklet action
+requires a restart. For a correction, select the newly reviewed request,
+refresh the scope when evidence revisions change, and approve the new
+preview. The new filenames include the edition digest. Earlier files and
+original evidence remain where they were saved.
+
+The synthetic browser rehearsal uses the normal CLI and compiled frontend.
+It verifies both downloads and a stale request against the same local
+authorization boundary.
+
+```sh
+PYTHONPATH=src python scripts/check_studio_private_booklet_browser.py \
+  --chromium /usr/bin/chromium
+```
+
 ## Show reviewed Drive evidence
 
 A local session can show **Captured evidence** for a Drive snapshot.

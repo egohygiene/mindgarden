@@ -140,7 +140,8 @@ Sign-in, allowed disclosure, and isolated runtime proof belong to that
 checkpoint. See the [local Codex protocol guide](studio-codex.md).
 [#163](https://github.com/egohygiene/mindgarden/issues/163)
 
-The fictional chat and booklet advance #164 and #165. Real provider
-execution, a private user-selected month, and broader application
-editing remain separate acceptance. A second live provider follows
-qualification of the first Codex workflow. [#166](https://github.com/egohygiene/mindgarden/issues/166)
+An explicitly selected approved calendar month can also open in
+[the private Studio booklet](mindgarden-studio.md#open-a-reviewed-private-booklet).
+A live provider turn on private inputs and any disclosure require separate
+authorization and qualification. A second live provider follows the first
+qualified Codex workflow. [#166](https://github.com/egohygiene/mindgarden/issues/166)

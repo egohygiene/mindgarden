@@ -84,7 +84,7 @@ function canOpen(route: Route, garden?: GardenOverview) {
   if (route.name === "connections") return garden?.capabilities.graph;
   if (route.name === "context") return garden?.capabilities.context;
   if (route.name === "chat") return garden?.demo && garden.capabilities.assistant;
-  if (route.name === "booklet") return garden?.demo && garden.capabilities.booklet;
+  if (route.name === "booklet") return garden?.capabilities.booklet;
   if (route.name === "models" || route.name === "diagnostics") return garden?.demo && garden.capabilities.models;
   return true;
 }
@@ -425,7 +425,7 @@ export function Studio({ client }: { client: GardenClient }) {
     client.garden(controller.signal).then((next) => {
       if (controller.signal.aborted) return;
       if (!next.demo || !next.capabilities.assistant) chat.clear();
-      if (!next.demo || !next.capabilities.booklet) booklet.clear();
+      if (!next.capabilities.booklet) booklet.clear();
       setDiagnosticsEnabled(Boolean(canOpen({ name: "diagnostics" }, next)));
       setGarden(next);
     }).catch((problem: unknown) => {
@@ -532,7 +532,7 @@ export function Studio({ client }: { client: GardenClient }) {
           onOpenBooklet={canOpen({ name: "booklet" }, garden) ? () => navigate({ name: "booklet" }) : undefined} />;
         break;
       }
-      case "booklet": content = <BookletView booklet={booklet} canCorrect={garden.capabilities.booklet_correction === true} />; break;
+      case "booklet": content = <BookletView booklet={booklet} client={client} demo={garden.demo} canCorrect={garden.capabilities.booklet_correction === true} />; break;
       case "models": content = <ModelsView client={client} onOpenDiagnostics={() => navigate({ name: "diagnostics" })} />; break;
       case "diagnostics": content = <DiagnosticsPanel client={client} browserEvents={browserEvents} verifySession={verifySession} />; break;
     }
