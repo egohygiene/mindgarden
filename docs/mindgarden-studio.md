@@ -97,15 +97,20 @@ packet command. It works without chat or a model, sends no inputs to a
 provider and leaves sharing to the operator. The current PDF uses standard
 Letter pages and supports WinAnsi text.
 
-If the selected request changes during the visit, the next booklet action
-requires a restart. For a correction, select the newly reviewed request,
-refresh the scope when evidence revisions change, and approve the new
-preview. The new filenames include the edition digest. Earlier files and
-original evidence remain where they were saved.
+If a newly reviewed correction uses the same explicit session and timezone,
+save it to the owner-only request path selected at launch and choose **Reload
+reviewed request**. Studio checks the entire replacement under the current
+session and asks you to confirm the month and accounts again. Review the new
+preview and approve its download. Each reload starts a new review even when
+the request bytes are identical. To use a different request path, timezone,
+or updated session grants, start a new visit with those selections. Earlier
+downloads keep their original edition filenames and evidence.
 
 The synthetic browser rehearsal uses the normal CLI and compiled frontend.
 It opens an exact excerpt, rejects a response whose text fails its checksum,
-and verifies both downloads and a stale request under local authorization.
+and verifies downloads and a stale request under local authorization. It
+also reloads a reviewed correction and downloads the new edition with fresh
+confirmation and approval.
 
 ```sh
 PYTHONPATH=src python scripts/check_studio_private_booklet_browser.py \

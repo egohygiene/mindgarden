@@ -69,9 +69,10 @@ class ReviewedBooklet:
     request: dict
     month: str
     timezone: str
+    generation: int = 0
 
     @classmethod
-    def load(cls, context, path: Path, timezone: str):
+    def load(cls, context, path: Path, timezone: str, *, generation: int = 0):
         require_private(context)
         context.require("context")
         context.require("source-evidence")
@@ -96,7 +97,7 @@ class ReviewedBooklet:
             raise ContractError(
                 "BOOKLET_FORMAT: select a reviewed request for one complete calendar month"
             )
-        booklet = cls(path, digest_bytes(raw), request, start.isoformat()[:7], timezone)
+        booklet = cls(path, digest_bytes(raw), request, start.isoformat()[:7], timezone, generation)
         # Check the operator's grants and all reviewed inputs before opening the visit.
         prepare_booklet(
             context,
@@ -114,9 +115,11 @@ class ReviewedBooklet:
             "timezone": self.timezone,
             "accounts": list(self.request["accounts"]),
         }
-        digest = digest_bytes(
-            canonical_json({**chosen, "request_sha256": self.request_sha256})
-        )
+        proof = {**chosen, "request_sha256": self.request_sha256}
+        # An explicit reload invalidates approvals even when it rereads identical bytes.
+        if self.generation:
+            proof["generation"] = self.generation
+        digest = digest_bytes(canonical_json(proof))
         return {**chosen, "selection_sha256": digest}
 
     def check_current(self) -> None:
@@ -124,11 +127,11 @@ class ReviewedBooklet:
             raw = read_control(self.path)
         except ContractError:
             raise ContractError(
-                "BOOKLET_STALE: restart with a current reviewed booklet request"
+                "BOOKLET_STALE: reload the selected reviewed booklet request"
             ) from None
         if not compare_digest(digest_bytes(raw), self.request_sha256):
             raise ContractError(
-                "BOOKLET_STALE: restart with a current reviewed booklet request"
+                "BOOKLET_STALE: reload the selected reviewed booklet request"
             )
 
     def describe(self, context) -> dict:

@@ -179,8 +179,8 @@ function saveArtifact(blob: Blob, filename: string) {
 }
 
 export function useStudioBooklet(client: GardenClient) {
-  const operation = useOperation<"preview" | "correction" | "source" | BookletFormat>();
-  const [confirmed, setConfirmed] = useState(false);
+  const operation = useOperation<"preview" | "correction" | "source" | "reload" | BookletFormat>();
+  const [confirmed, setConfirmed] = useState<string | null>(null);
   const [preview, setPreview] = useState<BookletPreview | null>(null);
   const [approved, setApproved] = useState(false);
   const [error, setError] = useState("");
@@ -193,14 +193,19 @@ export function useStudioBooklet(client: GardenClient) {
     setOpenedSource(null);
   }
 
-  function clear() {
-    cancel();
+  function reset() {
+    setOpenedSource(null);
     setPreview(null);
     setApproved(false);
-    setConfirmed(false);
+    setConfirmed(null);
     setRequestStale(false);
     setError("");
     setDownloaded("");
+  }
+
+  function clear() {
+    operation.stop();
+    reset();
   }
 
   function reportProblem(problem: unknown) {
@@ -211,7 +216,7 @@ export function useStudioBooklet(client: GardenClient) {
   }
 
   async function getPreview(selection: BookletSelection) {
-    if (!confirmed || requestStale) return;
+    if (confirmed !== (selection.selection_sha256 ?? "") || requestStale) return;
     const controller = operation.start("preview");
     if (!controller) return;
     setPreview(null);
@@ -226,6 +231,27 @@ export function useStudioBooklet(client: GardenClient) {
     } catch (problem) {
       if (controller.signal.aborted) return;
       reportProblem(problem);
+    } finally {
+      operation.finish(controller);
+    }
+  }
+
+  async function reloadRequest() {
+    const controller = operation.start("reload");
+    if (!controller) return null;
+    reset();
+    try {
+      const next = await client.reloadBooklet(controller.signal);
+      controller.signal.throwIfAborted();
+      return next;
+    } catch (problem) {
+      if (controller.signal.aborted) return null;
+      setRequestStale(true);
+      const unavailable = problem instanceof GardenApiError && problem.code === "WEB_UNAVAILABLE";
+      setError(unavailable
+        ? "Check that the selected local file holds a reviewed request and that this session grants its sources."
+        : errorText(problem));
+      return null;
     } finally {
       operation.finish(controller);
     }
@@ -302,7 +328,7 @@ export function useStudioBooklet(client: GardenClient) {
   }
 
   return { preview, approved, setApproved, confirmed, setConfirmed, error, downloaded, requestStale,
-    busy: operation.busy, openedSource, toggleSource, closeSource, getPreview, openCorrection, download, cancel, clear };
+    busy: operation.busy, openedSource, toggleSource, closeSource, getPreview, reloadRequest, openCorrection, download, cancel, clear };
 }
 
 function countLabel(count: number, item: string) {
@@ -606,6 +632,7 @@ export function BookletView({ booklet, canCorrect, demo, client }: {
 }) {
   const [selected, setSelected] = useState<BookletSelection | null>(null);
   const [selectionError, setSelectionError] = useState("");
+  const [selectionReady, setSelectionReady] = useState(false);
   useEffect(() => {
     if (demo) return;
     const controller = new AbortController();
@@ -613,12 +640,20 @@ export function BookletView({ booklet, canCorrect, demo, client }: {
       if (!controller.signal.aborted) setSelected(selection);
     }).catch((problem: unknown) => {
       if (!controller.signal.aborted) setSelectionError(errorText(problem));
+    }).finally(() => {
+      if (!controller.signal.aborted) setSelectionReady(true);
     });
     return () => controller.abort();
   }, [demo, client]);
 
   const choice = booklet.requestStale ? null : (demo ? bookletSelection : selected);
-  const preview = choice ? booklet.preview : null;
+  const confirmed = choice && booklet.confirmed === (choice.selection_sha256 ?? "");
+  const preview = confirmed && booklet.preview?.selection_sha256 === choice.selection_sha256 ? booklet.preview : null;
+  async function reload() {
+    setSelectionError("");
+    const current = await booklet.reloadRequest();
+    if (current) setSelected(current);
+  }
   return <>
     <PageHeading title="Consultation booklet" fictional={demo} description="Review a monthly financial record and download its PDF and evidence manifest." />
     <div className="pilot-grid pilot-booklet-grid">
@@ -632,19 +667,24 @@ export function BookletView({ booklet, canCorrect, demo, client }: {
           <p><strong>Month:</strong> {monthLabel(choice.month)} · <strong>Timezone:</strong> {choice.timezone}</p>
           <p><strong>Accounts:</strong> {choice.accounts.join(", ")}</p>
           <label>
-            <input type="checkbox" checked={booklet.confirmed} disabled={booklet.busy !== null}
+            <input type="checkbox" checked={!!confirmed} disabled={booklet.busy !== null}
               onChange={(event) => {
-                if (event.currentTarget.checked) booklet.setConfirmed(true);
+                if (event.currentTarget.checked) booklet.setConfirmed(choice.selection_sha256 ?? "");
                 else booklet.clear();
               }} /> Confirm month, timezone and accounts
           </label>
         </div>
         <div className="pilot-buttons">
-          <button className="button" type="button" disabled={!booklet.confirmed || booklet.busy !== null} onClick={() => void booklet.getPreview(choice)}>
+          <button className="button" type="button" disabled={!confirmed || booklet.busy !== null} onClick={() => void booklet.getPreview(choice)}>
             {booklet.busy === "preview" ? "Building preview…" : "Preview booklet"} <ArrowRight size={16} aria-hidden="true" />
           </button>
         </div>
         </>}
+        {!demo && <div className="pilot-buttons">
+          <button className="button" type="button" disabled={!selectionReady || booklet.busy !== null} onClick={() => void reload()}>
+            {booklet.busy === "reload" ? "Checking reviewed request…" : "Reload reviewed request"}
+          </button>
+        </div>}
         {!choice && !selectionError && !booklet.requestStale && <p role="status">Loading the selected request…</p>}
         {selectionError && <p className="pilot-message pilot-error" role="alert">{selectionError}</p>}
         {preview && <div className="pilot-review">

@@ -246,8 +246,7 @@ def check_booklet(url, chromium, axe, artifacts, fixture):
                 path=artifacts / "studio-private-booklet.png", full_page=True
             )
 
-        # Same reviewed shape with different bytes to verify a launch pins the
-        # selected request. The stale visit never adopts the edit.
+        # An edit is stale until the operator explicitly reloads and reviews it.
         request_file = fixture["request_path"]
         changed_text = "Synthetic replacement question for the next review."
         changed = {**fixture["request"], "questions": [changed_text]}
@@ -267,6 +266,36 @@ def check_booklet(url, chromium, axe, artifacts, fixture):
         expect(page.get_by_role("alert")).to_be_visible()
         assert pdf_path.read_bytes() == pdf and evidence_path.read_bytes() == evidence
         assert downloads == [basename + ".pdf", basename + "-evidence.json"]
+
+        with page.expect_response("**/api/booklet/reload") as reloaded:
+            controls.get_by_role("button", name="Reload reviewed request").click()
+        reload_response = reloaded.value
+        assert reload_response.ok, reload_response.status
+        assert reload_response.request.post_data_json == {}
+        refreshed = reload_response.json()
+        assert {key: refreshed[key] for key in SELECTION} == SELECTION
+        assert refreshed["selection_sha256"] != selection_digest
+        assert changed_text not in json.dumps(refreshed)
+        confirmation = controls.get_by_role("checkbox", name="Confirm month, timezone and accounts")
+        expect(confirmation).not_to_be_checked()
+        expect(preview_button).to_be_disabled()
+        expect(download_pdf).to_have_count(0)
+        confirmation.check()
+        with page.expect_response("**/api/booklet/preview") as refreshed_preview:
+            preview_button.click()
+        refreshed_response = refreshed_preview.value
+        assert refreshed_response.ok, refreshed_response.status
+        assert refreshed_response.request.post_data_json == {"selection_sha256": refreshed["selection_sha256"]}
+        edition = refreshed_response.json()
+        expect(sheet.get_by_text(changed_text, exact=True)).to_be_visible()
+        expect(download_pdf).to_be_disabled()
+        controls.get_by_role("button", name="Approve preview for download").click()
+        with page.expect_download() as renewed_download:
+            download_pdf.click()
+        renewed = renewed_download.value
+        assert renewed.suggested_filename != pdf_download.value.suggested_filename
+        assert sha256(Path(renewed.path()).read_bytes()).hexdigest() == edition["pdf_sha256"]
+        assert pdf_path.read_bytes() == pdf and evidence_path.read_bytes() == evidence
         assert not failures, failures
         browser.close()
 
@@ -343,7 +372,7 @@ def main():
                         server.kill()
             assert server.wait(timeout=10) == 0
     print(
-        "Private Studio booklet preview, verified downloads, and stale request rejection passed."
+        "Private Studio booklet preview, verified downloads, stale request rejection, and explicit reload passed."
     )
 
 

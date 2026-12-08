@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 
+from mindgarden.application.query import QueryContext
 from mindgarden.application.sessions import bind_session_revisions
 from mindgarden.domain.contracts import canonical_json, digest_bytes, read_object
 from mindgarden.domain.validation import ContractError
@@ -24,6 +25,7 @@ from tests.support_v1 import write_json
 
 
 SELECTION = "/api/booklet/selection"
+RELOAD = "/api/booklet/reload"
 PREVIEW = "/api/booklet/preview"
 ARTIFACT = "/api/booklet/artifact"
 SOURCE = "/api/booklet/source"
@@ -212,8 +214,9 @@ class PrivateBookletTests(unittest.TestCase):
             ARTIFACT, 403, "SESSION_REVOKED", payload={**approved, "format": "evidence"}
         )
 
-    def test_replaced_request_cannot_regenerate_a_previous_edition(self):
+    def test_replaced_request_can_reload_without_carrying_prior_approval(self):
         self.launch()
+        initial = self.server.reviewed_booklet
         selection = self.read_json(SELECTION)
         chosen = {"selection_sha256": selection["selection_sha256"]}
         preview = self.read_json(PREVIEW, payload=chosen)
@@ -234,6 +237,42 @@ class PrivateBookletTests(unittest.TestCase):
             payload={**chosen, "plan_sha256": preview["plan_sha256"], "citation": 0},
         )
         self.error(ARTIFACT, 409, "BOOKLET_STALE", payload=approval)
+        self.error(RELOAD, 404, "WEB_NOT_FOUND")
+        self.error(RELOAD, 403, "WEB_ACCESS", payload={}, auth=False)
+        self.error(RELOAD, 403, "WEB_ORIGIN", payload={}, origin="https://wrong.example")
+        self.error(RELOAD, 400, "WEB_QUERY", payload={"path": str(self.request_path)})
+        self.assertIs(self.server.reviewed_booklet, initial)
+
+        self.request["review"]["state"] = "in-review"
+        self.write_request()
+        self.error(RELOAD, 503, "WEB_UNAVAILABLE", payload={})
+        self.assertIs(self.server.reviewed_booklet, initial)
+        self.request["review"]["state"] = "approved"
+        self.write_request()
+        refreshed = self.read_json(RELOAD, payload={})
+        self.assertEqual(set(refreshed), set(selection))
+        self.assertEqual(self.read_json(SELECTION), refreshed)
+        self.assertNotEqual(refreshed["selection_sha256"], chosen["selection_sha256"])
+        self.assertEqual(refreshed["timezone"], selection["timezone"])
+        self.error(PREVIEW, 409, "BOOKLET_REVIEW", payload=chosen)
+        self.error(
+            SOURCE, 409, "BOOKLET_REVIEW",
+            payload={**chosen, "plan_sha256": preview["plan_sha256"], "citation": 0},
+        )
+        self.error(ARTIFACT, 409, "BOOKLET_REVIEW", payload=approval)
+
+        current = {"selection_sha256": refreshed["selection_sha256"]}
+        self.error(ARTIFACT, 409, "BOOKLET_REVIEW", payload={**approval, **current})
+        replacement = self.read_json(PREVIEW, payload=current)
+        self.assertIn(self.request["questions"][-1], replacement["questions"])
+        approved = {**current, "plan_sha256": replacement["plan_sha256"], "format": "pdf"}
+        new_pdf = self.http(ARTIFACT, payload=approved)[0]
+        self.assertEqual(digest_bytes(new_pdf), replacement["pdf_sha256"])
+        self.assertNotEqual(new_pdf, previous_pdf)
+
+        again = self.read_json(RELOAD, payload={})
+        self.assertNotEqual(again["selection_sha256"], current["selection_sha256"])
+        self.error(ARTIFACT, 409, "BOOKLET_REVIEW", payload=approved)
         self.assertEqual(archive.read_bytes(), previous_pdf)
 
     def test_no_implicit_consent_on_an_ordinary_private_visit(self):
@@ -242,6 +281,42 @@ class PrivateBookletTests(unittest.TestCase):
         self.error(SELECTION, 404, "WEB_NOT_FOUND")
         self.error(PREVIEW, 405, "WEB_METHOD", payload={})
         self.error(SOURCE, 405, "WEB_METHOD", payload={})
+        self.error(RELOAD, 405, "WEB_METHOD", payload={})
+
+    def test_reload_rejects_ungranted_sources_and_change_during_validation(self):
+        self.launch()
+        initial = self.server.reviewed_booklet
+        original_sources = deepcopy(self.request["sources"])
+        self.request["sources"][0]["source"]["revision"] = "sha256:" + "f" * 64
+        self.write_request()
+        with patch.object(QueryContext, "snapshots", side_effect=AssertionError("Opened an ungranted source")):
+            self.error(RELOAD, 503, "WEB_UNAVAILABLE", payload={})
+        self.assertIs(self.server.reviewed_booklet, initial)
+
+        self.request["sources"] = original_sources
+        self.request["questions"].append("First fictional revision")
+        self.write_request()
+        initial_ensure_output = QueryContext.ensure_output
+        checked = []
+
+        def change_at_final_check(context, content):
+            initial_ensure_output(context, content)
+            if set(json.loads(content)) == {"month", "timezone", "accounts", "selection_sha256"}:
+                checked.append(True)
+                if len(checked) == 2:
+                    self.request["questions"].append("Second fictional revision")
+                    self.write_request()
+
+        with patch.object(QueryContext, "ensure_output", change_at_final_check):
+            self.error(RELOAD, 409, "BOOKLET_STALE", payload={})
+        self.assertEqual(len(checked), 2)
+        self.assertIs(self.server.reviewed_booklet, initial)
+
+        config = read_object(self.configuration)
+        config["revoked_sessions"] = [read_object(self.scope)["id"]]
+        write_json(self.configuration, config)
+        self.error(RELOAD, 403, "SESSION_REVOKED", payload={})
+        self.assertIs(self.server.reviewed_booklet, initial)
 
     def test_selection_does_not_grant_authority_to_extra_sources(self):
         subset = read_object(self.scope)
