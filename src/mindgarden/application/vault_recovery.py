@@ -7,10 +7,11 @@ from dataclasses import dataclass
 import os
 from pathlib import Path
 import tempfile
+from typing import Callable
 
 from ..adapters.filesystem import FilesystemVault
 from ..adapters.vault_bundle import MAX_BUNDLE_BYTES, unpack_bundle
-from ..domain.contracts import canonical_json, digest_bytes, read_object
+from ..domain.contracts import canonical_json, digest_bytes, strict_json
 from ..domain.garden import inspect_garden
 from ..domain.validation import ContractError
 from .bindings import LocalBindings, explicit_root, garden_fingerprint
@@ -60,11 +61,27 @@ def destination_path(bindings: LocalBindings, vault_id: str, destination: Path, 
     return destination
 
 
-def replace_bindings(path: Path, content: bytes) -> None:
+def binding_snapshot(path: Path) -> tuple[bytes, dict]:
+    try:
+        content = captured_bytes(path, 2_000_000)
+        document = strict_json(content)
+        if not isinstance(document, dict):
+            raise ValueError()
+        return content, document
+    except (OSError, ValueError):
+        raise ContractError("PLAN_STALE: explicit local bindings could not be verified") from None
+
+
+def replace_bindings(path: Path, content: bytes, *, expected_sha256: str,
+                     verify_gardens: Callable[[], None]) -> None:
     descriptor, temporary = tempfile.mkstemp(prefix=".mindgarden-bindings-", dir=path.parent)
     try:
         with os.fdopen(descriptor, "wb") as output:
             output.write(content); output.flush(); os.fsync(output.fileno())
+        verify_gardens()
+        current, _document = binding_snapshot(path)
+        if digest_bytes(current) != expected_sha256:
+            raise ContractError("PLAN_STALE: local bindings changed while staging the rebind")
         os.replace(temporary, path)
     finally:
         Path(temporary).unlink(missing_ok=True)
@@ -98,23 +115,27 @@ class VaultRecoveryPlan:
                 item["root"] = str(self.destination)
         return document
 
-    def verify(self, reviewed_digest: str) -> bool:
-        if reviewed_digest != self.digest:
-            raise ContractError("PLAN_STALE: reviewed vault operation digest differs")
-        current = read_object(self.bindings.path)
-        if self.operation == "relocate" and current == self.rebound_document():
-            target = FilesystemVault(self.destination, self.vault.vault_id)
-            if target.export_bundle() == self.bundle:
-                return True
-        if digest_bytes(self.bindings.path.read_bytes()) != self.inputs["bindings_sha256"]:
-            raise ContractError("PLAN_STALE: local bindings changed after vault planning")
+    def verify_gardens(self) -> None:
         for item in self.inputs["garden_revisions"]:
             root = self.bindings.garden(item["garden"])["root"]
             if (root / ".mindgarden-write.lock").exists() or garden_fingerprint(root) != item["revision"]:
                 raise ContractError("PLAN_STALE: a source-reference garden changed or is being written")
+
+    def verify(self, reviewed_digest: str) -> bool:
+        if reviewed_digest != self.digest:
+            raise ContractError("PLAN_STALE: reviewed vault operation digest differs")
+        current, document = binding_snapshot(self.bindings.path)
+        rebound = self.operation == "relocate" and document == self.rebound_document()
+        if not rebound and digest_bytes(current) != self.inputs["bindings_sha256"]:
+            raise ContractError("PLAN_STALE: local bindings changed after vault planning")
+        self.verify_gardens()
         if self.input_path is not None and digest_bytes(captured_bytes(self.input_path, MAX_BUNDLE_BYTES)) != self.inputs["bundle_sha256"]:
             raise ContractError("PLAN_STALE: supplied backup bytes changed after planning")
-        return False
+        if rebound:
+            target = FilesystemVault(self.destination, self.vault.vault_id)
+            if target.export_bundle() != self.bundle:
+                raise ContractError("PLAN_STALE: selected relocation target differs from the reviewed backup")
+        return rebound
 
     def apply(self, reviewed_digest: str) -> bool:
         if self.verify(reviewed_digest):
@@ -146,8 +167,10 @@ class VaultRecoveryPlan:
             target.restore_bundle(self.bundle, self.inputs["bundle_sha256"])
             if target.export_bundle() != self.bundle:
                 raise ContractError("VAULT_CORRUPTED: relocation target differs after independent reopen")
-            self.verify(reviewed_digest)
-            replace_bindings(self.bindings.path, canonical_json(self.rebound_document()))
+            if self.verify(reviewed_digest):
+                return False
+            replace_bindings(self.bindings.path, canonical_json(self.rebound_document()),
+                             expected_sha256=self.inputs["bindings_sha256"], verify_gardens=self.verify_gardens)
             return True
 
 
@@ -155,12 +178,18 @@ def build_vault_recovery_plan(bindings: LocalBindings, vault_id: str, operation:
                               destination: Path, *, input_path: Path | None = None) -> VaultRecoveryPlan:
     if operation not in {"export", "restore", "relocate"}:
         raise ContractError("VAULT_UNSUPPORTED: unsupported recovery operation")
+    bindings = deepcopy(bindings)
+    binding_content, document = binding_snapshot(bindings.path)
+    if document != bindings.document:
+        raise ContractError("PLAN_STALE: supplied bindings differ from the current local configuration")
     vault = open_vault(bindings, vault_id)
     if not isinstance(vault, FilesystemVault):
         raise ContractError("VAULT_UNSUPPORTED: this recovery checkpoint requires the filesystem adapter")
     destination = destination_path(bindings, vault_id, destination, operation)
     if any((item["root"] / ".mindgarden-write.lock").exists() for item in bindings.gardens.values()):
         raise ContractError("VAULT_BUSY: complete garden writes before planning vault recovery")
+    garden_revisions = [{"garden": key, "revision": garden_fingerprint(value["root"])}
+                        for key, value in sorted(bindings.gardens.items())]
     references = referenced_content(bindings, vault_id)
     if operation == "restore":
         if input_path is None:
@@ -178,10 +207,13 @@ def build_vault_recovery_plan(bindings: LocalBindings, vault_id: str, operation:
         target = FilesystemVault(destination, vault_id)
         if target.export_bundle() != bundle:
             raise ContractError("VAULT_DESTINATION_CONFLICT: target is not a clean root or an identical owned backup")
-    inputs = {"bindings_sha256": digest_bytes(bindings.path.read_bytes()),
+    inputs = {"bindings_sha256": digest_bytes(binding_content),
               "destination_binding_sha256": digest_bytes(canonical_json({"operation": operation, "root": str(destination)})),
               "bundle_sha256": digest_bytes(bundle), "bundle_size_bytes": len(bundle),
               "objects": [{"content_id": key, "size_bytes": len(value)} for key, value in sorted(objects.items())],
-              "garden_revisions": [{"garden": key, "revision": garden_fingerprint(value["root"])}
-                                   for key, value in sorted(bindings.gardens.items())]}
-    return VaultRecoveryPlan(operation, bindings, vault, destination, bundle, inputs, input_path)
+              "garden_revisions": garden_revisions}
+    plan = VaultRecoveryPlan(operation, bindings, vault, destination, bundle, inputs, input_path)
+    plan.verify_gardens()
+    if binding_snapshot(bindings.path)[0] != binding_content:
+        raise ContractError("PLAN_STALE: local bindings changed while planning vault recovery")
+    return plan
