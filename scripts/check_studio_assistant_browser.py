@@ -10,7 +10,7 @@ import signal
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 CAREER = "Fictional career and accessibility learning"
@@ -26,6 +26,18 @@ def seed_denied_note(workspace):
 
     bindings, _ = prepare_demo(Path(workspace), assistant=True)
     add_knowledge(bindings.parent / "garden", DENIED_ID, body=DENIED_TEXT, reviewed=False)
+
+
+def check_clicked_citation(page, button, expected, expect):
+    with page.expect_response("**/api/evidence?*") as reopened:
+        button.click()
+    exact = reopened.value.json()
+    assert {key: exact[key] for key in expected} == expected
+    assert sha256(exact["text"].encode("utf8")).hexdigest() == expected["content_sha256"]
+    expect(page.get_by_text("Exact source excerpt", exact=True)).to_have_count(1)
+    expect(page.get_by_role("blockquote")).to_contain_text(exact["text"].strip())
+    expect(page.get_by_role("button", name="Hide source excerpt", exact=False)).to_be_focused()
+    return parse_qs(urlsplit(reopened.value.url).query)["citation"]
 
 
 def check_chat_gaps(page, nav, question, expect, access):
@@ -47,6 +59,34 @@ def check_chat_gaps(page, nav, question, expect, access):
     for date in ("2026-05-15", "2026-05-22", "conflicting dates"):
         expect(context.get_by_text(date, exact=False)).to_be_visible()
     expect(context).not_to_contain_text("publish every private file")
+
+    page.get_by_role("button", name="Run fictional assistant").click()
+    cited = page.get_by_role("button", name="Open cited source", exact=True)
+    expect(cited).to_have_count(2)
+    assert check_clicked_citation(page, cited.last, disputed["sources"][1], expect) == ["1"]
+    expect(page.get_by_role("button", name="Open source excerpt", exact=False)).to_have_count(1)
+    page.get_by_role("button", name="Back to chat").click()
+    expect(cited.last).to_be_enabled()
+
+    def change_revision(route):
+        response = route.fetch()
+        body = response.json()
+        body["note"]["reference"]["revision"] = "sha256:" + "2" * 64
+        route.fulfill(response=response, json=body)
+
+    evidence_requests = []
+    def record_evidence(request):
+        if urlsplit(request.url).path == "/api/evidence":
+            evidence_requests.append(request.url)
+
+    page.on("request", record_evidence)
+    page.route("**/api/note?*", change_revision, times=1)
+    cited.last.click()
+    expect(page.get_by_role("alert")).to_have_text("The cited source is unavailable in the active visit.")
+    expect(page.get_by_text("Exact source excerpt", exact=True)).to_have_count(0)
+    assert not evidence_requests
+    page.remove_listener("request", record_evidence)
+    page.get_by_role("button", name="Back to chat").click()
 
     scope_options = page.get_by_role("combobox", name="Scope").get_by_role("option")
     assert f"synthetic-garden/{DENIED_ID}" not in scope_options.evaluate_all("options => options.map(option => option.value)")
@@ -73,7 +113,7 @@ def check_chat_gaps(page, nav, question, expect, access):
     page.get_by_role("button", name="Run fictional assistant").click()
     answer = page.get_by_role("region", name="Assistant response")
     expect(answer.get_by_text("No reviewed evidence matched this question in the selected view.")).to_be_visible()
-    expect(answer.get_by_role("button", name="Open cited note", exact=False)).to_have_count(0)
+    expect(answer.get_by_role("button", name="Open cited source", exact=False)).to_have_count(0)
 
     usable = preview("accessibility")
     expected = next(item for item in usable["records"] if item["reference"]["id"] == "mock-career")
@@ -156,22 +196,17 @@ def check_studio(url, chromium, axe, artifacts):
             with page.expect_response("**/api/assistant/run") as run:
                 page.get_by_role("button", name="Run fictional assistant").click()
             assert run.value.request.post_data_json["preview_sha256"] == approved["preview_sha256"]
-            citation = page.get_by_role("button", name="Open cited note", exact=False).first
+            citation = page.get_by_role("button", name="Open cited source", exact=True)
             expect(citation).to_be_enabled()
             assert run.value.headers["content-type"].startswith("application/x-ndjson")
             audit()
             save("studio-assistant")
-            citation.click()
-            expect(page.get_by_role("heading", name=CAREER, level=1)).to_be_visible()
-            with page.expect_response("**/api/evidence?*") as reopened:
-                page.get_by_role("button", name="Open source excerpt", exact=False).first.click()
-            exact = reopened.value.json()
             [expected] = approved["records"][0]["sources"]
-            assert {key: exact[key] for key in expected} == expected
-            assert sha256(exact["text"].encode("utf8")).hexdigest() == expected["content_sha256"]
+            assert check_clicked_citation(page, citation, expected, expect) == ["0"]
+            expect(page.get_by_role("heading", name=CAREER, level=1)).to_be_visible()
 
             page.get_by_role("button", name="Back to chat", exact=True).click()
-            expect(page.get_by_role("button", name="Open cited note", exact=False).first).to_be_visible()
+            expect(citation).to_be_visible()
             page.get_by_role("combobox", name="Lens").select_option("finance")
             expect(page.get_by_role("button", name="Preview context")).to_be_disabled()
             page.get_by_role("combobox", name="Scope").select_option("")

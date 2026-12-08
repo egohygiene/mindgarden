@@ -27,7 +27,8 @@ same workspace for another visit or choose a new empty private directory.
 1. Open **Chat** in Studio or start from a reviewed note. On the garden
    lens, ask about accessibility. Review the selected note text and
    exact citations before running the fictional reply.
-2. Open a citation in the existing note reader. Return to **Chat**,
+2. Choose **Open cited source** to open the matching excerpt in the note reader.
+   Return to **Chat**,
    choose the **Finance** lens, and select **Entire permitted garden**
    to leave the career note. Ask what the spending notes say about
    monthly finances. Review the context and run the fictional reply,
@@ -110,7 +111,10 @@ python scripts/check_studio_assistant_browser.py --chromium /usr/bin/chromium
 The browser rehearsal starts in **Connections**, opens the focused note, and
 checks that **Ask about this note** selects the same exact reference in Chat.
 It stops a streamed answer, starts a new response with the same reviewed
-preview, then reopens the cited note and verifies the source excerpt checksum.
+preview, then opens the exact cited excerpt in the note reader. A note with two
+sources opens the selected second excerpt, and a changed note revision stops
+before requesting evidence. The local reader verifies the authorized note
+revision and exact source excerpt checksum before showing the text.
 **Back to chat** returns to the completed answer. It also checks that the
 two disputed dates and their uncertainty stay visible, an unreviewed note
 looks the same as a missing one, and a question without evidence returns an

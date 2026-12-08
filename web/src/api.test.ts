@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createHash } from "node:crypto";
 import { captureGardenAccess, createGardenClient, referenceKey } from "./api";
 
 const access = "a".repeat(43);
@@ -12,6 +13,12 @@ const scope = {
   execution: "offline",
   publication: "never-exportable",
   policy,
+};
+const sourceText = "Une note fictive, près du jardin.\n";
+const citation = {
+  source: { garden: reference.garden, id: "example-source", revision },
+  locator: "line:1-1",
+  content_sha256: createHash("sha256").update(sourceText).digest("hex"),
 };
 
 function jsonResponse(body: string, status = 200): Response {
@@ -185,6 +192,30 @@ describe("typed read client", () => {
     }
   });
 
+  it("verifies excerpt identity, authorizing note revision, and exact UTF-8 bytes", async () => {
+    const review = { state: "approved", reviewers: [], reviewed_at: null, rationale: null };
+    const exact = {
+      schema: "mindgarden.evidence/v1", trust: "untrusted-evidence", text: sourceText,
+      ...citation, scope, source_identity: citation.source.id, source_review: review,
+      origin: {}, lineage: [], authorized_by: [{ reference, review }],
+    };
+    const stale = `sha256:${"2".repeat(64)}`;
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(JSON.stringify(exact)))
+      .mockResolvedValueOnce(jsonResponse(JSON.stringify({ ...exact, text: sourceText.trimEnd() })))
+      .mockResolvedValueOnce(jsonResponse(JSON.stringify({ ...exact, locator: "line:2-2" })))
+      .mockResolvedValueOnce(jsonResponse(JSON.stringify({ ...exact, source: { ...citation.source, revision: stale } })))
+      .mockResolvedValueOnce(jsonResponse(JSON.stringify({ ...exact, authorized_by: [{ reference: { ...reference, revision: stale }, review }] })));
+    vi.stubGlobal("fetch", fetchMock);
+    const client = createGardenClient(access);
+    const reopen = () => client.evidence(reference, 1, citation);
+    await expect(reopen()).resolves.toEqual(exact);
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      await expect(reopen()).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+    }
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/evidence?ref=synthetic-garden%2Fexample-note&citation=1");
+  });
+
   it("skips calls with no access and propagates aborts", async () => {
     const fetchMock = vi.fn(async (_path: string, options: RequestInit) => {
       return new Promise<Response>((_, reject) => {
@@ -195,7 +226,7 @@ describe("typed read client", () => {
     await expect(createGardenClient(null).garden()).rejects.toMatchObject({ code: "WEB_ACCESS" });
     expect(fetchMock).not.toHaveBeenCalled();
     const controller = new AbortController();
-    const request = createGardenClient(access).evidence(reference, 0, controller.signal);
+    const request = createGardenClient(access).evidence(reference, 0, citation, controller.signal);
     controller.abort();
     await expect(request).rejects.toMatchObject({ name: "AbortError" });
     expect(fetchMock.mock.calls[0][0]).toBe("/api/evidence?ref=synthetic-garden%2Fexample-note&citation=0");

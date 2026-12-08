@@ -33,6 +33,7 @@ import {
 } from "react";
 import {
   QUERY_MAX_LENGTH,
+  type AssistantCitation,
   type ConnectorSummary,
   type GardenClient,
   type GardenOverview,
@@ -57,7 +58,7 @@ type Route =
   | { name: "booklet" }
   | { name: "models" }
   | { name: "diagnostics" }
-  | { name: "note"; reference: string };
+  | { name: "note"; reference: string; cited?: AssistantCitation };
 
 const sessionRefreshInterval = 5_000;
 const sessionRequestTimeout = 4_000;
@@ -482,12 +483,12 @@ export function Studio({ client }: { client: GardenClient }) {
     setRoute({ ...next });
   }
 
-  function openNote(reference: string) {
+  function openNote(reference: string, cited?: AssistantCitation) {
     if (route.name === "notes") noteReturn.current = route;
     else if (route.name === "connections") noteReturn.current = { name: "connections", focus: reference };
     else if (route.name === "chat") noteReturn.current = { name: "chat" };
     else if (route.name !== "note") noteReturn.current = { name: "notes", query: "" };
-    navigate({ name: "note", reference });
+    navigate({ name: "note", reference, cited });
   }
   const search = (query: string) => navigate({ name: "notes", query });
   let content: ReactNode;
@@ -515,6 +516,7 @@ export function Studio({ client }: { client: GardenClient }) {
           <NoteView
           client={client}
           reference={route.reference}
+          cited={route.cited}
           onOpenNote={openNote}
           onBack={() => navigate(noteReturn.current)}
           backLabel={noteReturn.current.name === "connections" ? "Back to map"
