@@ -32,11 +32,28 @@ def selection_digest(binding):
     return digest_bytes(canonical_json(selected))
 
 
+def available_folder(provider, identity):
+    folder = provider_metadata(provider.stat(identity))
+    if folder["id"] != identity or folder["mimeType"] != FOLDER:
+        raise ContractError(
+            "CAPTURE_FOLDER: selected identity is not an available folder"
+        )
+    return folder
+
+
+def verify_folder_route(provider, route):
+    for folder, parent in route:
+        if parent not in available_folder(provider, folder).get("parents", []):
+            raise ContractError(
+                "CAPTURE_CHANGED: a folder left its observed route; repeat a reviewed capture"
+            )
+
+
 def enumerate_files(binding, provider):
-    pending = [(identity, 0) for identity in binding["folders"]]
-    visited, selected = set(), {}
+    pending = [(identity, ()) for identity in binding["folders"]]
+    visited, selected, routes = set(), {}, {}
     while pending:
-        folder, depth = pending.pop(0)
+        folder, route = pending.pop(0)
         if folder in visited:
             continue
         visited.add(folder)
@@ -44,24 +61,23 @@ def enumerate_files(binding, provider):
             raise ContractError(
                 "CAPTURE_BUDGET: folder traversal exceeds the selected ceiling"
             )
-        root = provider_metadata(provider.stat(folder))
-        if root["mimeType"] != FOLDER:
-            raise ContractError(
-                "CAPTURE_FOLDER: selected root is not an available folder"
-            )
-        for raw in provider.children(folder):
-            item = provider_metadata(raw)
+        if route:
+            verify_folder_route(provider, route)
+        else:
+            available_folder(provider, folder)
+        items = (provider_metadata(raw) for raw in provider.children(folder))
+        for item in sorted(items, key=lambda value: value["id"]):
             if folder not in item.get("parents", []):
                 raise ContractError(
                     "CAPTURE_PROVIDER: listing returned an item outside the selected parent"
                 )
             if item["mimeType"] == FOLDER:
                 if binding["recursive"]:
-                    if depth >= binding["limits"]["max_depth"]:
+                    if len(route) >= binding["limits"]["max_depth"]:
                         raise ContractError(
                             "CAPTURE_BUDGET: traversal reached the declared depth ceiling"
                         )
-                    pending.append((item["id"], depth + 1))
+                    pending.append((item["id"], (*route, (item["id"], folder))))
                 continue
             if binding["file_ids"] and item["id"] not in binding["file_ids"]:
                 continue
@@ -73,6 +89,7 @@ def enumerate_files(binding, provider):
                     "CAPTURE_CHANGED: provider listing changed during enumeration"
                 )
             selected[item["id"]] = item
+            routes.setdefault(item["id"], route)
             if len(selected) > binding["limits"]["max_files"]:
                 raise ContractError(
                     "CAPTURE_BUDGET: selected source count exceeds the ceiling"
@@ -81,7 +98,7 @@ def enumerate_files(binding, provider):
         raise ContractError(
             "CAPTURE_MISSING: an explicitly selected source is absent or unavailable"
         )
-    return selected
+    return selected, routes
 
 
 def checkpoint_write(path, state):
@@ -183,7 +200,7 @@ def collect(
         elif previous_state is not None:
             state["entries"] = previous_state["entries"]
             state["previous_checkpoint_sha256"] = previous_sha256
-        current = enumerate_files(binding, provider)
+        current, routes = enumerate_files(binding, provider)
         entries, blobs, total = [], {}, 0
         for identity, listed in sorted(current.items()):
             check_live()
@@ -205,6 +222,10 @@ def collect(
                 raise ContractError(
                     "CAPTURE_BUDGET: selected file exceeds the byte ceiling"
                 )
+            # A leaf can keep the same parent and version when an ancestor moves.
+            # Recheck its observed route before reading and before storing bytes.
+            route = routes[identity]
+            verify_folder_route(provider, route)
             old = state["entries"].get(identity)
             if (
                 isinstance(old, dict)
@@ -240,6 +261,7 @@ def collect(
                 raise ContractError(
                     "CAPTURE_CHANGED: source version changed across the captured read/export"
                 )
+            verify_folder_route(provider, route)
             total += len(content)
             if total > binding["limits"]["max_bytes"]:
                 raise ContractError(
@@ -274,7 +296,7 @@ def collect(
                     "losses": losses,
                 }
             )
-        if enumerate_files(binding, provider) != current:
+        if enumerate_files(binding, provider) != (current, routes):
             raise ContractError(
                 "CAPTURE_CHANGED: collection changed; retain checkpoint and repeat a reviewed capture"
             )

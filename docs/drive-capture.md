@@ -151,6 +151,20 @@ distinguish deletion, relocation or permission changes. Failure while reading
 a selected item leaves any partial checkpoint for retry and publishes no
 complete capture. The last successful snapshot remains available.
 
+Select folders by Drive ID. Renaming a selected root or moving it to a different
+parent leaves that selection intact. A recursive capture follows current child
+links from the selected roots. It checks the observed parent route before
+traversing a child folder, before reading its files, and again before storing the
+bytes. A changed route interrupts the attempt. These checks use the same
+provider request and time budgets, so deeper selections may need smaller
+batches. Drive calls are separate observations. If a folder moves during a
+download, the recheck can reject those bytes before they enter the vault.
+
+A moved-out file in an open folder selection stays in prior captures and is
+reported unavailable in the new snapshot. If the binding explicitly selects
+that file ID, the capture stops when it cannot find the file under the selected
+roots. The operator must review a changed binding to capture it elsewhere.
+
 Ingesting a refresh gives changed content a new exact evidence reference. The
 Studio Sources view counts only citations from the authorized reviewed slice
 and still shows older cited revisions as captured evidence. New captures,
