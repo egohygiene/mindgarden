@@ -102,10 +102,17 @@ Verified partial bytes enter the existing immutable vault. A private checkpoint
 next to the output retains exact verified IDs/versions/content identities; an
 interrupted invocation can resume. A leftover crash lock needs explicit operator
 recovery; no unknown files or original objects are removed. New snapshots use new
-immutable output directories. `--previous-checkpoint` reuses verified unchanged
-objects for the same selection/review; it never overwrites the earlier checkpoint
-or output. Changed selection needs a new review, and unavailable objects are not
-silently repaired or treated as healthy.
+immutable output directories. `--previous-checkpoint` can reuse verified
+unchanged objects for the same selection. The plan binds the supplied checkpoint's
+exact SHA-256. Changed prior bytes invalidate the plan before any provider access.
+A retry keeps the same prior bytes. Select a new output if the prior checkpoint
+must change. The earlier checkpoint and capture stay available separately.
+The current binding still controls access and requires its own approval.
+An older interrupted refresh may lack a digest of its prior checkpoint.
+Preserve that output directory and checkpoint, then preview a new output with
+the intended prior checkpoint. Existing immutable vault objects remain
+available. Preview rejects a destination whose saved retry state cannot be
+verified against the selected prior bytes.
 
 Inspect `manifest.json` before the ordinary digest-bound import:
 
@@ -135,6 +142,29 @@ it contains the latest Drive version or every account. New content needs fresh
 selected evidence/reconciliation and review. Wider dependency-aware freshness is
 still #37/#46/#87 scope. Normalization is bounded to 1,000 units per supplied
 capture; this checkpoint does not claim a whole-account or arbitrary-size import.
+
+The private capture manifest lists file versions observed in that acquisition.
+Revisions can change for metadata edits, while equal normalized bytes can reuse
+the same evidence reference. A previously captured file absent from a subsequent
+folder listing appears in `unavailable_previous`. That state alone cannot
+distinguish deletion, relocation or permission changes. Failure while reading
+a selected item leaves any partial checkpoint for retry and publishes no
+complete capture. The last successful snapshot remains available.
+
+Ingesting a refresh gives changed content a new exact evidence reference. The
+Studio Sources view counts only citations from the authorized reviewed slice
+and still shows older cited revisions as captured evidence. New captures,
+unreviewed normalized sources and pending proposals have separate states; the
+capture manifest is not a knowledge approval or a live connection indicator.
+
+The offline integration proof exercises those states with a synthetic folder,
+an initial approved note, changed and removed files, and a pending correction.
+It also verifies digest mismatch and denied-network paths before provider
+construction, plus compatible retry after a simulated download failure.
+
+```sh
+PYTHONPATH="$PWD/src" python -m unittest tests.test_drive_review_refresh --verbose
+```
 
 ## Verified contract and remaining proof
 
