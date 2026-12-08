@@ -93,9 +93,9 @@ def discover_local(context: QueryContext, *, max_gardens=16):
     gardens, scopes = [], []
     for garden in selected:
         view = views[garden]
-        # Read only the already-authorized manifest/metadata; no source or body access.
+        # Use the same inspected manifest as the authorized record snapshot.
         binding = context.bindings.garden(garden)
-        manifest = read_object(binding["root"] / ".garden/garden.json")
+        manifest = view["manifest"]
         records = [
             record
             for record in view["records"].values()

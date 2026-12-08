@@ -16,7 +16,10 @@ mindgarden federation local-discover --local-config /private/bindings.json \
 The explicit session must permit `index`, be offline, have a personal or
 organization request scope and a never-exportable publication ceiling. Discovery
 verifies authorized metadata and exact represented revisions before returning a
-`mindgarden.local-federation-catalog/v1`. It includes logical IDs/URIs, kind/title,
+`mindgarden.local-federation-catalog/v1`. The manifest's identity, legacy
+visibility, and explicit scope when present must still agree with its binding.
+Discovery takes display fields from the inspected manifest in the same metadata
+snapshot used for record selection. It includes logical IDs/URIs, kind/title,
 authorized approved active record counts, scope, versioned contract names and
 permitted read operations. No bodies, snippets, provider credentials, physical
 locations or source text enter this private control projection. It is metadata,
