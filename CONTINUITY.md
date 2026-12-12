@@ -7,7 +7,7 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-12T19:59:04.388915+00:00'
+  updated_at: '2026-12-12T20:04:26.313817Z'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
@@ -55,13 +55,14 @@ work:
   next:
     kind: action
     id: review-indexing-resync-checkpoint
-    description: 'Review the checkpoint and roadmap. Decide the existing #162 fictional proposal and links,
+    description: 'Review draft #206 and the roadmap. Decide the existing #162 fictional proposal and links,
       then select bounded authorized private inputs for the local pilot.'
     readiness: ready
     references:
     - docs/store-resync-checkpoint.md
     - docs/datastore-resync-roadmap.md
     - examples/mock-garden/manual-sweep.md
+    - https://github.com/egohygiene/mindgarden/pull/206
     depends_on: []
 state:
   base:
@@ -72,15 +73,19 @@ state:
     branch: codex/indexing-resync-milestone
     revision: 0aa00a78cc1d5672fe2800be95918504f343cb5c
     handoff_state: ready-for-review
-    pull_request: null
+    pull_request:
+      provider: github
+      id: egohygiene/mindgarden#206
+      url: https://github.com/egohygiene/mindgarden/pull/206
   live:
     status: verified
-    observed_at: '2026-12-12T19:59:04.388915+00:00'
+    observed_at: '2026-12-12T20:04:26.313817Z'
     default_branch_revision: 1a2cc33193e9987813a185e61bf1b64f150bc7e6
     issue_state: open
-    pull_request_state: not-applicable
-    notes: 'Initial audit: 34 open issues. #165 is closed against its original fictional acceptance; 33
-      remain. #32 is already closed; #202–#204 are merged. This candidate is not merged.'
+    pull_request_state: draft
+    notes: 'Initial audit: 34 open issues. #165 closed against its original fictional acceptance; 33 remain.
+      Draft #206 contains the composed datastore checkpoint and roadmap. #32 is already closed; #202–#204
+      are merged. This candidate is not merged.'
   parallel_changes: []
 review:
   status: passed
@@ -147,7 +152,7 @@ The [roadmap](docs/datastore-resync-roadmap.md) maps 34 initially open issues an
 
 ## Next dependency-ready work
 
-Review this candidate, then resolve the existing #162 proposal and select private source/configuration scope under #87. Use the supported ordinary personal/offline baseline and the actual policy boundary of the selected corpus. This proof is not configured or populated private stores.
+Review [draft #206](https://github.com/egohygiene/mindgarden/pull/206), then resolve the existing #162 proposal and select private source/configuration scope under #87. Use the supported ordinary personal/offline baseline and the actual policy boundary of the selected corpus. This proof is not configured or populated private stores.
 
 #37 owns consumer freshness and missed-event reconciliation. #205 relationship discovery follows actual store setup/population. Optional vectors, CozoDB, RDF, OpenViking and Studio/provider journeys are not prerequisites for the first selected index milestone.
 
