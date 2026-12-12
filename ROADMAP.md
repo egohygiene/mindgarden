@@ -8,7 +8,7 @@ status: provisional
 owners:
   - egohygiene
 created: 2026-08-19
-updated: 2026-11-21
+updated: 2026-12-12
 governed_by:
   - architecture-roadmap
 depends_on:
@@ -26,6 +26,10 @@ supersedes: []
 
 # Mindgarden Roadmap
 
+## Selected datastore milestone — 2026-12-12
+
+Use the [datastore and resync roadmap](docs/datastore-resync-roadmap.md) for the 34-issue audit and 33-issue remaining map, existing JSON/SQLite foundation, bounded capture/refresh/rebuild checkpoint and explicit private-pilot gate. Finish that selected milestone and reconcile evidence before adding polish issues. Optional engines are not prerequisites. Older snapshots below retain their original dates and scope.
+
 <!-- BEGIN ROADMAP EXECUTION SNAPSHOT -->
 <!-- roadmap-manifest
 schema: hygiene.roadmap/v1alpha1
@@ -33,7 +37,7 @@ repository: egohygiene/mindgarden
 visibility: public
 publication: central
 route: /roadmap/mindgarden/
-updated: 2026-11-21
+updated: 2026-12-12
 -->
 ## 2026-11-21 oldest issue reconciliation
 
