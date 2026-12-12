@@ -1,0 +1,46 @@
+{
+  "scope": "bounded synthetic composed datastore/resync proof; not an actual private corpus",
+  "base_revision": "1a2cc33193e9987813a185e61bf1b64f150bc7e6",
+  "observed_at_utc": "2026-12-12T19:59:04.388915+00:00",
+  "checks": [
+    {
+      "command": "PYTHONPATH=src python3.12 -m unittest tests.test_query_store tests.test_query_store_evolution tests.test_drive_capture tests.test_drive_review_refresh -q",
+      "tests": 42,
+      "result": "passed",
+      "seconds": 34.291,
+      "phase": "unchanged-engine baseline"
+    },
+    {
+      "command": "python3.13 -m unittest tests.test_store_resync -v",
+      "tests": 3,
+      "result": "passed",
+      "seconds": 88.776,
+      "phase": "final candidate proof"
+    },
+    {
+      "command": "python3.12 -m unittest tests.test_store_resync.StoreResyncTests.test_selected_capture_refresh_and_clean_rebuild_agree -v",
+      "tests": 1,
+      "result": "passed",
+      "seconds": 43.989,
+      "phase": "independent final core proof"
+    },
+    {
+      "command": "python3.12 scripts/store_resync_demo.py --workspace <new-synthetic-workspace> --require-source --report <new-report.json>",
+      "result": "passed",
+      "phase": "root source-only portable report"
+    }
+  ],
+  "functional_file_sha256": {
+    "scripts/store_resync_demo.py": "8ec86974a02f7ace0a1ebc27b22fa2092637ed37d266507a67e19e3b726e9398",
+    "tests/store_resync_fixture.py": "7f21f098704d38344b251726056293eacf4d70d689b9068f3e4fd5681894dd14",
+    "tests/test_store_resync.py": "ba9f99139ec4f4794fcd54fd5ce2e1c1cca5df0c040ce3a68dcf96c0ebce225a"
+  },
+  "expected_report": "store-resync-proof.json",
+  "limitations": [
+    "Fictional selected text sources only; no actual Google account, private corpus or credentials.",
+    "In-process network/process guards are not host isolation assurance.",
+    "Logical SQLite backup equality, not physical SQLite bytes or a performance claim.",
+    "No automatic relationship discovery, new database dependency, policy ratification, release or deployment.",
+    "Full UI/distribution CI is separate from these targeted local checks."
+  ]
+}

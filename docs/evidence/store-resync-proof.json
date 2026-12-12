@@ -1,0 +1,46 @@
+{
+  "artifact_sha256": {
+    "backlinks": "251e46b074986143ddac479d7bd7f408d3b9d4ec5996c5529098ee3f5f00f36e",
+    "graph": "abc4581aed28f98b003ebb5ed5c9bc7ed0b2dafcea35c49151e2ffae3512b51e",
+    "index": "bdbd8e510b8b1362a7a57957efc745138806b88ccd61cd6e793caa9f63568c53",
+    "logical_backup": "9bb1c9094011e242bf0834fa40e8cb026363e65fb79b33e134f68871157ec0f7"
+  },
+  "capture": {
+    "changed_files": 1,
+    "original_capture_retained": true,
+    "provider_reads": 4,
+    "selected_files": 3,
+    "snapshots": 2,
+    "unchanged_files_reused": 2
+  },
+  "google": "synthetic-provider-only",
+  "knowledge_review": "authored synthetic human-review fixture; never granted by capture",
+  "models": "unused",
+  "network": "blocked-in-process",
+  "parity": {
+    "pre_refresh_projections": "refused-under-renewed-authority",
+    "refreshed_vs_clean_rebuild": "byte-identical-JSON-and-logical-backup",
+    "search_ranking_and_exact_sources": "equal",
+    "typed_graph_and_backlinks": "equal",
+    "unrelated_reviewed_record": "unchanged"
+  },
+  "private_pilot": "not performed",
+  "relationships": "authored fixture link; no automatic discovery",
+  "schema": "mindgarden.synthetic-store-resync-proof/v1",
+  "source_objects": "original and changed capture objects retained; restored vault matches",
+  "status": "passed-bounded-synthetic-store-resync",
+  "stores": {
+    "canonical": "portable-reviewed-JSON-and-Markdown",
+    "originals": "immutable-filesystem-source-vault",
+    "projections": [
+      "JSON-index",
+      "typed-graph-JSON",
+      "backlinks-JSON",
+      "optional-SQLite-FTS5"
+    ],
+    "reviewed_records": 2,
+    "specialized_graph_database": "not used",
+    "typed_edges": 1,
+    "vectors": "not implemented or required"
+  }
+}
