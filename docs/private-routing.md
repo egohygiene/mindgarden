@@ -106,7 +106,8 @@ backups to verify before it can record a checkpoint.
 `tests/test_routing.py` builds synthetic repository, organization, personal and
 public gardens and exercises explained fallback, no fallback, stable references,
 public review, reruns, conflict refusal, partial lock or selection failure and
-failed rollback followed by CLI recovery. Full #14 and #30 integration remains open.
+failed rollback followed by CLI recovery. [The closeout checklist](https://github.com/egohygiene/mindgarden/issues/213)
+tracks wider routing durability and governed canonical transitions from #14.
 
 `tests/test_routing_lifecycle.py` reproduces an interruption during removal of
 the second backup of a reviewed private move. Recovery refuses a changed
