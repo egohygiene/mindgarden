@@ -9,11 +9,11 @@ fictional garden and explicit scope.
 
 ## Start from a checkout
 
-This checkpoint is on the `feature/local-garden-visit` branch. If you already
-have that branch checked out, start at the last command.
+Use `main`. If you already have an up-to-date checkout of `main`, run the final
+command from that checkout.
 
 ```bash
-git clone --branch feature/local-garden-visit https://github.com/egohygiene/mindgarden.git mindgarden-visit
+git clone --branch main https://github.com/egohygiene/mindgarden.git mindgarden-visit
 cd mindgarden-visit
 PYTHONPATH="$PWD/src" python3.13 -m mindgarden visit --demo --workspace "$HOME/mindgarden-demo"
 ```

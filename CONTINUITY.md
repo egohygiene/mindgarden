@@ -7,7 +7,7 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-21T23:05:39+00:00'
+  updated_at: '2026-12-21T23:19:06+00:00'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
@@ -40,7 +40,8 @@ scope:
   - docs/open-issue-coverage.md
   - docs/evidence/store-resync-qualification.json
 work:
-  objective: Review the local fixes and keep incomplete release, private pilot and consumer obligations visible.
+  objective: Preserve the merged closeout evidence and resume local acceptance for the vault, retention and shared
+    services.
   success_conditions:
   - 'Preserve all remaining criteria and owners in #213.'
   - Use only synthetic local verification.
@@ -51,9 +52,9 @@ work:
     url: https://github.com/egohygiene/mindgarden/issues/213
   next:
     kind: action
-    id: review-next-oldest-issue-closeout
-    description: 'Review #215 and the exact evidence here. After approval, review the next oldest independently testable
-      checkpoint under #45, followed by #46 and #47. Keep the approved private pilot in #20 and owner gates in #213.'
+    id: review-local-vault-acceptance
+    description: 'Start with #45 local vault recovery, then evaluate #46 retention and #47 shared services. Keep the
+      approved private pilot in #20 and the external gates in #213.'
     readiness: ready
     references:
     - https://github.com/egohygiene/mindgarden/pull/215
@@ -64,27 +65,24 @@ work:
 state:
   base:
     ref: refs/heads/main
-    revision: c6f9678e364f0e67fff394df1fcfb719702663d1
-    verified_at: '2026-12-21T23:05:39+00:00'
+    revision: 46374dcc278f8195d9b5bfb6e31aefc59ace61fc
+    verified_at: '2026-12-21T23:19:06+00:00'
   candidate:
-    branch: fix/next-oldest-issue-closeout
-    revision: 29811ff5ed2e934fa639dee92748100d8bcc62e5
-    handoff_state: ready-for-review
-    pull_request:
-      provider: github
-      id: egohygiene/mindgarden#215
-      url: https://github.com/egohygiene/mindgarden/pull/215
+    branch: null
+    revision: null
+    handoff_state: no-active-change
+    pull_request: null
   live:
     status: verified
-    observed_at: '2026-12-21T23:05:39+00:00'
-    default_branch_revision: c6f9678e364f0e67fff394df1fcfb719702663d1
+    observed_at: '2026-12-21T23:19:06+00:00'
+    default_branch_revision: 46374dcc278f8195d9b5bfb6e31aefc59ace61fc
     issue_state: open
-    pull_request_state: draft
-    notes: '#214 is merged with skip CI. #21, #27, #31 and #34 are closed as consolidated into #213.'
+    pull_request_state: merged
+    notes: '#214 and #215 are merged with skip CI. The setup guides use main. Issue evidence uses immutable commits.'
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-21T23:05:39+00:00'
+  reviewed_at: '2026-12-21T23:19:06+00:00'
   reviewed_by: Codex with independent review
   evidence:
   - command: PYTHONPATH=src python -m unittest tests.test_private_pilot tests.test_archive_diagrams tests.test_insights
@@ -132,6 +130,22 @@ review:
     outcome: passed
     notes: Syntax and patch checks. GitHub Actions reports no runs for merge c6f9678 or the draft branch.
     observed_at: '2026-12-21T23:05:39+00:00'
+  - command: PYTHONPATH=src python -m unittest tests.test_visit_launch tests.test_private_pilot tests.test_archive_diagrams
+      tests.test_insights tests.test_v1_contracts tests.test_scoped_retrieval tests.test_scope_bundle_outputs tests.test_output_scope
+      experiments.openviking.test_adapter tests.test_query_store -q
+    outcome: passed
+    notes: 73 tests in 125.362s on Python 3.12.14. The same command on Python 3.13.5 passed all 73 tests in 119.477s.
+    observed_at: '2026-12-21T23:19:06+00:00'
+  - command: npm --prefix web ci --offline --no-audit --no-fund && npm --prefix web run build
+    outcome: passed
+    notes: Node 24.19.0 built Studio from an archived checkout of the exact merged tree. The documented Vite cover
+      warning persisted.
+    observed_at: '2026-12-21T23:19:06+00:00'
+  - command: PYTHONPATH=src python3.13 -m mindgarden visit --demo --workspace <new-demo-workspace>
+    outcome: passed
+    notes: Classic and --interface studio served local assets and authorized Willow Garden API responses in separate
+      synthetic workspaces. Both ran on Python 3.12 and 3.13 and stopped cleanly.
+    observed_at: '2026-12-21T23:19:06+00:00'
   environment_limitations:
   - 'Local synthetic checks only. The full suite, native OS coverage, production integrations, and owner approvals
     stay in #213.'
@@ -159,10 +173,10 @@ privacy:
 
 ## Local implementation evidence
 
-[Draft #215](https://github.com/egohygiene/mindgarden/pull/215) binds pilot attachment selection to reviewed archive bytes, rejects infographic supersession cycles, applies the tighter byte budget when selecting whole context records, and records why OpenViking stays optional. The functional revision is `29811ff`.
+[Merged #215](https://github.com/egohygiene/mindgarden/pull/215) binds pilot attachment selection to reviewed archive bytes, rejects infographic supersession cycles, applies the tighter byte budget when selecting whole context records, and records why OpenViking stays optional. Main `46374dc` has the exact reviewed tree. The browse and Studio guides launch from `main`. The evidence links in 17 issues and eight PRs now use immutable commits.
 
-The combined local suite passed 68 tests on each Python version. The pinned decision owner proof reproduced locally. Chromium still reproduced an inherited revision label defect, a missing inferred relationship, and duplicate or unnamed landmarks in the composed view. Strict release verification failed at Relay's root version-authority path rule. #213 preserves the follow-ups and prior evidence. No private source, hosted workflow, release, or live provider was used.
+The combined local suite passed 73 tests on each Python version. Both demo interfaces passed a local HTTP smoke on Python 3.12 and 3.13. The pinned decision owner proof reproduced locally. Chromium still reproduced an inherited revision label defect, a missing inferred relationship, and duplicate or unnamed landmarks in the composed view. Strict release verification failed at Relay's root version-authority path rule. #213 preserves the follow-ups and prior evidence. No private source, hosted workflow, release, or live provider was used.
 
 ## Resume
 
-Review #215. After approval, continue local acceptance under #45, #46, and #47. The real private pilot stays under #20, the broader product under #40, and human architecture disposition under #42. Keep credentials, personal files, and other private data outside this repository.
+Continue local acceptance under #45, #46, and #47. The real private pilot stays under #20, the broader product under #40, and human architecture disposition under #42. Keep credentials, personal files, and other private data outside this repository.

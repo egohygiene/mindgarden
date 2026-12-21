@@ -90,8 +90,8 @@ includes an optional Next.js rendering lab.
 ## Explore Willow Garden locally
 
 The fictional browser demo opens reviewed notes, their connections, exact
-source excerpts and bounded context packs. From a checkout on the
-`feature/local-garden-visit` branch:
+source excerpts and bounded context packs. Run this command from a checkout of
+`main`.
 
 ```bash
 PYTHONPATH="$PWD/src" python3.13 -m mindgarden visit --demo --workspace "$HOME/mindgarden-demo"

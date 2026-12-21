@@ -93,8 +93,8 @@ operator's authorization for personal sources are later checks. Use the
 [Drive guide](drive-capture.md) and [scoped research guide](scoped-research.md)
 to reproduce each step.
 
-Review the drafts in order **#155 → #156 → #157**. The branch
-`integration/20261120-drive-codex-readiness` is the combined checkout. For the
+The stack review order was **#155 → #156 → #157**. Its combined checkout is
+`ea5c3341c4f33e43db994451d3973208fe291ff4`. For the
 first local session, identify the Chrome profile or tell us if the only
 input is an HTML export. Choose an owner-only workspace for the capture and
 reviewed output. The existing Mindcap producer works from the selected

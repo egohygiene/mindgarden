@@ -7,10 +7,11 @@ map, evidence excerpts, and a context-pack walkthrough. The existing
 
 ## Start Studio
 
-Use Node 24 and Python 3.12 or 3.13. From a clean checkout:
+Use Node 24 and Python 3.12 or 3.13. If you already have an up-to-date checkout
+of `main`, start with `npm --prefix web ci`.
 
 ```bash
-git clone --branch feature/studio-knowledge-explorer https://github.com/egohygiene/mindgarden.git mindgarden-explorer
+git clone --branch main https://github.com/egohygiene/mindgarden.git mindgarden-explorer
 cd mindgarden-explorer
 npm --prefix web ci
 npm --prefix web run build

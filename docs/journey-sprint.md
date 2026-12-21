@@ -400,7 +400,7 @@ for review; broader full discovery and local `act` can follow as authorized.
 ## Final clean-artifact qualification and current handoff
 
 Draft stack: **#133 → #134 → #135 → #136**, above merged main `f5baa3d`.
-The reproducible combined checkout is `test/20-composed-reading-recovery`.
+The combined checkout for that stack is `ba507fe5dc3da86b6e3f01a690afcb52a280afb6`.
 Qualified functional source is **`46674aef098f89ba05ade282644ad13e025b182c`**;
 later handoff changes are documentation only. No new draft is merged or accepted.
 
