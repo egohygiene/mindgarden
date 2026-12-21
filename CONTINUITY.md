@@ -7,7 +7,7 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-21T23:42:15+00:00'
+  updated_at: '2026-12-21T23:42:46+00:00'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
@@ -60,49 +60,52 @@ state:
   base:
     ref: refs/heads/main
     revision: a2d86918d9fe6c86a99a068463a626bfe144a8bd
-    verified_at: '2026-12-21T23:42:15+00:00'
+    verified_at: '2026-12-21T23:42:46+00:00'
   candidate:
     branch: experiment/207-reviewed-memory
-    revision: null
-    pull_request: null
+    revision: 623154bd792f276ce41f63b95b49ff8ab9a5c10b
+    pull_request:
+      provider: github
+      id: egohygiene/mindgarden#218
+      url: https://github.com/egohygiene/mindgarden/pull/218
     handoff_state: ready-for-review
   live:
     status: verified
-    observed_at: '2026-12-21T23:42:15+00:00'
+    observed_at: '2026-12-21T23:42:46+00:00'
     default_branch_revision: a2d86918d9fe6c86a99a068463a626bfe144a8bd
     issue_state: open
-    pull_request_state: not-applicable
+    pull_request_state: draft
     notes: The comparison is complete for review. No canonical store or ADR status was changed.
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-21T23:42:15+00:00'
+  reviewed_at: '2026-12-21T23:42:46+00:00'
   reviewed_by: Codex with independent review
   evidence:
   - command: PYTHONPATH=src python -m unittest tests.test_memory tests.test_memory_validity -q
     outcome: passed
-    observed_at: '2026-12-21T23:42:15+00:00'
+    observed_at: '2026-12-21T23:42:46+00:00'
     notes: 17 tests passed on 3.12.14 in 57.315s and 17 on Python 3.13.5 in 61.841s.
   - command: PYTHONPATH=src python3.12 experiments/reviewed_memory/baseline.py --workspace-parent <synthetic-scratch>
     outcome: passed
-    observed_at: '2026-12-21T23:42:15+00:00'
+    observed_at: '2026-12-21T23:42:46+00:00'
     notes: Python 3.12 and 3.13 produced identical decisions and references after excluding timings. Eight exact
       citations and seven lifecycle cases.
   - command: python3.12 experiments/reviewed_memory/basic_memory_probe.py --upstream <pinned-upstream> --corpus
       experiments/reviewed_memory/corpus.json --scratch-directory <synthetic-scratch>
     outcome: passed
-    observed_at: '2026-12-21T23:42:15+00:00'
+    observed_at: '2026-12-21T23:42:46+00:00'
     notes: Native isolated CLI replay. The exported copy and search reference did not satisfy Mindgarden adoption
       requirements. Raw case results are preserved in the receipt.
   - command: python -m experiments.reviewed_memory.check_comparison
     outcome: passed
-    observed_at: '2026-12-21T23:42:15+00:00'
+    observed_at: '2026-12-21T23:42:46+00:00'
     notes: Verified both receipts against the exact fixture, complete query/lifecycle inventories, and published
       result memberships.
   - command: ruff check experiments/reviewed_memory && ruff format --check experiments/reviewed_memory && git diff
       --check
     outcome: passed
-    observed_at: '2026-12-21T23:42:15+00:00'
+    observed_at: '2026-12-21T23:42:46+00:00'
     notes: Evaluation source lint, format and diff checks passed locally.
   environment_limitations:
   - One bounded Linux fixture. gbrain was inspected at its pinned source revision. No generated answers, hosted
@@ -126,7 +129,7 @@ privacy:
 
 ## Reviewed-memory evaluation
 
-The candidate branch carries the full bounded evaluation for [#207](https://github.com/egohygiene/mindgarden/issues/207). The fixed corpus has 12 synthetic notes, ten retrieval cases and seven lifecycle cases. The evaluation retains Mindgarden's reviewed-memory workflow and uses the native Basic Memory CLI only on disposable copies. gbrain remains a source review without a runtime claim. See the [comparison, receipts and reproduction commands](docs/evaluations/reviewed-memory.md).
+[Draft #218](https://github.com/egohygiene/mindgarden/pull/218) carries the full bounded evaluation for [#207](https://github.com/egohygiene/mindgarden/issues/207). The fixed corpus has 12 synthetic notes, ten retrieval cases and seven lifecycle cases. The evaluation retains Mindgarden's reviewed-memory workflow and uses the native Basic Memory CLI only on disposable copies. gbrain remains a source review without a runtime claim. See the [comparison, receipts and reproduction commands](docs/evaluations/reviewed-memory.md).
 
 The tests and runtime probes ran locally. No private archive, model provider, or production store was used. [#42](https://github.com/egohygiene/mindgarden/issues/42) retains architectural authority. [#213](https://github.com/egohygiene/mindgarden/issues/213) retains the other owner and verification gates.
 
