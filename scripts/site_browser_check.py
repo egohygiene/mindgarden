@@ -440,9 +440,13 @@ def accessible_graph_proof(page, nodes):
         for button in graph.get_by_role("button").all():
             box = button.bounding_box()
             assert box["width"] >= 44 and box["height"] >= 44
-        target = group.get_by_role("link", name="reviewed-prompt: Synthetic prompt bank entry")
-        target.focus()
-        assert target.evaluate("link => getComputedStyle(link.querySelector('circle')).strokeWidth") == "4px"
+        graph.get_by_role("button", name="Reset zoom").focus()
+        for link in links:
+            page.keyboard.press("Tab")
+            assert link.evaluate("node => node === document.activeElement")
+            assert link.evaluate(
+                "node => getComputedStyle(node.querySelector('circle')).strokeWidth"
+            ) == "4px"
     else:
         assert not links
         assert ("200-node" if nodes else "No reviewed nodes") in status
