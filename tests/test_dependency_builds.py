@@ -89,6 +89,28 @@ class DependencyBuildTests(unittest.TestCase):
             custom.manifest["projections"][0]["dependencies"],
         )
 
+    def test_reconciliation_validates_prior_manifest_and_compares_exact_entries(self):
+        current = plan_build(self.context, self.request)
+        modified = deepcopy(current.manifest)
+        entry = modified["projections"][0]
+        entry["artifact"]["size_bytes"] += 1
+        reconciled = reconcile_build(current, modified)["outputs"]
+        self.assertEqual(reconciled[0]["id"], entry["id"])
+        self.assertEqual(reconciled[0]["state"], "stale")
+        self.assertTrue(all(item["state"] == "current" for item in reconciled[1:]))
+
+        malformed = deepcopy(current.manifest)
+        malformed["projections"][0]["artifact"] = {"path": "historical-canary.md"}
+        duplicate = deepcopy(current.manifest)
+        duplicate["projections"].append(deepcopy(duplicate["projections"][0]))
+        for case, previous in (("malformed", malformed), ("duplicate", duplicate)):
+            with self.subTest(case=case):
+                with self.assertRaisesRegex(
+                    ContractError, "BUILD_INCOMPATIBLE"
+                ) as failure:
+                    reconcile_build(current, previous)
+                self.assertNotIn("historical-canary", str(failure.exception))
+
     def test_denied_selection_unknown_policy_and_lower_scope_fail_without_leaks(self):
         original = deepcopy(self.request)
         self.request["outputs"][0]["records"] = ["denied-garden/denied-canary"]

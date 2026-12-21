@@ -26,9 +26,27 @@ supersedes: []
 
 # Mindgarden Roadmap
 
+## Oldest issue closeout
+
+The [remaining acceptance checklist](https://github.com/egohygiene/mindgarden/issues/213)
+collects deferred verification, the public portal and consumer rollout,
+confidential processing, private projection qualification, and historical ADR
+adoption. The [coverage ledger](docs/open-issue-coverage.md) records each original
+issue, its implementation evidence, and its remaining work. Release follow-up
+stays with #19 and #27. Architecture decisions stay with #42 and the broader
+self-hosted roadmap with #40.
+
+The selected local workflow continues under #86 and #87. Review the existing
+brief proposal under #162, then qualify the bounded private indexing and refresh
+path under the applicable scope. The #205 relationship workflow follows verified
+store setup and population. [Datastore roadmap](docs/datastore-resync-roadmap.md)
+
 ## Selected datastore milestone — 2026-12-12
 
-Use the [datastore and resync roadmap](docs/datastore-resync-roadmap.md) for the 34-issue audit and 33-issue remaining map, existing JSON/SQLite foundation, bounded capture/refresh/rebuild checkpoint and explicit private-pilot gate. Finish that selected milestone and reconcile evidence before adding polish issues. Optional engines are not prerequisites. Older snapshots below retain their original dates and scope.
+The [datastore and resync roadmap](docs/datastore-resync-roadmap.md) records the
+initial issue audit, the existing JSON and SQLite foundation, the merged
+capture/refresh/rebuild checkpoint, and the steps for a selected private pilot.
+Older snapshots below retain their original dates and scope.
 
 <!-- BEGIN ROADMAP EXECUTION SNAPSHOT -->
 <!-- roadmap-manifest

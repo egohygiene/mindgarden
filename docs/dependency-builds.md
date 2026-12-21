@@ -55,12 +55,11 @@ byte-identical and old source objects remain present. Seven focused cases cover
 this loop, renderer replacement, deterministic rebuild, exact evidence, review,
 expiry, inherited sensitivity, denied diagnostics and digest-bound CLI apply.
 
-Full #37 still owns broader canonical observation integration, additional claim
-validity/history cases, event-driven targeted execution, domain consumer renderers,
-Mindcap #33 integration and a separately approved private pilot. The observation
-contract here is an additive reviewed input, not a second Garden model. No real
-private data or expertise inference is used. ADR impact: existing canonical/
-projection and human-review boundaries apply; their proposed statuses are unchanged.
+The [remaining acceptance checklist](https://github.com/egohygiene/mindgarden/issues/213)
+carries the broader #37 canonical observation, claim history, consumer integration,
+Mindcap #33 and approved private pilot work. The observation contract is an
+additive reviewed input. The synthetic fixture uses the existing canonical
+records, projection and human-review boundaries.
 
 
 ## Explicit targeted execution
@@ -92,8 +91,8 @@ reconciliation, then renders only its two affected consumers. The unrelated
 artifact remains byte-identical and no prior bundle is overwritten. The selected
 manifest covers that explicit subset; it is not a replacement inventory for every
 historical build. No automatic event hook, worker, prior-manifest trust or private
-real-data pilot is claimed. #37 remains open for its actual pilot and broader
-observation/consumer integration, independently from this manual local checkpoint.
+real-data pilot is claimed. [The closeout checklist](https://github.com/egohygiene/mindgarden/issues/213)
+tracks those remaining integrations alongside this manual local checkpoint.
 
 ## Actual context-pack adapter
 
@@ -123,8 +122,10 @@ mindgarden build-projections --local-config "/private/bindings.json" \
   --check --output-directory "/private/relocated-build"
 ```
 
-`--previous-manifest` reports input freshness. A `current` result compares
-fingerprints from the supplied manifest. `--check` verifies the saved ownership
+`--previous-manifest` checks the complete prior manifest contract and requires
+unique projection IDs. A `current` result requires the corresponding prior
+entry, including its fingerprint, dependencies and artifact metadata, to match
+the recomputed entry. `--check` verifies the saved ownership
 inventory, artifact sizes and checksums against the exact recomputed bytes.
 It requires current approval and access before reading the saved bundle.
 Unchanged artifacts can verify after a move or session renewal. The historical

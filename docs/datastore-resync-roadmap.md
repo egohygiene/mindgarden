@@ -1,5 +1,10 @@
 # Datastore indexing milestone and resync roadmap
 
+[#206](https://github.com/egohygiene/mindgarden/pull/206) merged the synthetic
+resync proof. The [remaining acceptance checklist](https://github.com/egohygiene/mindgarden/issues/213)
+now tracks the private consumer freshness proof from #37 and other deferred
+closeout work. The inventory below is the snapshot taken before that closeout.
+
 This pass uses existing issues. Finish a bounded store/index checkpoint, run the selected private pilot, resync its evidence, then choose the next functional batch. New polish issues stay outside this pass.
 
 ## Audit snapshot
@@ -44,7 +49,7 @@ For a later full Garden baseline, agree on a selected source set and dated cutof
 | --- | --- | --- |
 | 1 | [#87](https://github.com/egohygiene/mindgarden/issues/87) | Configure and qualify the selected capture → review → JSON/SQLite query/refresh/rebuild path using existing source-vault and scope services. |
 | 2 | [#162](https://github.com/egohygiene/mindgarden/issues/162) | Review the reproducible human/assistant brief and exact evidence entrypoint for those represented revisions. |
-| 3 | [#37](https://github.com/egohygiene/mindgarden/issues/37) | Qualify the selected consumer's freshness, changed inputs and missed-event full reconciliation. |
+| 3 | [#213](https://github.com/egohygiene/mindgarden/issues/213) (original #37) | Qualify the selected consumer's freshness, changed inputs and missed-event full reconciliation. |
 | After setup | [#205](https://github.com/egohygiene/mindgarden/issues/205) | Discover/persist cross-domain relationships only after actual private stores are created and populated. Curated relationships must survive rebuild. |
 
 Compaction (#46), provider/UI journeys and optional engines do not need to expand the first milestone. Preserve their existing functional acceptance and explicit deferments.

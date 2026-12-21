@@ -38,19 +38,21 @@ python3.12 scripts/site_browser_check.py \
   --report "/tmp/mindgarden-public-reading-report.json"
 ```
 
-The four variants are an empty garden, a three-record garden at `/garden/`, a
+The four branded variants are an empty garden, a three-record garden at `/garden/`, a
 205-record garden, and a three-record garden at `/handbook/garden/` with its own
 title. They select the versioned `mindgarden-v1` theme. This exercises the
 existing theme and identity selection without a consumer-specific engine. At
 320 pixels and 200% text, the handbook title exposed an oversized flex item.
 The shared mobile title now wraps within the sidebar.
 
-A separate nested build with `x-site.theme` omitted reproduced the same
-canonical and social metadata across two renders. The neutral Quartz theme
-overflows its mobile toolbar by 1 pixel at 320 pixels. Axe `color-contrast`
-also found 2.44:1 for search and note-property labels `#aa9bb8` against
-`#faf7ff`, and 4.39:1 for highlighted links `#7c3aed` against `#e8ddfc`.
-Both text cases require 4.5:1. Neutral-theme accessibility remains open.
+The neutral variant uses the same nested mount with `x-site.theme` omitted.
+Select it alongside the small branded fixture with `--variant neutral`
+and `--variant small`. The earlier neutral build produced a 332-pixel
+document at 320 pixels and 200% text. Axe found 2.44:1 for search and
+note-property labels and 4.39:1 for highlighted links on the light background.
+The default adapter palette now increases both contrasts. The toolbar can wrap
+within its grid column at mobile widths. The console and synthetic portal
+fixtures verify the site revision and manifest hashes after these changes.
 
 The browser check exercises Tab and Enter with the skip link, search results,
 graph, backlinks, and tag navigation. It reads Chromium's accessibility tree,

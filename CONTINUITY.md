@@ -7,18 +7,18 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-12T20:04:26.313817Z'
+  updated_at: '2026-12-21T21:22:17+00:00'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Qualify selected-source JSON/SQLite refresh and clean rebuild, then reconcile remaining issues
-    before a bounded private resync.
+  purpose: Reconcile the oldest issue queue and verify bounded local fixes for public reading, PDF ingestion and
+    projection freshness.
   includes:
-  - composed synthetic source-to-JSON/SQLite resync
-  - current issue acceptance and dependency roadmap
-  - retained originals and clean rebuild evidence
+  - old issue dispositions
+  - local regression verification
+  - the remaining acceptance checklist
   excludes:
   - real private corpus or credentials
   - production provisioning or deployment
@@ -41,82 +41,102 @@ scope:
   - docs/open-issue-coverage.md
   - docs/evidence/store-resync-qualification.json
 work:
-  objective: Qualify selected-source JSON/SQLite refresh and clean rebuild, then reconcile remaining issues
-    before a bounded private resync.
+  objective: Reconcile the oldest issue queue and verify bounded local fixes for public reading, PDF ingestion
+    and projection freshness.
   success_conditions:
-  - Reuse existing source-vault, JSON and optional SQLite; no new engines.
-  - Prove changed capture, renewed authority, stale-view refusal, parity and clean recovery.
-  - Map actual remaining acceptance without inventing private-pilot gates for finite fictional children.
-  - Keep operator review and actual private configuration separate.
+  - 'Preserve all remaining criteria and owners in #213.'
+  - Use only synthetic local verification.
+  - 'Keep architecture decisions under #42 and distinguish local evidence from hosted qualification.'
   active_issue:
     provider: github
-    id: egohygiene/mindgarden#87
-    url: https://github.com/egohygiene/mindgarden/issues/87
+    id: egohygiene/mindgarden#213
+    url: https://github.com/egohygiene/mindgarden/issues/213
   next:
     kind: action
-    id: review-indexing-resync-checkpoint
-    description: 'Review draft #206 and the roadmap. Decide the existing #162 fictional proposal and links,
-      then select bounded authorized private inputs for the local pilot.'
+    id: review-oldest-issue-closeout
+    description: 'Review the local closeout fixes and the #213 checklist. Continue the selected private workflow
+      through #86, #87 and the existing #162 review. Resolve architecture dispositions in #42 with the decision
+      owners.'
     readiness: ready
     references:
-    - docs/store-resync-checkpoint.md
-    - docs/datastore-resync-roadmap.md
-    - examples/mock-garden/manual-sweep.md
-    - https://github.com/egohygiene/mindgarden/pull/206
+    - https://github.com/egohygiene/mindgarden/issues/213
+    - ROADMAP.md
+    - docs/open-issue-coverage.md
     depends_on: []
 state:
   base:
     ref: refs/heads/main
-    revision: 1a2cc33193e9987813a185e61bf1b64f150bc7e6
-    verified_at: '2026-12-12T19:59:04.388915+00:00'
+    revision: f6284e21c6bb4828ee1fff4271a3d5999c1f3572
+    verified_at: '2026-12-21T21:22:17+00:00'
   candidate:
-    branch: codex/indexing-resync-milestone
-    revision: 0aa00a78cc1d5672fe2800be95918504f343cb5c
+    branch: fix/oldest-issue-closeout
+    revision: b108140d6d2fd29d9ce3b60c8f3b81b743798bb7
     handoff_state: ready-for-review
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#206
-      url: https://github.com/egohygiene/mindgarden/pull/206
+      id: egohygiene/mindgarden#214
+      url: https://github.com/egohygiene/mindgarden/pull/214
   live:
     status: verified
-    observed_at: '2026-12-12T20:04:26.313817Z'
-    default_branch_revision: 1a2cc33193e9987813a185e61bf1b64f150bc7e6
+    observed_at: '2026-12-21T21:22:17+00:00'
+    default_branch_revision: f6284e21c6bb4828ee1fff4271a3d5999c1f3572
     issue_state: open
     pull_request_state: draft
-    notes: 'Initial audit: 34 open issues. #165 closed against its original fictional acceptance; 33 remain.
-      Draft #206 contains the composed datastore checkpoint and roadmap. #32 is already closed; #202–#204
-      are merged. This candidate is not merged.'
+    notes: '#206 is merged. The oldest issue backlog is tracked in #213. #42 remains open for explicit decision
+      disposition.'
   parallel_changes: []
 review:
-  status: passed
-  reviewed_at: '2026-12-12T19:59:04.388915+00:00'
-  reviewed_by: codex with independent review
+  status: partial
+  reviewed_at: '2026-12-21T21:22:17+00:00'
+  reviewed_by: Codex with independent review
   evidence:
-  - command: PYTHONPATH=src python3.12 -m unittest tests.test_query_store tests.test_query_store_evolution
-      tests.test_drive_capture tests.test_drive_review_refresh -q
+  - command: PYTHONPATH=src python scripts/site_browser_check.py --workspace <private-scratch> --renderer <pinned-quartz>
+      --npm-cache <prepared-cache> --axe-script <axe-core> --variant small
     outcome: passed
-    notes: unchanged-engine baseline; 42 tests in 34.291s
-    observed_at: '2026-12-12T19:59:04.388915+00:00'
-  - command: python3.13 -m unittest tests.test_store_resync -v
+    notes: Pinned renderer 075afd3 and Chromium 151. Branded renderer and portal replay plus independently rerun
+      neutral browser case passed 13 automated axe audits each, with zero findings. Real keyboard navigation verified
+      graph focus.
+    observed_at: '2026-12-21T21:22:17+00:00'
+  - command: PYTHONPATH=src python -m unittest tests.test_documents tests.test_dependency_builds.DependencyBuildTests.test_reconciliation_validates_prior_manifest_and_compares_exact_entries
+      tests.test_site tests.test_release_journey -q
     outcome: passed
-    notes: final candidate proof; 3 tests in 88.776s
-    observed_at: '2026-12-12T19:59:04.388915+00:00'
-  - command: python3.12 -m unittest tests.test_store_resync.StoreResyncTests.test_selected_capture_refresh_and_clean_rebuild_agree
-      -v
+    notes: 29 combined tests on functional 444f6ca, in 67.086s on Python 3.12.14 and 63.235s on Python 3.13.5.
+    observed_at: '2026-12-21T21:22:17+00:00'
+  - command: python -m build --sdist --wheel --no-isolation --outdir <local-dist>
     outcome: passed
-    notes: independent final core proof; 1 tests in 43.989s
-    observed_at: '2026-12-12T19:59:04.388915+00:00'
-  - command: python3.12 scripts/store_resync_demo.py --workspace <new-synthetic-workspace> --require-source
-      --report <new-report.json>
+    notes: A new environment installed mindgarden 0.1.0 with pip --no-index. Installed public v0 validation and
+      agent verification passed.
+    observed_at: '2026-12-21T21:22:17+00:00'
+  - command: PYTHONPATH=src python -m unittest tests.test_design tests.test_site tests.test_portal tests.test_release_journey
+      tests.test_publication_conformance -q
     outcome: passed
-    notes: root source-only portable report; portable report reproduced
-    observed_at: '2026-12-12T19:59:04.388915+00:00'
+    notes: 43 tests per interpreter on the equivalent public reading and generated fixture patch. 3.12.14 in 338.413s
+      and 3.13.5 in 296.093s.
+    observed_at: '2026-12-21T21:22:17+00:00'
+  - command: PYTHONPATH=src python -m unittest tests.test_release_journey tests.test_v1_validation tests.test_federation
+      tests.test_store_resync -q
+    outcome: passed
+    notes: 42 tests on baseline f6284e2, 385.014s on Python 3.12.14 and 375.498s with python3.13 (3.13.5).
+    observed_at: '2026-12-21T21:22:17+00:00'
+  - command: PYTHONPATH=src python -m unittest tests.test_dependency_builds tests.test_context_dependencies tests.test_routing
+      tests.test_routing_dispositions tests.test_routing_lifecycle tests.test_routing_incoming tests.test_routing_transfers
+      tests.test_release_journey -q
+    outcome: passed
+    notes: 55 tests on each Python at equivalent patch 8fb465b. Python 3.12.14 in 349.187s and python3.13 in 310.569s.
+    observed_at: '2026-12-21T21:22:17+00:00'
+  - command: PYTHONPATH=src python -m unittest tests.test_decisions tests.test_decision_relationships tests.test_store_resync
+      -q
+    outcome: passed
+    notes: 20 tests per interpreter on equivalent architecture patch ce62b8e. Pinned Hygiene validation and the
+      owner composition receipt also passed.
+    observed_at: '2026-12-21T21:22:17+00:00'
+  - command: python -m compileall -q src scripts tests && git diff --check f6284e2...HEAD
+    outcome: passed
+    notes: Combined code and test syntax and repository changes passed.
+    observed_at: '2026-12-21T21:22:17+00:00'
   environment_limitations:
-  - Fictional selected text sources only; no actual Google account, private corpus or credentials.
-  - In-process network/process guards are not host isolation assurance.
-  - Logical SQLite backup equality, not physical SQLite bytes or a performance claim.
-  - No automatic relationship discovery, new database dependency, policy ratification, release or deployment.
-  - Full UI/distribution CI is separate from these targeted local checks.
+  - 'Focused local checks. Full native/hosted coverage and remaining operator and owner approvals are tracked
+    in #213.'
 privacy:
   classification: public-repository
   contains_sensitive_data: false
@@ -134,34 +154,26 @@ privacy:
 
 # Mindgarden continuity
 
-## Purpose and precedence
+## Oldest issue closeout
 
-Finish the selected source-to-store checkpoint and reconcile the remaining work before adding polish. Current user authority, repository policy and live issue/source evidence precede historical snapshots.
+The [remaining acceptance checklist](https://github.com/egohygiene/mindgarden/issues/213) tracks residual work from
+#5, #14, #17, #18, #29, #35, #37, #41. Those issues are closed as consolidated. #42 remains open for
+human architecture disposition. The approval statuses of ADRs follow the
+existing decision policy.
 
-## Completed checkpoint
+## Local implementation evidence
 
-The synthetic fixture captures three selected text sources, authors two reviewed records and one typed relation, writes/checks JSON, builds/audits SQLite and compares search, graph, backlink and exact citation results. A source revision produces a second capture and renewed session. Stale projections are refused, unchanged inputs reused, originals retained, and restored-vault clean JSON/SQLite logical rebuild matches.
+[Draft #214](https://github.com/egohygiene/mindgarden/pull/214) carries the bounded fixes and audit. The functional revision
+is `b108140` on the merged `f6284e2` baseline. The deferred tests and
+integrations remain alongside their specific owner issues.
 
-No production API or database dependency changed. The [operator guide](docs/store-resync-checkpoint.md), [portable proof](docs/evidence/store-resync-proof.json) and [qualification](docs/evidence/store-resync-qualification.json) record scope, hashes, commands and actual results.
+The combined runtime passed 29 focused tests per Python and a clean installed-wheel smoke. The pinned Quartz neutral and branded browser paths each passed 13 automated axe audits. The branded portal replay preserved sibling outputs and recovered an interrupted receipt. The native Poppler report and pinned ADR owner report matched their committed receipts.
 
-## Issue reconciliation
+## Resume
 
-The [roadmap](docs/datastore-resync-roadmap.md) maps 34 initially open issues and 33 remaining after closure of [#165](https://github.com/egohygiene/mindgarden/issues/165). Its original fictional booklet scope has merged browser/PDF evidence plus five fresh current-main engine/API tests. No fresh full browser replay or real private pilot is claimed.
+Review the local closeout fixes and the #213 checklist. Continue the selected private workflow through #86, #87 and the existing #162 review. Resolve architecture dispositions in #42 with the decision owners.
 
-[#162](https://github.com/egohygiene/mindgarden/issues/162) still needs operator disposition of the existing fictional proposal and two links. The generator, four tests and relocation demo pass; its receipt correctly remains awaiting human review. A private corpus or RDF engine is not an added gate for that finite child.
-
-## Next dependency-ready work
-
-Review [draft #206](https://github.com/egohygiene/mindgarden/pull/206), then resolve the existing #162 proposal and select private source/configuration scope under #87. Use the supported ordinary personal/offline baseline and the actual policy boundary of the selected corpus. This proof is not configured or populated private stores.
-
-#37 owns consumer freshness and missed-event reconciliation. #205 relationship discovery follows actual store setup/population. Optional vectors, CozoDB, RDF, OpenViking and Studio/provider journeys are not prerequisites for the first selected index milestone.
-
-## Validation and limitations
-
-The final new three-test suite passes on Python 3.13; the final core case passed independently on Python 3.12. The source-only CLI proof reproduces exact portable hashes. The unchanged-engine baseline passes 42 targeted query/Drive cases. Full UI/distribution and hosted checks are separate.
-
-## Privacy and handoff
-
-Use synthetic sources in this public repository. Real originals, credentials, private configuration and corpus receipts stay outside Git. No private data, provider, hosted surface, source move, release or policy ratification was performed.
-
-Update this file and the [coverage ledger](docs/open-issue-coverage.md) after each bounded checkpoint. Use Refs for partial issue work; do not close broad parents from fixture success. Resync actual criterion evidence before another functional batch or new polish.
+Read [the audit ledger](docs/open-issue-coverage.md) for the original issue
+evidence and [the datastore roadmap](docs/datastore-resync-roadmap.md) for the
+selected private indexing checkpoint. The synthetic #206 proof is merged.
+Keep real credentials, configuration and original sources outside this repository.

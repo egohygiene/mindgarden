@@ -282,28 +282,30 @@ def _plan_build(
 
 
 def reconcile_build(current, previous):
-    if previous.get("schema") != "mindgarden.projection-dependencies/v1":
+    if ContractRegistry().errors(previous, "projection-dependencies"):
         raise ContractError(
             "BUILD_INCOMPATIBLE: supply the prior versioned dependency manifest"
         )
     old = {item["id"]: item for item in previous["projections"]}
+    if len(old) != len(previous["projections"]):
+        raise ContractError(
+            "BUILD_INCOMPATIBLE: prior projection identities must be unique"
+        )
     projections = () if current is None else current.manifest["projections"]
     # Only current authorized output identities appear in this diagnostic.
-    return {
-        "schema": "mindgarden.projection-reconciliation/v1",
-        "outputs": [
+    outputs = []
+    for item in projections:
+        unchanged = old.get(item["id"]) == item
+        outputs.append(
             {
                 "id": item["id"],
-                "state": "current"
-                if old.get(item["id"], {}).get("fingerprint") == item["fingerprint"]
-                else "stale",
+                "state": "current" if unchanged else "stale",
                 "reason": "inputs-unchanged"
-                if old.get(item["id"], {}).get("fingerprint") == item["fingerprint"]
+                if unchanged
                 else "dependency-or-profile-changed",
             }
-            for item in projections
-        ],
-    }
+        )
+    return {"schema": "mindgarden.projection-reconciliation/v1", "outputs": outputs}
 
 
 def run_dependency_build(arguments):
