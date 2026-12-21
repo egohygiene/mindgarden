@@ -102,3 +102,12 @@ measurement. The reference remains the default; fully audited SQLite is slower
 on that bounded workload. This is experimental implementation evidence, not
 consequential default-store adoption or disposition of this proposal. Status
 remains proposed and approval remains null. See [the query-store checkpoint](../query-stores.md).
+
+## Captured-source resync evidence
+
+The merged #206 checkpoint compares exact source citations, ranking, typed graph
+and backlinks across JSON and SQLite before and after a synthetic input change.
+It verifies stale-cache rejection and a clean rebuild after restoring the vault.
+SQLite's logical backup matches the refreshed state. Adoption still needs a
+maintainer decision informed by the target workload and operating limits.
+[Checkpoint and qualification](../store-resync-checkpoint.md)
