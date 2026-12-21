@@ -162,6 +162,20 @@ class DocumentTests(unittest.TestCase):
                 self.assertNotIn("profile-canary", str(rejected.exception))
         self.assertEqual(self.vault.audit()["objects"], [])
 
+    def test_complete_reader_requires_text_on_every_page(self):
+        before = garden_fingerprint(self.workspace)
+        reader = FixturePDFReader()
+        result = reader.read(b"")
+        page = result["pages"][1]
+        page["words"] = []
+        for text in ("", " \n"):
+            page["text"] = text
+            with self.subTest(text=repr(text)), patch.object(reader, "read", return_value=result):
+                with self.assertRaisesRegex(ContractError, "^DOCUMENT_MALFORMED:"):
+                    self.plan(reader=reader)
+        self.assertEqual(garden_fingerprint(self.workspace), before)
+        self.assertEqual(self.vault.audit()["objects"], [])
+
     def test_planning_keeps_the_reviewed_multibyte_page_and_apply_rechecks_the_file(self):
         original = self.input.read_bytes()
         replacement = (FIXTURES / "partial.pdf").read_bytes()

@@ -48,6 +48,8 @@ class PDFSourceAdapter:
             document = {**page, "schema": "mindgarden.document-page/v1", "original_sha256": original_sha}
             if contracts.errors(document, "document-page"):
                 raise ContractError("DOCUMENT_MALFORMED: page contract is invalid")
+            if not page["text"].strip():
+                raise ContractError("DOCUMENT_MALFORMED: complete reader output requires text on every page")
             raw_text, previous = page["text"].encode("utf8"), 0
             for word in page["words"]:
                 start, end = word["start_byte"], word["end_byte"]

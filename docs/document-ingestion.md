@@ -59,7 +59,8 @@ A separate `mindgarden.document-bundle/v1` records page hashes, parser profile,
 classification review, attachment preservation and explicit extraction losses.
 Complete output has consecutive original page numbers starting at one. The
 adapter owns the original hash on each page and rejects any reader-supplied
-replacement. Each non-separator byte in normalized text must fall within a
+replacement. Complete reader output requires nonblank text on every page. Each
+non-separator byte in normalized text must fall within a
 recorded word span. Inconsistent page or parser metadata returns a fixed
 `DOCUMENT_MALFORMED` diagnostic.
 
