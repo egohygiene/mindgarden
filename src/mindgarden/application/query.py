@@ -236,11 +236,14 @@ class QueryContext:
             return digest_bytes(canonical_json(self.session))
         return digest_bytes(canonical_json({"authority":self.session, "selected_gardens":list(self.selected_gardens)}))
 
+    @property
+    def output_byte_limit(self) -> int:
+        return self.session["budgets"].get("max_output_bytes", 16 * 1024 * 1024)
+
     def ensure_output(self, content: bytes) -> None:
         """Recheck live authority after serialization and before returning bytes."""
         self.check_live()
-        maximum = self.session["budgets"].get("max_output_bytes", 16 * 1024 * 1024)
-        if len(content) > maximum:
+        if len(content) > self.output_byte_limit:
             raise ContractError("QUERY_BUDGET: serialized output exceeds the explicit session byte ceiling")
         self.check_live()
 
@@ -250,8 +253,7 @@ class QueryContext:
         if not isinstance(files, dict) or any(not isinstance(name, str) or not isinstance(content, bytes)
                                               for name, content in files.items()):
             raise ContractError("QUERY_OUTPUT: supply a complete byte-valued output inventory")
-        maximum = self.session["budgets"].get("max_output_bytes", 16 * 1024 * 1024)
-        if sum(map(len, files.values())) > maximum:
+        if sum(map(len, files.values())) > self.output_byte_limit:
             raise ContractError("QUERY_BUDGET: complete generated output exceeds the explicit session byte ceiling")
         self.check_live()
 

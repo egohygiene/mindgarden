@@ -76,6 +76,43 @@ class OutputScopeTests(unittest.TestCase):
         with self.assertRaisesRegex(ContractError,"QUERY_BUDGET"):
             write_projection(context,self.workspace,"index.json",b"x" * 2049)
 
+    def test_context_and_agent_entrypoint_select_whole_items_under_output_limit(self):
+        session = json.loads(self.session_path.read_text())
+        session["budgets"]["max_output_bytes"] = 3200
+        write_json(self.session_path, session)
+        context = QueryContext.load(self.configuration, self.session_path)
+        arguments = ["llms", "--repository-root", str(self.workspace), "--local-config",
+                     str(self.configuration), "--scope", str(self.session_path)]
+
+        for format in ("json", "markdown"):
+            with self.subTest(format=format):
+                content = render_context(context, self.profile, format)
+                self.assertLessEqual(len(content), 3200)
+                ledger = json.loads(content if format == "json" else content.split(b"```json\n")[1].split(b"```")[0])
+                self.assertEqual(ledger["budget"]["max_bytes"], 3200)
+                self.assertGreater(len(ledger["included"]), 0)
+                self.assertLess(len(ledger["included"]), 3)
+                self.assertTrue(all(item["sources"][0]["content_sha256"] for item in ledger["included"]))
+
+        with redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(main(arguments), 0)
+        content = output.getvalue().encode("utf8")
+        self.assertLessEqual(len(content), 3200)
+        ledger = json.loads(content.split(b"```json\n")[1].split(b"```")[0])
+        self.assertGreater(len(ledger["records"]), 0)
+        self.assertLess(len(ledger["records"]), 3)
+        self.assertTrue(all(item["sources"][0]["content_sha256"] for item in ledger["records"]))
+
+        session["budgets"]["max_output_bytes"] = 256
+        write_json(self.session_path, session)
+        context = QueryContext.load(self.configuration, self.session_path)
+        with self.assertRaisesRegex(ContractError, "CONTEXT_BUDGET"):
+            render_context(context, self.profile, "json")
+        with redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as diagnostics:
+            self.assertEqual(main([*arguments, "--diagnostic-format", "json"]), 3)
+        self.assertEqual(output.getvalue(), "")
+        self.assertEqual(json.loads(diagnostics.getvalue())["diagnostics"][0]["code"], "CONTEXT_BUDGET")
+
     def test_query_diagnostics_never_echo_supplied_failures_or_partial_output(self):
         args=["search","--repository-root",str(self.workspace),"--local-config",str(self.configuration),
               "--scope",str(self.session_path),"--query","prompt","--diagnostic-format","json"]

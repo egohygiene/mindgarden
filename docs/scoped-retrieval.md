@@ -89,8 +89,10 @@ write locks. All evidence is synthetic. No paid or model workflow is required.
 The shared `QueryContext` performs a final live-authority check after serializing
 query output. Optional session budget `max_output_bytes` bounds serialized index,
 search, graph, backlinks, outbound links, context, evidence and agent CLI output;
-legacy v1 sessions retain a 16 MiB ceiling. Context/evidence still use their
-smaller context ceiling. Internal indexes needed for a small search response do
+legacy v1 sessions retain a 16 MiB ceiling. Context and agent entrypoints select
+whole items using the tightest applicable byte limit. They fail before emitting
+output when required metadata cannot fit. Exact evidence is also subject to its
+context ceiling. Internal indexes needed for a small search response do
 not consume the response's byte budget. `scope --max-output-bytes` makes a tighter
 ceiling explicit without changing existing default session/golden identities.
 
