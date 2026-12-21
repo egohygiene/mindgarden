@@ -32,9 +32,11 @@ The [remaining acceptance checklist](https://github.com/egohygiene/mindgarden/is
 collects deferred verification, the public portal and consumer rollout,
 confidential processing, private projection qualification, and historical ADR
 adoption. The [coverage ledger](docs/open-issue-coverage.md) records each original
-issue, its implementation evidence, and its remaining work. Release follow-up
-stays with #19 and #27. Architecture decisions stay with #42 and the broader
-self-hosted roadmap with #40.
+issue, its implementation evidence, and its remaining work. That checklist also
+carries the remaining scope enforcement, infographic handoff, release convention,
+and OpenViking evaluation from #21, #27, #31, and #34. #19 stays open for 1.0,
+#20 for the approved private pilot and consumer acceptance, #42 for architecture
+decisions, and #40 for the broader self-hosted roadmap.
 
 The selected local workflow continues under #86 and #87. Review the existing
 brief proposal under #162, then qualify the bounded private indexing and refresh

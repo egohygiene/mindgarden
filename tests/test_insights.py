@@ -107,6 +107,29 @@ class InsightTests(unittest.TestCase):
         )
         self.assertEqual(before, self.canonical_bytes())
 
+    def test_supersession_history_rejects_cycles_without_exposing_candidate_ids(self):
+        current = self.request["candidates"][0]
+        previous = {
+            **deepcopy(current),
+            "id": "previous-insight",
+            "lifecycle": "superseded",
+        }
+        first = {**deepcopy(previous), "id": "first-insight"}
+        current["supersedes"] = [previous["id"]]
+        previous["supersedes"] = [first["id"]]
+        self.request["candidates"] += [previous, first]
+        preview, _ = plan_insights(self.context, self.request)
+        self.assertEqual(len(preview["projection"]["candidates"]), 1)
+        self.assertEqual(len(preview["excluded"]), 2)
+
+        first["supersedes"] = [previous["id"]]
+        with self.assertRaisesRegex(
+            ContractError, "INSIGHT_SUPERSEDES: .*cycle"
+        ) as error:
+            plan_insights(self.context, self.request)
+        self.assertNotIn(first["id"], str(error.exception))
+        self.assertNotIn(previous["id"], str(error.exception))
+
     def event(self, state):
         candidate = self.request["candidates"][0]
         return {

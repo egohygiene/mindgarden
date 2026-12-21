@@ -1,6 +1,7 @@
 """Reviewed renderer-independent insight handoffs; no rendering or publication."""
 
 from copy import deepcopy
+from graphlib import CycleError, TopologicalSorter
 
 from ..adapters.generated_files import apply_generated, inventory
 from ..domain.contracts import (
@@ -56,6 +57,7 @@ def plan_insights(context, request):
     exported = []
     duplicates = []
     fingerprints = {}
+    candidate_ids = {candidate["id"] for candidate in request["candidates"]}
     authority = request["review_authority"]
     excluded = []
     for candidate in sorted(request["candidates"], key=lambda c: c["id"]):
@@ -69,7 +71,7 @@ def plan_insights(context, request):
             continue
         available[identity] = candidate
         if any(
-            item == identity or item not in {c["id"] for c in request["candidates"]}
+            item == identity or item not in candidate_ids
             for item in candidate["supersedes"]
         ):
             raise ContractError(
@@ -188,6 +190,17 @@ def plan_insights(context, request):
                 "artifact_events": [],
             }
         )
+    try:
+        TopologicalSorter(
+            {
+                identity: candidate["supersedes"]
+                for identity, candidate in available.items()
+            }
+        ).prepare()
+    except CycleError:
+        raise ContractError(
+            "INSIGHT_SUPERSEDES: supersession contains a cycle. Remove the cyclic replacement link."
+        ) from None
     by_id = {item["candidate"]["id"]: item for item in exported}
     superseded = {
         old

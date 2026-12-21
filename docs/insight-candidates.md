@@ -32,7 +32,9 @@ Selecting a canonical claim also requires selecting its reviewed subject.
 
 The deterministic batch sorts candidate identities, suppresses exact/content
 aliases with an explicit duplicate map and retains ordered series membership.
-Conflicting IDs, ambiguous supersession or unavailable series members fail.
+Conflicting IDs, ambiguous or cyclic supersession, and unavailable series
+members fail. Supersession must stay acyclic across retained history as well as
+the candidates eligible for handoff.
 Proposed, rejected and superseded entries remain in the preview inspection trail
 and are excluded from handoff files. Rejection and rendering failure do not
 change knowledge. `insight-artifact-event/v1` accepts reviewed downstream status

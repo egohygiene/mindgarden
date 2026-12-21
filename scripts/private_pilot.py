@@ -22,11 +22,12 @@ except ModuleNotFoundError:
 
 from mindgarden.adapters.registry_files import control_path, create_control, private_parent, read_control
 from mindgarden.application.bindings import LocalBindings, garden_fingerprint
-from mindgarden.application.ingestion import captured_bytes
+from mindgarden.application.ingestion import captured_bytes, default_registry
 from mindgarden.application.storage import content_resolver
 from mindgarden.domain.contracts import canonical_json, digest_bytes
 from mindgarden.domain.garden import inspect_garden
 from mindgarden.domain.scope import local_scope
+from mindgarden.domain.sources import normalize_source
 from mindgarden.domain.validation import ContractError
 from mindgarden.interfaces.cli import main as mindgarden_main
 
@@ -57,17 +58,26 @@ def state(workspace):
     return owner, garden_fingerprint(workspace / "garden")
 
 
-def plan(archive, workspace, *, classification, manifest_version, owner, captured_at, proposal=None, expires_at=None):
+def plan(archive, workspace, *, classification, manifest_version, owner, captured_at,
+         proposal=None, expires_at=None, attachments=None):
     # Explicit classification precedes even opening or probing the input source.
     if classification != "personal":
         raise PilotError("PILOT_RUNTIME_UNAVAILABLE: restricted or unknown classification needs verified confidential processing")
     archive, workspace = explicit(archive), explicit(workspace)
     observed, fingerprint = state(workspace)
-    content_hash = digest_bytes(captured_bytes(archive))
+    original = captured_bytes(archive)
+    content_hash = digest_bytes(original)
     if observed and observed["source_sha256"] != content_hash:
         raise PilotError("PILOT_SOURCE_CHANGED: use a separately reviewed workspace for a different original")
     if observed and observed["captured_at"] != captured_at:
         raise PilotError("PILOT_CAPTURE_CHANGED: preserve the reviewed capture timestamp on continuation")
+    selection = {}
+    if attachments is not None:
+        adapter = default_registry().select("application/zip", manifest_version, "conversation-archive")
+        normalize_source(adapter, original, {"manifest_version": manifest_version, "attachment_selection": attachments})
+        selection["attachment_selection"] = {"mode": attachments["mode"], "asset_ids": sorted(attachments["asset_ids"])}
+    if observed and observed.get("attachment_selection") != selection.get("attachment_selection"):
+        raise PilotError("PILOT_SELECTION_CHANGED: use a separately reviewed workspace for a different attachment selection")
     proposal = explicit(proposal) if proposal else None
     return {"schema": "mindgarden.private-pilot-plan/v1", "engine_version": mindgarden.__version__,
             "archive": str(archive), "workspace": str(workspace), "classification": classification,
@@ -75,6 +85,7 @@ def plan(archive, workspace, *, classification, manifest_version, owner, capture
             "proposal": str(proposal) if proposal else None,
             "proposal_sha256": digest_bytes(proposal.read_bytes()) if proposal else None,
             "before": fingerprint,
+            **selection,
             "expires_at": expires_at or (datetime.now(timezone.utc) + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
@@ -85,8 +96,10 @@ def cli(arguments, *, json_output=True):
     return json.loads(output.getvalue()) if json_output else None
 
 
-def reviewed_apply(arguments):
+def reviewed_apply(arguments, *, source_sha256=None):
     preview = cli(arguments + ["--plan"])
+    if source_sha256 is not None and preview["inputs"]["original_sha256"] != source_sha256:
+        raise PilotError("PILOT_PLAN_STALE: captured bytes differ from the reviewed original")
     return cli(arguments + ["--apply", "--plan-digest", preview["plan_sha256"]])
 
 
@@ -95,9 +108,10 @@ def apply(document, reviewed_digest):
         raise PilotError("PILOT_PLAN_STALE: inspect the saved plan and supply its exact digest")
     if document.get("schema") != "mindgarden.private-pilot-plan/v1" or document.get("engine_version") != mindgarden.__version__:
         raise PilotError("PILOT_PLAN_STALE: unsupported plan or changed engine")
+    selection = document.get("attachment_selection")
     current = plan(document["archive"], document["workspace"], classification=document["classification"],
                    manifest_version=document["manifest_version"], owner=document["owner"], captured_at=document["captured_at"],
-                   proposal=document["proposal"], expires_at=document["expires_at"])
+                   proposal=document["proposal"], expires_at=document["expires_at"], attachments=selection)
     workspace = explicit(document["workspace"])
     previous, _ = state(workspace)
     receipt = (previous or {}).get("receipts", {}).get(reviewed_digest)
@@ -124,14 +138,21 @@ def apply(document, reviewed_digest):
         # be inspected/retried without deleting partial private state.
         previous = {"schema": "mindgarden.private-pilot-owner/v1", "source_sha256": document["source_sha256"],
                     "captured_at": document["captured_at"], "receipts": {}}
+        if selection is not None:
+            previous["attachment_selection"] = selection
         create_control(workspace / MARKER, canonical_json(previous))
+    ingest = ["ingest", "--repository-root", str(garden), "--local-config", str(configuration),
+              "--vault-id", "pilot-vault", "--input", document["archive"], "--source-id", "pilot-archive",
+              "--title", "Private pilot conversation archive", "--origin", "urn:mindgarden:private-pilot", "--captured", document["captured_at"],
+              "--owner", document["owner"], "--rights", "Private reference only; no publication grant.", "--media-type", "application/zip",
+              "--adapter", "conversation-archive", "--manifest-version", document["manifest_version"]]
+    if selection is not None:
+        ingest.extend(["--attachment-mode", selection["mode"]])
+        for asset_id in selection["asset_ids"]:
+            ingest.extend(["--asset-id", asset_id])
     with patch("socket.socket", side_effect=AssertionError("Network attempted")), \
             patch("subprocess.run", side_effect=AssertionError("External process attempted")):
-        imported = reviewed_apply(["ingest", "--repository-root", str(garden), "--local-config", str(configuration),
-            "--vault-id", "pilot-vault", "--input", document["archive"], "--source-id", "pilot-archive",
-            "--title", "Private pilot conversation archive", "--origin", "urn:mindgarden:private-pilot", "--captured", document["captured_at"],
-            "--owner", document["owner"], "--rights", "Private reference only; no publication grant.", "--media-type", "application/zip",
-            "--adapter", "conversation-archive", "--manifest-version", document["manifest_version"]])
+        reviewed_apply(ingest, source_sha256=document["source_sha256"])
         if document["proposal"]:
             preview = cli(["gardenize", "--local-config", str(configuration), "--plan", document["proposal"]])
             cli(["gardenize", "--local-config", str(configuration), "--apply", document["proposal"], "--plan-digest", preview["plan_sha256"]])
@@ -176,6 +197,8 @@ def main():
     parser.add_argument("--workspace", type=Path)
     parser.add_argument("--classification", default="restricted", choices=("personal", "restricted"))
     parser.add_argument("--manifest-version")
+    parser.add_argument("--attachment-mode", choices=("all", "catalog-only", "selected"))
+    parser.add_argument("--asset-id", action="append", default=[], help="Attachment identity to normalize; repeatable")
     parser.add_argument("--owner")
     parser.add_argument("--captured-at")
     parser.add_argument("--proposal", type=Path)
@@ -187,11 +210,16 @@ def main():
         if args.operation == "plan":
             if not all((args.archive, args.workspace, args.manifest_version, args.owner, args.captured_at)):
                 parser.error("plan requires --archive, --workspace, --manifest-version, --owner and --captured-at")
+            selection = None
+            if args.attachment_mode or args.asset_id:
+                selection = {"mode": args.attachment_mode or "selected", "asset_ids": args.asset_id}
             document = plan(args.archive, args.workspace, classification=args.classification, manifest_version=args.manifest_version,
-                            owner=args.owner, captured_at=args.captured_at, proposal=args.proposal)
+                            owner=args.owner, captured_at=args.captured_at, proposal=args.proposal, attachments=selection)
             create_control(target, canonical_json(document))
             result = {"status": "private-plan-created", "plan_sha256": digest_bytes(canonical_json(document)), "publication": "not-performed"}
         else:
+            if args.attachment_mode or args.asset_id:
+                parser.error("attachment selection belongs in the reviewed plan")
             document = json.loads(read_control(target))
             result = apply(document, args.plan_digest)
     except (PilotError, ContractError, OSError, ValueError, KeyError):
