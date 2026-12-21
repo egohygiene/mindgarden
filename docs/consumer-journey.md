@@ -77,9 +77,15 @@ curation proposal using the exact normalized evidence, then plan a continuation
 with the same source/workspace/capture metadata and `--proposal` pointing to its
 private file. Its supplied review authority is enforced by the existing curation
 service. Without reviewed knowledge, the report explicitly remains partial.
-The helper does not manufacture a reviewer, model output or attachment-selection
-decision. All originals stay in the private vault; failed partial state is retained
-for inspection and requires a fresh reviewed plan when its fingerprint changes.
+For supported archive formats, add `--attachment-mode selected --asset-id
+"<reviewed-asset-id>"` when planning, repeating `--asset-id` for each approved
+attachment. `--attachment-mode catalog-only` retains attachment metadata without
+normalizing separate attachment bytes. Omitting both options keeps the existing
+all-attachments behavior. Selection is part of the plan digest and stays fixed
+on continuation. Use a new reviewed workspace to choose a different selection.
+The full original archive stays in the private vault, including skipped bytes
+inside that archive. Failed partial state stays available for inspection and
+requires a fresh reviewed plan when its fingerprint changes.
 
 Full context, control paths and receipts stay private. The allowlisted redacted
 report contains no source path, filename, hash, text, identity or private count.

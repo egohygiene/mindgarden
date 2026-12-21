@@ -12,8 +12,10 @@ ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from scripts import private_pilot
+from mindgarden.application.bindings import LocalBindings
+from mindgarden.application.storage import open_vault
 from mindgarden.domain.contracts import canonical_json, digest_bytes
-from tests.archive_fixture import package_bytes, package_members
+from tests.archive_fixture import diagram_members, package_bytes, package_members
 
 
 class PrivatePilotTests(unittest.TestCase):
@@ -24,8 +26,8 @@ class PrivatePilotTests(unittest.TestCase):
         self.archive.write_bytes(package_bytes(package_members()))
         self.workspace = self.root / "pilot"
 
-    def plan(self, **extra):
-        return private_pilot.plan(self.archive, self.workspace, classification="personal", manifest_version="3.2.3",
+    def plan(self, *, manifest_version="3.2.3", **extra):
+        return private_pilot.plan(self.archive, self.workspace, classification="personal", manifest_version=manifest_version,
             owner="synthetic-owner", captured_at="2026-11-04T00:00:00Z", expires_at="2099-01-01T00:00:00Z", **extra)
 
     def test_unknown_or_restricted_scope_is_denied_before_source_access(self):
@@ -67,3 +69,27 @@ class PrivatePilotTests(unittest.TestCase):
                 patch("scripts.private_pilot.state", return_value=({"receipts": {reviewed: {"after": "after-digest"}}}, "after-digest")):
             with self.assertRaisesRegex(private_pilot.PilotError, "PILOT_PLAN_STALE"):
                 private_pilot.apply(original, reviewed)
+
+    def test_attachment_selection_is_reviewed_and_cannot_change_in_place(self):
+        members = diagram_members()
+        original = package_bytes(members)
+        self.archive.write_bytes(original)
+        document = self.plan(manifest_version="2.0.2", attachments={"mode": "selected", "asset_ids": ["asset-diagram"]})
+        digest = digest_bytes(canonical_json(document))
+        broader = deepcopy(document)
+        broader["attachment_selection"] = {"mode": "all", "asset_ids": []}
+        with self.assertRaisesRegex(private_pilot.PilotError, "PILOT_PLAN_STALE"):
+            private_pilot.apply(broader, digest)
+        self.assertFalse(self.workspace.exists())
+
+        report = private_pilot.apply(document, digest)
+        self.assertEqual(private_pilot.apply(document, digest), report)
+        self.assertEqual(self.archive.read_bytes(), original)
+        vault = open_vault(LocalBindings.load(self.workspace / "bindings.json"), "pilot-vault")
+        blobs = [vault.get(item["content_id"]) for item in vault.audit()["objects"]]
+        self.assertIn(original, blobs)
+        self.assertIn(members["assets/diagram.png"], blobs)
+        self.assertNotIn(members["assets/scratch.png"], blobs)
+        self.assertNotIn("asset-diagram", canonical_json(report).decode())
+        with self.assertRaisesRegex(private_pilot.PilotError, "PILOT_SELECTION_CHANGED"):
+            self.plan(manifest_version="2.0.2", attachments=broader["attachment_selection"])
