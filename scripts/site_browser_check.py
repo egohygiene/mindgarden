@@ -418,6 +418,8 @@ def note_reading_proof(page, data, base, mount, axe_script):
 
 
 def accessible_graph_proof(page, nodes):
+    from playwright.sync_api import expect
+
     graph = page.get_by_role("region", name="Interactive relationships")
     group = graph.get_by_role("group", name="Reviewed knowledge nodes and relationships")
     assert "group" in group.aria_snapshot()
@@ -444,9 +446,7 @@ def accessible_graph_proof(page, nodes):
         for link in links:
             page.keyboard.press("Tab")
             assert link.evaluate("node => node === document.activeElement")
-            assert link.evaluate(
-                "node => getComputedStyle(node.querySelector('circle')).strokeWidth"
-            ) == "4px"
+            expect(link.locator("circle")).to_have_css("stroke-width", "4px")
     else:
         assert not links
         assert ("200-node" if nodes else "No reviewed nodes") in status
