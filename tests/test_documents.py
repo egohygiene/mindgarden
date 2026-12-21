@@ -167,12 +167,11 @@ class DocumentTests(unittest.TestCase):
         reader = FixturePDFReader()
         result = reader.read(b"")
         page = result["pages"][1]
-        page["words"] = []
-        for text in ("", " \n"):
-            page["text"] = text
-            with self.subTest(text=repr(text)), patch.object(reader, "read", return_value=result):
-                with self.assertRaisesRegex(ContractError, "^DOCUMENT_MALFORMED:"):
-                    self.plan(reader=reader)
+        page["text"] = " \n"
+        page["words"] = [{**page["words"][0], "text": " ", "start_byte": 0, "end_byte": 1}]
+        with patch.object(reader, "read", return_value=result):
+            with self.assertRaisesRegex(ContractError, "^DOCUMENT_MALFORMED:"):
+                self.plan(reader=reader)
         self.assertEqual(garden_fingerprint(self.workspace), before)
         self.assertEqual(self.vault.audit()["objects"], [])
 
