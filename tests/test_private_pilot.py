@@ -15,6 +15,7 @@ from scripts import private_pilot
 from mindgarden.application.bindings import LocalBindings
 from mindgarden.application.storage import open_vault
 from mindgarden.domain.contracts import canonical_json, digest_bytes
+from mindgarden.domain.validation import ContractError
 from tests.archive_fixture import diagram_members, package_bytes, package_members
 
 
@@ -74,6 +75,9 @@ class PrivatePilotTests(unittest.TestCase):
         members = diagram_members()
         original = package_bytes(members)
         self.archive.write_bytes(original)
+        with self.assertRaisesRegex(ContractError, "ARCHIVE_SELECTION"):
+            self.plan(manifest_version="2.0.2", attachments={"mode": "selected", "asset_ids": ["asset-unknown"]})
+        self.assertFalse(self.workspace.exists())
         document = self.plan(manifest_version="2.0.2", attachments={"mode": "selected", "asset_ids": ["asset-diagram"]})
         digest = digest_bytes(canonical_json(document))
         broader = deepcopy(document)
@@ -93,3 +97,20 @@ class PrivatePilotTests(unittest.TestCase):
         self.assertNotIn("asset-diagram", canonical_json(report).decode())
         with self.assertRaisesRegex(private_pilot.PilotError, "PILOT_SELECTION_CHANGED"):
             self.plan(manifest_version="2.0.2", attachments=broader["attachment_selection"])
+
+    def test_ingest_refuses_a_valid_archive_replaced_after_outer_plan_check(self):
+        self.archive.write_bytes(package_bytes(diagram_members()))
+        document = self.plan(manifest_version="2.0.2")
+        reviewed = digest_bytes(canonical_json(document))
+        launch = private_pilot.cli
+
+        def replace_before_ingest(arguments, **kwargs):
+            if arguments[0] == "ingest" and "--plan" in arguments:
+                self.archive.write_bytes(package_bytes(diagram_members(revision=2)))
+            return launch(arguments, **kwargs)
+
+        with patch("scripts.private_pilot.cli", side_effect=replace_before_ingest):
+            with self.assertRaisesRegex(private_pilot.PilotError, "PILOT_PLAN_STALE"):
+                private_pilot.apply(document, reviewed)
+        vault = open_vault(LocalBindings.load(self.workspace / "bindings.json"), "pilot-vault")
+        self.assertEqual(vault.audit()["objects"], [])

@@ -20,14 +20,14 @@ except ModuleNotFoundError:
     sys.path.insert(0, str(ROOT / "src"))
     import mindgarden
 
-from mindgarden.adapters.archive_selection import attachment_selection
 from mindgarden.adapters.registry_files import control_path, create_control, private_parent, read_control
 from mindgarden.application.bindings import LocalBindings, garden_fingerprint
-from mindgarden.application.ingestion import captured_bytes
+from mindgarden.application.ingestion import captured_bytes, default_registry
 from mindgarden.application.storage import content_resolver
 from mindgarden.domain.contracts import canonical_json, digest_bytes
 from mindgarden.domain.garden import inspect_garden
 from mindgarden.domain.scope import local_scope
+from mindgarden.domain.sources import normalize_source
 from mindgarden.domain.validation import ContractError
 from mindgarden.interfaces.cli import main as mindgarden_main
 
@@ -65,19 +65,17 @@ def plan(archive, workspace, *, classification, manifest_version, owner, capture
         raise PilotError("PILOT_RUNTIME_UNAVAILABLE: restricted or unknown classification needs verified confidential processing")
     archive, workspace = explicit(archive), explicit(workspace)
     observed, fingerprint = state(workspace)
-    content_hash = digest_bytes(captured_bytes(archive))
+    original = captured_bytes(archive)
+    content_hash = digest_bytes(original)
     if observed and observed["source_sha256"] != content_hash:
         raise PilotError("PILOT_SOURCE_CHANGED: use a separately reviewed workspace for a different original")
     if observed and observed["captured_at"] != captured_at:
         raise PilotError("PILOT_CAPTURE_CHANGED: preserve the reviewed capture timestamp on continuation")
     selection = {}
     if attachments is not None:
-        if not isinstance(attachments, dict) or not isinstance(attachments.get("asset_ids"), list):
-            raise PilotError("PILOT_SELECTION: supply a mode and an array of asset identities")
-        # The archive adapter verifies membership when it reads the pinned package.
-        available = {value for value in attachments["asset_ids"] if isinstance(value, str)}
-        mode, selected = attachment_selection({"attachment_selection": attachments}, available)
-        selection["attachment_selection"] = {"mode": mode, "asset_ids": sorted(selected)}
+        adapter = default_registry().select("application/zip", manifest_version, "conversation-archive")
+        normalize_source(adapter, original, {"manifest_version": manifest_version, "attachment_selection": attachments})
+        selection["attachment_selection"] = {"mode": attachments["mode"], "asset_ids": sorted(attachments["asset_ids"])}
     if observed and observed.get("attachment_selection") != selection.get("attachment_selection"):
         raise PilotError("PILOT_SELECTION_CHANGED: use a separately reviewed workspace for a different attachment selection")
     proposal = explicit(proposal) if proposal else None
@@ -98,8 +96,10 @@ def cli(arguments, *, json_output=True):
     return json.loads(output.getvalue()) if json_output else None
 
 
-def reviewed_apply(arguments):
+def reviewed_apply(arguments, *, source_sha256=None):
     preview = cli(arguments + ["--plan"])
+    if source_sha256 is not None and preview["inputs"]["original_sha256"] != source_sha256:
+        raise PilotError("PILOT_PLAN_STALE: captured bytes differ from the reviewed original")
     return cli(arguments + ["--apply", "--plan-digest", preview["plan_sha256"]])
 
 
@@ -152,7 +152,7 @@ def apply(document, reviewed_digest):
             ingest.extend(["--asset-id", asset_id])
     with patch("socket.socket", side_effect=AssertionError("Network attempted")), \
             patch("subprocess.run", side_effect=AssertionError("External process attempted")):
-        reviewed_apply(ingest)
+        reviewed_apply(ingest, source_sha256=document["source_sha256"])
         if document["proposal"]:
             preview = cli(["gardenize", "--local-config", str(configuration), "--plan", document["proposal"]])
             cli(["gardenize", "--local-config", str(configuration), "--apply", document["proposal"], "--plan-digest", preview["plan_sha256"]])
