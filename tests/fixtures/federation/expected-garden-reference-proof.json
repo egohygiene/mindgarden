@@ -1,5 +1,5 @@
 {
-  "catalog_sha256": "9c8e5a62df798a4bd6946bdccda7d94f9ecd747c5b6ec6cbc869ffb7b1a56fd9",
+  "catalog_sha256": "779cce1e6c2b57f4d314facaeefd9274a526888c1fb19b5e3e0234c05f96711e",
   "checks": [
     "exact-rendered-and-public-revision-pins",
     "exact-canonical-routes",
@@ -23,8 +23,8 @@
       "garden": "repository-garden"
     },
     "rendering": {
-      "manifest_sha256": "27d146a6d5fde26fdfe5396a341b52b02e85004c72fc75062fb9e9e219c85399",
-      "revision": "sha256:9c84ee13857a9fa2cf8a2360a1d57cb05a7854ceaa84854ee1c43894ec288b90"
+      "manifest_sha256": "01632524feb1f35ec9c8d84d9d886c7d9839768b1c7ec98f52e80affbf393ed0",
+      "revision": "sha256:44aacf1315ce1cc764d5a139882b9ebfea358e96c0ba11df22b6ee204c70063a"
     },
     "revision": "sha256:5ec1622bd2f1d2de2bcbf6d178033548824bbb444f9f763a6459bb01d6114ead",
     "schema": "mindgarden.garden-package/v1",

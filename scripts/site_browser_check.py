@@ -38,7 +38,7 @@ from tests.support_v1 import add_knowledge, add_source, reference, write_json
 def fixture(root, variant):
     data = create_fixture(root, empty=variant == "empty")
     data["served_directory"] = data["export"]
-    if variant in {"small", "alternate"}:
+    if variant in {"small", "alternate", "neutral"}:
         identity = "synthetic-source-" + "long-citation-" * 5 + "evidence"
         content = b"Synthetic long-citation source; retain exact provenance.\n"
         source = add_source(data["workspace"], content, record_id=identity)
@@ -96,12 +96,13 @@ def fixture(root, variant):
             ),
             inputs=[record["reference"] for record in index["records"]],
         )
-    if variant == "alternate":
+    if variant in {"alternate", "neutral"}:
         data["export"] /= "handbook"
         data["export"].mkdir()
         data["profile"]["base_uri"] = "https://consumer.example.test/handbook/garden/"
         data["profile"]["x-site"]["title"] = "Synthetic handbook"
-    data["profile"]["x-site"]["theme"] = "mindgarden-v1"
+    if variant != "neutral":
+        data["profile"]["x-site"]["theme"] = "mindgarden-v1"
     write_json(data["profile_path"], data["profile"])
     return data
 
@@ -775,8 +776,8 @@ def main():
     parser.add_argument(
         "--variant",
         action="append",
-        choices=("empty", "small", "large", "alternate"),
-        help="Focus selected synthetic variants; default runs all four",
+        choices=("empty", "small", "large", "alternate", "neutral"),
+        help="Focus selected synthetic variants; default runs all five",
     )
     args = parser.parse_args()
     workspace = args.workspace.absolute()
@@ -789,7 +790,7 @@ def main():
     reports = {}
     if args.artifacts:
         args.artifacts.mkdir()
-    for variant in dict.fromkeys(args.variant or ("empty", "small", "large", "alternate")):
+    for variant in dict.fromkeys(args.variant or ("empty", "small", "large", "alternate", "neutral")):
         data = fixture(workspace / variant, variant)
         artifacts = args.artifacts / variant if args.artifacts else None
         if artifacts:
