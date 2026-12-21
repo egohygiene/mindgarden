@@ -123,8 +123,10 @@ mindgarden build-projections --local-config "/private/bindings.json" \
   --check --output-directory "/private/relocated-build"
 ```
 
-`--previous-manifest` reports input freshness. A `current` result compares
-fingerprints from the supplied manifest. `--check` verifies the saved ownership
+`--previous-manifest` checks the complete prior manifest contract and requires
+unique projection IDs. A `current` result requires the corresponding prior
+entry, including its fingerprint, dependencies and artifact metadata, to match
+the recomputed entry. `--check` verifies the saved ownership
 inventory, artifact sizes and checksums against the exact recomputed bytes.
 It requires current approval and access before reading the saved bundle.
 Unchanged artifacts can verify after a move or session renewal. The historical
