@@ -1,15 +1,48 @@
-# OpenViking optional context/memory evaluation — 2026-11-07
+# OpenViking optional context and memory evaluation
 
-Proposed recommendation: **adapt the tiered-context idea; defer runtime adoption**.
-A removable producer preserves selected Garden evidence, but no useful native
-no-model service was established. This is a documented blocked experiment,
-not a supported agent integration, accepted ADR or replacement canonical store.
-#34 remains open for maintainer disposition and missing runtime evidence.
+The proposed disposition for #34 is to **defer runtime adoption**. Retain the
+tiered context idea and the removable public evidence producer. Mindgarden's
+supported query stores continue to build projections from canonical Garden records.
+Native qualification can resume from the outstanding integration work in
+[#213](https://github.com/egohygiene/mindgarden/issues/213).
+
+## Upstream change review
+
+[OpenViking v0.5.10](https://github.com/volcengine/OpenViking/releases/tag/v0.5.10)
+was published on 2026-12-21 and resolves to
+`99824bb7179d3963b83e48dc147426f0e25a516b`. The repository was active and
+unarchived when reviewed. The pinned [license](https://github.com/volcengine/OpenViking/blob/99824bb7179d3963b83e48dc147426f0e25a516b/LICENSE)
+is AGPL-3.0. The [package manifest](https://github.com/volcengine/OpenViking/blob/99824bb7179d3963b83e48dc147426f0e25a516b/pyproject.toml)
+requires Python 3.10 or later and includes LiteLLM, OpenAI, HTTP and MCP
+dependencies. This review covered the pinned source and release notes. The
+native measurements below apply to v0.5.3.
+
+- The unified metadata store offers file, SQLite, HTTP, MySQL and PostgreSQL
+  options. A SQLite metadata store still leaves resource and vector state to
+  account for when evaluating containment and recovery.
+- The documented full backup includes every registered account, content,
+  vectors and ACLs. Deployment configuration and API keys are excluded.
+  Restore requires local VikingFS and exclusive workspace access. Configure
+  dump size and file count limits before evaluating recovery.
+- Native import accepts pre-parsed ZIP files while preserving directory
+  layout. A runtime trial still needs to map returned URIs and bytes back to
+  exact Garden evidence. The directory TTL and MCP `forget` tool were removed.
+  The DSH plugin's per-session privacy modes would require separate tests for
+  owner consent, inspection, deletion and #46 retention across stored artifacts.
+
+Reopen the native evaluation when an owner names a consumer task, approves
+the license disposition and supplies a pinned local model and runtime profile.
+Use synthetic material to test egress, storage inventory and exact evidence
+round trips first. Measure useful retrieval against the reference and SQLite
+query stores on the same corpus, then verify native backup, restore, upgrade,
+reset and removal. Evaluate restricted material and persistent memory only
+after the corresponding containment and agent contracts are available.
 
 ## Exact inputs and official evidence
 
 Evaluated [OpenViking v0.5.3](https://github.com/volcengine/OpenViking/releases/tag/v0.5.3),
-released 2026-11-02, commit `178a8cdfb41b51e7d24c4bf79a13cc54981e0ee8`.
+released 2026-11-02 and measured on 2026-11-07, commit
+`178a8cdfb41b51e7d24c4bf79a13cc54981e0ee8`.
 The repository was unarchived and active on 2026-11-07; recent activity does not
 establish long-term support. The actual pinned
 [LICENSE](https://github.com/volcengine/OpenViking/blob/178a8cdfb41b51e7d24c4bf79a13cc54981e0ee8/LICENSE)
@@ -157,10 +190,17 @@ environments/projections and consumer wiring; canonical gardens/vaults stay
 independent and rebuild through the deterministic baseline. No machine path or
 credential enters the portable map.
 
-Retain the idea of distinct directory overview/detail tiers and inspectable
-memory changes. Reject coupling those generated tiers or external memory writes
-to canonical ownership/review authority. Revisit with a pinned local model and
-its license/artifact hash, approved Realm runtime/egress/storage profile, bounded
-SDK/intake contract, a concrete consumer task, common-corpus quality/performance
-and full lifecycle evidence. Review again by 2027-01-01. **Defer adoption** is the
-proposed disposition; this result does not block ordinary Mindgarden.
+During the v0.5.10 source review, these commands passed on CPython 3.12.14 and
+3.13.5. Each run passed all 14 producer and query-store tests and the exit
+probe confirmed scoped reference retrieval with the SDK unavailable.
+
+```sh
+PYTHONPATH=src python -m unittest experiments.openviking.test_adapter tests.test_query_store -q
+PYTHONPATH=src python -S -m experiments.openviking.exit_probe
+PYTHONPATH=src python3.13 -m unittest experiments.openviking.test_adapter tests.test_query_store -q
+PYTHONPATH=src python3.13 -S -m experiments.openviking.exit_probe
+```
+
+Directory overview/detail tiers and inspectable memory changes can inform future
+Mindgarden projections. Canonical ownership and review authority stay with
+Mindgarden and its curator.
