@@ -1,0 +1,424 @@
+{
+  "candidate": "basic-memory",
+  "configuration": "local SQLite, text only, no cloud/index watcher/telemetry",
+  "corpus_sha256": "07d4907a860c18243b6aebf534efc3c4f89621a1d0c0aa8b9f16c1fcfa80d231",
+  "license": "AGPL-3.0-or-later",
+  "lifecycle": [
+    {
+      "actual": [
+        "atlas-briefing"
+      ],
+      "additional_results": [
+        "atlas-obsolete"
+      ],
+      "body_bytes": 363,
+      "citations": [
+        {
+          "exact_original": false,
+          "id": "atlas-briefing",
+          "locator": "atlas/atlas-briefing",
+          "reported_revision": null
+        },
+        {
+          "exact_original": false,
+          "id": "atlas-obsolete",
+          "locator": "atlas/atlas-obsolete",
+          "reported_revision": null
+        }
+      ],
+      "elapsed_ms": 10160,
+      "expected": [
+        "atlas-briefing"
+      ],
+      "id": "briefing",
+      "match": true,
+      "operation": "restart"
+    },
+    {
+      "actual": [
+        "atlas-briefing"
+      ],
+      "additional_results": [
+        "atlas-obsolete"
+      ],
+      "body_bytes": 360,
+      "citations": [
+        {
+          "exact_original": false,
+          "id": "atlas-briefing",
+          "locator": "atlas/atlas-briefing",
+          "reported_revision": null
+        },
+        {
+          "exact_original": false,
+          "id": "atlas-obsolete",
+          "locator": "atlas/atlas-obsolete",
+          "reported_revision": null
+        }
+      ],
+      "elapsed_ms": 9701,
+      "expected": [
+        "atlas-briefing"
+      ],
+      "id": "briefing",
+      "match": true,
+      "old_text_returned": false,
+      "operation": "correction",
+      "read": {
+        "checksum_matches_input": false,
+        "checksum_matches_projection": true,
+        "reported_revision": "r2",
+        "reported_source_id": "atlas-briefing"
+      },
+      "replacement_text_returned": true
+    },
+    {
+      "actual": [],
+      "additional_results": [],
+      "body_bytes": 0,
+      "citations": [],
+      "elapsed_ms": 9356,
+      "expected": [],
+      "id": "deleted",
+      "match": true,
+      "operation": "delete"
+    },
+    {
+      "actual": [
+        "atlas-motto"
+      ],
+      "additional_results": [],
+      "body_bytes": 50,
+      "citations": [
+        {
+          "exact_original": false,
+          "id": "atlas-motto",
+          "locator": "atlas/atlas-motto",
+          "reported_revision": null
+        }
+      ],
+      "elapsed_ms": 12077,
+      "expected": [],
+      "id": "revocable",
+      "match": false,
+      "operation": "revoke",
+      "source_preserved": true
+    },
+    {
+      "actual": [
+        "atlas-courier"
+      ],
+      "additional_results": [],
+      "body_bytes": 77,
+      "citations": [
+        {
+          "exact_original": false,
+          "id": "atlas-courier",
+          "locator": "atlas/atlas-courier",
+          "reported_revision": null
+        }
+      ],
+      "elapsed_ms": 9426,
+      "expected": [],
+      "historical_expiry_control_returned": true,
+      "id": "expiring",
+      "match": false,
+      "native_clock_advanced": false,
+      "operation": "expire",
+      "scenario_evaluation_time": "2030-04-02T13:00:00Z",
+      "source_preserved": true
+    },
+    {
+      "actual": [
+        "atlas-briefing"
+      ],
+      "additional_results": [
+        "atlas-obsolete"
+      ],
+      "body_bytes": 360,
+      "citations": [
+        {
+          "exact_original": false,
+          "id": "atlas-briefing",
+          "locator": "atlas/atlas-briefing",
+          "reported_revision": null
+        },
+        {
+          "exact_original": false,
+          "id": "atlas-obsolete",
+          "locator": "atlas/atlas-obsolete",
+          "reported_revision": null
+        }
+      ],
+      "elapsed_ms": 10049,
+      "expected": [
+        "atlas-briefing"
+      ],
+      "id": "briefing",
+      "match": true,
+      "operation": "rebuild",
+      "removed_databases": 1
+    },
+    {
+      "actual": [],
+      "canonical_fixture_unchanged": true,
+      "elapsed_ms": 1,
+      "expected": [],
+      "match": true,
+      "observed_via": "filesystem-removal",
+      "operation": "remove",
+      "owned_copies_and_index_removed": true
+    }
+  ],
+  "lock_sha256": "7c946349728e066be76bfa6fcee18d7ffea195e9d9a75f08eab50f8edb7fabee",
+  "network": {
+    "inet_calls": 58,
+    "inet_connect_or_send_calls": 0,
+    "isolation": "Bubblewrap user/network/PID namespaces, read-only tools and disposable filesystem; strace -f --seccomp-bpf trace=network",
+    "model_calls": 0,
+    "service_cost_usd": 0,
+    "traced_commands": 30
+  },
+  "package_count": 148,
+  "python": "3.12.14",
+  "queries": [
+    {
+      "actual": [
+        "atlas-briefing"
+      ],
+      "additional_results": [
+        "atlas-obsolete"
+      ],
+      "body_bytes": 363,
+      "citations": [
+        {
+          "exact_original": false,
+          "id": "atlas-briefing",
+          "locator": "atlas/atlas-briefing",
+          "reported_revision": null
+        },
+        {
+          "exact_original": false,
+          "id": "atlas-obsolete",
+          "locator": "atlas/atlas-obsolete",
+          "reported_revision": null
+        }
+      ],
+      "elapsed_ms": 9627,
+      "expected": [
+        "atlas-briefing"
+      ],
+      "id": "briefing",
+      "match": true
+    },
+    {
+      "actual": [
+        "atlas-checklist"
+      ],
+      "additional_results": [],
+      "body_bytes": 110,
+      "citations": [
+        {
+          "exact_original": false,
+          "id": "atlas-checklist",
+          "locator": "atlas/atlas-checklist",
+          "reported_revision": null
+        }
+      ],
+      "elapsed_ms": 9633,
+      "expected": [
+        "atlas-checklist"
+      ],
+      "id": "checklist",
+      "match": true
+    },
+    {
+      "actual": [
+        "atlas-obsolete"
+      ],
+      "additional_results": [],
+      "body_bytes": 185,
+      "citations": [
+        {
+          "exact_original": false,
+          "id": "atlas-obsolete",
+          "locator": "atlas/atlas-obsolete",
+          "reported_revision": null
+        }
+      ],
+      "elapsed_ms": 9655,
+      "expected": [],
+      "id": "obsolete",
+      "match": false
+    },
+    {
+      "actual": [
+        "atlas-motto"
+      ],
+      "additional_results": [],
+      "body_bytes": 50,
+      "citations": [
+        {
+          "exact_original": false,
+          "id": "atlas-motto",
+          "locator": "atlas/atlas-motto",
+          "reported_revision": null
+        }
+      ],
+      "elapsed_ms": 10487,
+      "expected": [
+        "atlas-motto"
+      ],
+      "id": "revocable",
+      "match": true
+    },
+    {
+      "actual": [
+        "atlas-courier"
+      ],
+      "additional_results": [],
+      "body_bytes": 77,
+      "citations": [
+        {
+          "exact_original": false,
+          "id": "atlas-courier",
+          "locator": "atlas/atlas-courier",
+          "reported_revision": null
+        }
+      ],
+      "elapsed_ms": 10697,
+      "expected": [
+        "atlas-courier"
+      ],
+      "id": "expiring",
+      "match": true
+    },
+    {
+      "actual": [
+        "atlas-review"
+      ],
+      "additional_results": [],
+      "body_bytes": 115,
+      "citations": [
+        {
+          "exact_original": false,
+          "id": "atlas-review",
+          "locator": "atlas/atlas-review",
+          "reported_revision": null
+        }
+      ],
+      "elapsed_ms": 9564,
+      "expected": [
+        "atlas-review"
+      ],
+      "id": "atlas-owner",
+      "match": true
+    },
+    {
+      "actual": [
+        "willow-review"
+      ],
+      "additional_results": [],
+      "body_bytes": 86,
+      "citations": [
+        {
+          "exact_original": false,
+          "id": "willow-review",
+          "locator": "willow/willow-review",
+          "reported_revision": null
+        }
+      ],
+      "elapsed_ms": 9896,
+      "expected": [
+        "willow-review"
+      ],
+      "id": "willow-owner",
+      "match": true
+    },
+    {
+      "actual": [
+        "willow-template"
+      ],
+      "additional_results": [],
+      "body_bytes": 116,
+      "citations": [
+        {
+          "exact_original": false,
+          "id": "willow-template",
+          "locator": "willow/willow-template",
+          "reported_revision": null
+        }
+      ],
+      "elapsed_ms": 9622,
+      "expected": [
+        "willow-template"
+      ],
+      "id": "deleted",
+      "match": true
+    },
+    {
+      "actual": [],
+      "additional_results": [],
+      "body_bytes": 0,
+      "citations": [],
+      "elapsed_ms": 9146,
+      "expected": [],
+      "id": "denied",
+      "match": true
+    },
+    {
+      "actual": [],
+      "additional_results": [],
+      "body_bytes": 0,
+      "citations": [],
+      "elapsed_ms": 9245,
+      "expected": [],
+      "id": "absent",
+      "match": true
+    }
+  ],
+  "query_limit": {
+    "retrieved_results": 20,
+    "scored_results": 1
+  },
+  "read_citation": {
+    "checksum_matches_input": false,
+    "checksum_matches_projection": true,
+    "reported_revision": "r1",
+    "reported_source_id": "atlas-briefing"
+  },
+  "resources": {
+    "owned_index_config_and_log_bytes_before_removal": 466818
+  },
+  "revision": "1dfd148a4aca198cfb3e1c0808fe82ca7315bc29",
+  "scope": {
+    "all_projects_result_ids": [
+      "board-note"
+    ],
+    "authored_denied_target_in_primary_body": true,
+    "authored_denied_target_in_relation_metadata": true,
+    "denied_body_in_context": false,
+    "denied_note_resolved_in_context": false,
+    "denied_title_in_context": false,
+    "project_selected_denial": true
+  },
+  "source_writes": {
+    "explicit_index": [
+      "atlas-briefing",
+      "atlas-checklist",
+      "atlas-courier",
+      "atlas-motto",
+      "atlas-obsolete",
+      "atlas-review",
+      "board-note",
+      "board-route",
+      "willow-color",
+      "willow-pace",
+      "willow-review",
+      "willow-template"
+    ],
+    "read_only_runtime": []
+  },
+  "status": "evaluated",
+  "version": "0.0.1.dev1+1dfd148"
+}
