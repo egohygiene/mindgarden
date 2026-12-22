@@ -107,6 +107,7 @@ class DecisionProjectionTests(unittest.TestCase):
                 "source": second["id"],
                 "target": first["id"],
                 "type": "depends_on",
+                "direction": "directed",
                 "assertion": "inferred",
                 "freshness": "current",
                 "provenance": first["provenance"],
