@@ -1,6 +1,12 @@
 # Deferred context-package product phase
 
-**Status: selected local checkpoint plus deferred extensions (2026-11-13).** Parent
+**Current disposition.** The maintainer selected bounded #88 and #91 work in
+the later closeout batch. The [closeout](86-workflow-closeout.md) records what
+was implemented and carries wider acceptance to
+[#213](https://github.com/egohygiene/mindgarden/issues/213). The sections below
+preserve the initial plan and its scheduling history.
+
+**Historical status (2026-11-13).** Parent
 [#86](https://github.com/egohygiene/mindgarden/issues/86) has native GitHub
 sub-issues #87, #88, #91, #89 and #90, with the proposed order below.
 

@@ -37,13 +37,15 @@ carries the remaining scope enforcement, infographic handoff, release convention
 and OpenViking evaluation from #21, #27, #31, and #34. The product, architecture,
 and hosted interface gates carried from #40, #42, and #47 are in the same
 checklist, with [local evidence and owner dependencies](docs/40-42-47-closeout.md).
-#19 tracks the formal release. #20 tracks the approved private pilot and consumer
-acceptance.
+The checklist ends with the approved legacy pilot and Empathy acceptance from
+#20, followed by the deferred reproducible 1.0 release from #19.
 
-The selected local workflow continues under #86 and #87. Review the existing
-brief proposal under #162, then qualify the bounded private indexing and refresh
-path under the applicable scope. The #205 relationship workflow follows verified
-store setup and population. [Datastore roadmap](docs/datastore-resync-roadmap.md)
+The [selected workflow closeout](docs/86-workflow-closeout.md) records the local
+checkpoints under #86, #87, #88, #89, and #91 and carries their remaining owner
+and integration acceptance into #213. Review the existing brief proposal under
+#162, then qualify a bounded private indexing and refresh path with explicit
+authority. The #161 Studio pilot and #205 relationship workflow keep their
+existing dependencies. [Datastore roadmap](docs/datastore-resync-roadmap.md)
 
 ## Selected datastore milestone — 2026-12-12
 
