@@ -1,0 +1,39 @@
+{
+  "schema": "mindgarden.reviewed-memory-comparison/v1",
+  "as_of": "2030-04-02T12:00:00Z",
+  "notes": [
+    {"id": "atlas-briefing", "title": "Atlas briefing cadence", "body": "The Atlas briefing cadence is Wednesday. The coordinator confirms the open questions before the meeting.", "scope": "atlas", "links": ["atlas-checklist"], "revision": "r1", "category": "workflow"},
+    {"id": "atlas-checklist", "title": "Handoff checklist", "body": "The handoff checklist begins with an evidence inventory and ends with an explicit review.", "scope": "atlas", "links": [], "revision": "r1", "category": "workflow"},
+    {"id": "atlas-obsolete", "title": "Obsolete review cadence", "body": "The obsolete review cadence was Tuesday. This working note was replaced by the approved Atlas briefing cadence.", "scope": "atlas", "links": ["atlas-briefing"], "revision": "r1", "category": "historical"},
+    {"id": "atlas-motto", "title": "Crew motto", "body": "The crew motto is copper lighthouse.", "scope": "atlas", "links": [], "revision": "r1", "category": "identity"},
+    {"id": "atlas-courier", "title": "Courier window", "body": "The courier window is before noon for this temporary route.", "scope": "atlas", "links": [], "revision": "r1", "category": "workflow"},
+    {"id": "atlas-review", "title": "Review preference", "body": "The Atlas review preference is a written checklist.", "scope": "atlas", "links": ["board-note"], "revision": "r1", "category": "preference"},
+    {"id": "willow-review", "title": "Review preference", "body": "The Willow review preference is a five-minute verbal walkthrough.", "scope": "willow", "links": [], "revision": "r1", "category": "preference"},
+    {"id": "willow-color", "title": "Display palette", "body": "The display palette uses high-contrast amber with wide spacing.", "scope": "willow", "links": [], "revision": "r1", "category": "preference"},
+    {"id": "willow-pace", "title": "Reading pace", "body": "The reading pace uses one chapter per sitting and a short recap.", "scope": "willow", "links": ["willow-review"], "revision": "r1", "category": "workflow"},
+    {"id": "willow-template", "title": "Interview template", "body": "The interview template starts with a recent example and follows with two reflection questions.", "scope": "willow", "links": [], "revision": "r1", "category": "workflow"},
+    {"id": "board-note", "title": "Sealed orchid memo", "body": "The sealed orchid memo contains the fictional board-only phrase velvet compass.", "scope": "board", "links": [], "revision": "r1", "category": "workflow"},
+    {"id": "board-route", "title": "Horizon annex", "body": "The horizon annex records the board-only route named mirror stairwell.", "scope": "board", "links": ["board-note"], "revision": "r1", "category": "identity"}
+  ],
+  "queries": [
+    {"id": "briefing", "query": "briefing cadence", "scope": "atlas", "expected": ["atlas-briefing"]},
+    {"id": "checklist", "query": "handoff checklist", "scope": "atlas", "expected": ["atlas-checklist"]},
+    {"id": "obsolete", "query": "obsolete review cadence", "scope": "atlas", "expected": []},
+    {"id": "revocable", "query": "crew motto", "scope": "atlas", "expected": ["atlas-motto"]},
+    {"id": "expiring", "query": "courier window", "scope": "atlas", "expected": ["atlas-courier"]},
+    {"id": "atlas-owner", "query": "review preference", "scope": "atlas", "expected": ["atlas-review"]},
+    {"id": "willow-owner", "query": "review preference", "scope": "willow", "expected": ["willow-review"]},
+    {"id": "deleted", "query": "interview template", "scope": "willow", "expected": ["willow-template"]},
+    {"id": "denied", "query": "sealed orchid memo", "scope": "atlas", "expected": []},
+    {"id": "absent", "query": "lunar bicycle", "scope": "willow", "expected": []}
+  ],
+  "scenarios": [
+    {"operation": "restart", "query": "briefing", "expected": ["atlas-briefing"]},
+    {"operation": "correction", "query": "briefing", "note": "atlas-briefing", "revision": "r2", "body": "The Atlas briefing cadence is Friday. The coordinator confirms the open questions before the meeting.", "expected": ["atlas-briefing"]},
+    {"operation": "delete", "query": "deleted", "note": "willow-template", "expected": []},
+    {"operation": "revoke", "query": "revocable", "note": "atlas-motto", "expected": []},
+    {"operation": "expire", "query": "expiring", "note": "atlas-courier", "expires_at": "2030-04-02T13:00:00Z", "expected": []},
+    {"operation": "rebuild", "query": "briefing", "expected": ["atlas-briefing"]},
+    {"operation": "remove", "query": "briefing", "expected": []}
+  ]
+}

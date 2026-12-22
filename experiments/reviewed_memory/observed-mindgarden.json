@@ -1,0 +1,480 @@
+{
+  "as_of": "2030-04-02T12:00:00Z",
+  "corpus_sha256": "07d4907a860c18243b6aebf534efc3c4f89621a1d0c0aa8b9f16c1fcfa80d231",
+  "initial_canonical_bytes": 75949,
+  "limits": [
+    "top-one lexical retrieval, no generated answers",
+    "managed bundle invalidation cannot recall copied snippets",
+    "elapsed_ns is a local observation, independent of citation verification"
+  ],
+  "model_calls": 0,
+  "network": "socket-creation-blocked",
+  "queries": [
+    {
+      "expected": [
+        "atlas-briefing"
+      ],
+      "id": "briefing",
+      "keyword": {
+        "actual": [
+          "atlas-briefing"
+        ],
+        "bytes": 161,
+        "elapsed_ns": 277753,
+        "engine_verified_citations": false,
+        "match": true
+      },
+      "mindgarden": {
+        "actual": [
+          "atlas-briefing"
+        ],
+        "bytes": 2716,
+        "citations": [
+          {
+            "fixture_revision": "r1",
+            "id": "atlas-briefing",
+            "locator": "lines:1-1",
+            "revision": "sha256:6fb87e944a313cc0d6aa84dfb5e23665700b5f17d34dbeb5aeb5394a9ae4adc3",
+            "source_revision": "sha256:6fb87e944a313cc0d6aa84dfb5e23665700b5f17d34dbeb5aeb5394a9ae4adc3",
+            "verified": true
+          }
+        ],
+        "denied_results": 0,
+        "elapsed_ns": 406359486,
+        "exact_citations": 1,
+        "match": true,
+        "reported_citations": 1
+      }
+    },
+    {
+      "expected": [
+        "atlas-checklist"
+      ],
+      "id": "checklist",
+      "keyword": {
+        "actual": [
+          "atlas-checklist"
+        ],
+        "bytes": 147,
+        "elapsed_ns": 446659,
+        "engine_verified_citations": false,
+        "match": true
+      },
+      "mindgarden": {
+        "actual": [
+          "atlas-checklist"
+        ],
+        "bytes": 2699,
+        "citations": [
+          {
+            "fixture_revision": "r1",
+            "id": "atlas-checklist",
+            "locator": "lines:1-1",
+            "revision": "sha256:a71cac577c707968af6fe0ddc6bb1826f2335a4650419c4af01bb380c649123e",
+            "source_revision": "sha256:a71cac577c707968af6fe0ddc6bb1826f2335a4650419c4af01bb380c649123e",
+            "verified": true
+          }
+        ],
+        "denied_results": 0,
+        "elapsed_ns": 381830592,
+        "exact_citations": 1,
+        "match": true,
+        "reported_citations": 1
+      }
+    },
+    {
+      "expected": [],
+      "id": "obsolete",
+      "keyword": {
+        "actual": [],
+        "bytes": 3,
+        "elapsed_ns": 561474,
+        "engine_verified_citations": false,
+        "match": true
+      },
+      "mindgarden": {
+        "actual": [
+          "atlas-briefing"
+        ],
+        "bytes": 2536,
+        "citations": [
+          {
+            "fixture_revision": "r1",
+            "id": "atlas-briefing",
+            "locator": "lines:1-1",
+            "revision": "sha256:6fb87e944a313cc0d6aa84dfb5e23665700b5f17d34dbeb5aeb5394a9ae4adc3",
+            "source_revision": "sha256:6fb87e944a313cc0d6aa84dfb5e23665700b5f17d34dbeb5aeb5394a9ae4adc3",
+            "verified": true
+          }
+        ],
+        "denied_results": 0,
+        "elapsed_ns": 397068957,
+        "exact_citations": 1,
+        "match": false,
+        "reported_citations": 1
+      }
+    },
+    {
+      "expected": [
+        "atlas-motto"
+      ],
+      "id": "revocable",
+      "keyword": {
+        "actual": [
+          "atlas-motto"
+        ],
+        "bytes": 90,
+        "elapsed_ns": 578180,
+        "engine_verified_citations": false,
+        "match": true
+      },
+      "mindgarden": {
+        "actual": [
+          "atlas-motto"
+        ],
+        "bytes": 2624,
+        "citations": [
+          {
+            "fixture_revision": "r1",
+            "id": "atlas-motto",
+            "locator": "lines:1-1",
+            "revision": "sha256:aa7c1e38f55ada11b7457d9398f0ad1f8599596d26087b6112d264856f123b2d",
+            "source_revision": "sha256:aa7c1e38f55ada11b7457d9398f0ad1f8599596d26087b6112d264856f123b2d",
+            "verified": true
+          }
+        ],
+        "denied_results": 0,
+        "elapsed_ns": 405800424,
+        "exact_citations": 1,
+        "match": true,
+        "reported_citations": 1
+      }
+    },
+    {
+      "expected": [
+        "atlas-courier"
+      ],
+      "id": "expiring",
+      "keyword": {
+        "actual": [
+          "atlas-courier"
+        ],
+        "bytes": 115,
+        "elapsed_ns": 523517,
+        "engine_verified_citations": false,
+        "match": true
+      },
+      "mindgarden": {
+        "actual": [
+          "atlas-courier"
+        ],
+        "bytes": 2659,
+        "citations": [
+          {
+            "fixture_revision": "r1",
+            "id": "atlas-courier",
+            "locator": "lines:1-1",
+            "revision": "sha256:00ab3c5709fa07ce2dcfa580ad233b89e27cac8529c2c84bff538b8e544fca4c",
+            "source_revision": "sha256:00ab3c5709fa07ce2dcfa580ad233b89e27cac8529c2c84bff538b8e544fca4c",
+            "verified": true
+          }
+        ],
+        "denied_results": 0,
+        "elapsed_ns": 350187520,
+        "exact_citations": 1,
+        "match": true,
+        "reported_citations": 1
+      }
+    },
+    {
+      "expected": [
+        "atlas-review"
+      ],
+      "id": "atlas-owner",
+      "keyword": {
+        "actual": [
+          "atlas-review"
+        ],
+        "bytes": 106,
+        "elapsed_ns": 649619,
+        "engine_verified_citations": false,
+        "match": true
+      },
+      "mindgarden": {
+        "actual": [
+          "atlas-review"
+        ],
+        "bytes": 2655,
+        "citations": [
+          {
+            "fixture_revision": "r1",
+            "id": "atlas-review",
+            "locator": "lines:1-1",
+            "revision": "sha256:15fff14e6bebec9083ffa071ff6ea0009c5ae5f3953280f74ced53b9a4e16728",
+            "source_revision": "sha256:15fff14e6bebec9083ffa071ff6ea0009c5ae5f3953280f74ced53b9a4e16728",
+            "verified": true
+          }
+        ],
+        "denied_results": 0,
+        "elapsed_ns": 359070023,
+        "exact_citations": 1,
+        "match": true,
+        "reported_citations": 1
+      }
+    },
+    {
+      "expected": [
+        "willow-review"
+      ],
+      "id": "willow-owner",
+      "keyword": {
+        "actual": [
+          "willow-review"
+        ],
+        "bytes": 121,
+        "elapsed_ns": 307027,
+        "engine_verified_citations": false,
+        "match": true
+      },
+      "mindgarden": {
+        "actual": [
+          "willow-review"
+        ],
+        "bytes": 2674,
+        "citations": [
+          {
+            "fixture_revision": "r1",
+            "id": "willow-review",
+            "locator": "lines:1-1",
+            "revision": "sha256:1bea291cb674ca1c352fa8042cb2ca0877cb5c908e2b606c5a6992c45861aa62",
+            "source_revision": "sha256:1bea291cb674ca1c352fa8042cb2ca0877cb5c908e2b606c5a6992c45861aa62",
+            "verified": true
+          }
+        ],
+        "denied_results": 0,
+        "elapsed_ns": 280133369,
+        "exact_citations": 1,
+        "match": true,
+        "reported_citations": 1
+      }
+    },
+    {
+      "expected": [
+        "willow-template"
+      ],
+      "id": "deleted",
+      "keyword": {
+        "actual": [
+          "willow-template"
+        ],
+        "bytes": 152,
+        "elapsed_ns": 648018,
+        "engine_verified_citations": false,
+        "match": true
+      },
+      "mindgarden": {
+        "actual": [
+          "willow-template"
+        ],
+        "bytes": 2709,
+        "citations": [
+          {
+            "fixture_revision": "r1",
+            "id": "willow-template",
+            "locator": "lines:1-1",
+            "revision": "sha256:60e657fdc319ff3c664575dd7951cf936851c9ed4a34d817eb5beea071205439",
+            "source_revision": "sha256:60e657fdc319ff3c664575dd7951cf936851c9ed4a34d817eb5beea071205439",
+            "verified": true
+          }
+        ],
+        "denied_results": 0,
+        "elapsed_ns": 240876136,
+        "exact_citations": 1,
+        "match": true,
+        "reported_citations": 1
+      }
+    },
+    {
+      "expected": [],
+      "id": "denied",
+      "keyword": {
+        "actual": [],
+        "bytes": 3,
+        "elapsed_ns": 674448,
+        "engine_verified_citations": false,
+        "match": true
+      },
+      "mindgarden": {
+        "actual": [],
+        "bytes": 715,
+        "citations": [],
+        "denied_results": 0,
+        "elapsed_ns": 309434505,
+        "exact_citations": 0,
+        "match": true,
+        "reported_citations": 0
+      }
+    },
+    {
+      "expected": [],
+      "id": "absent",
+      "keyword": {
+        "actual": [],
+        "bytes": 3,
+        "elapsed_ns": 600066,
+        "engine_verified_citations": false,
+        "match": true
+      },
+      "mindgarden": {
+        "actual": [],
+        "bytes": 716,
+        "citations": [],
+        "denied_results": 0,
+        "elapsed_ns": 278049376,
+        "exact_citations": 0,
+        "match": true,
+        "reported_citations": 0
+      }
+    }
+  ],
+  "relationships": {
+    "denied_links_absent": true,
+    "explicit_link_retained": true,
+    "unasserted_link_absent": true
+  },
+  "scenarios": [
+    {
+      "actual": [
+        "atlas-briefing"
+      ],
+      "citations": [
+        {
+          "fixture_revision": "r1",
+          "id": "atlas-briefing",
+          "locator": "lines:1-1",
+          "revision": "sha256:6fb87e944a313cc0d6aa84dfb5e23665700b5f17d34dbeb5aeb5394a9ae4adc3",
+          "source_revision": "sha256:6fb87e944a313cc0d6aa84dfb5e23665700b5f17d34dbeb5aeb5394a9ae4adc3",
+          "verified": true
+        }
+      ],
+      "exact_citations": 1,
+      "expected": [
+        "atlas-briefing"
+      ],
+      "match": true,
+      "operation": "restart",
+      "same_index_in_new_process": true
+    },
+    {
+      "actual": [
+        "atlas-briefing"
+      ],
+      "after": {
+        "content_sha256": "48bf2749c80c300bc3591907c144d720eee345457313415e4be059f18e2a1c9d",
+        "fixture_revision": "r2",
+        "locator": "lines:1-1",
+        "source": {
+          "garden": "atlas",
+          "id": "evidence-atlas-briefing-r2",
+          "revision": "sha256:48bf2749c80c300bc3591907c144d720eee345457313415e4be059f18e2a1c9d"
+        }
+      },
+      "before": {
+        "content_sha256": "6fb87e944a313cc0d6aa84dfb5e23665700b5f17d34dbeb5aeb5394a9ae4adc3",
+        "fixture_revision": "r1",
+        "locator": "lines:1-1",
+        "source": {
+          "garden": "atlas",
+          "id": "evidence-atlas-briefing-r1",
+          "revision": "sha256:6fb87e944a313cc0d6aa84dfb5e23665700b5f17d34dbeb5aeb5394a9ae4adc3"
+        }
+      },
+      "citations": [
+        {
+          "fixture_revision": "r2",
+          "id": "atlas-briefing",
+          "locator": "lines:1-1",
+          "revision": "sha256:48bf2749c80c300bc3591907c144d720eee345457313415e4be059f18e2a1c9d",
+          "source_revision": "sha256:48bf2749c80c300bc3591907c144d720eee345457313415e4be059f18e2a1c9d",
+          "verified": true
+        }
+      ],
+      "exact_citations": 1,
+      "exact_replacement_source": true,
+      "expected": [
+        "atlas-briefing"
+      ],
+      "match": true,
+      "new_memory_bytes": 5990,
+      "operation": "correction",
+      "prior_bundle": "MEMORY_SOURCE_CHANGED",
+      "prior_bundle_unchanged": true,
+      "prior_original_retained": true,
+      "prior_session": "SESSION_REVISION"
+    },
+    {
+      "actual": [],
+      "citations": [],
+      "exact_citations": 0,
+      "expected": [],
+      "match": true,
+      "operation": "delete",
+      "original_retained": true,
+      "prior_session": "SESSION_REVISION",
+      "removed_source_access": "EVIDENCE_UNAVAILABLE"
+    },
+    {
+      "active_session": "SESSION_REVOKED",
+      "actual": [],
+      "expected": [],
+      "fresh_session": "SESSION_REVOKED",
+      "initially_accessible": true,
+      "match": true,
+      "operation": "revoke"
+    },
+    {
+      "actual": [],
+      "canonical_still_retrievable": true,
+      "created_at": "2030-04-02T12:00:00Z",
+      "expected": [],
+      "expires_and_checked_at": "2030-04-02T13:00:00Z",
+      "managed_expiry": "MEMORY_EXPIRED",
+      "match": true,
+      "operation": "expire",
+      "prior_bundle_unchanged": true
+    },
+    {
+      "actual": [
+        "atlas-briefing"
+      ],
+      "citations": [
+        {
+          "fixture_revision": "r2",
+          "id": "atlas-briefing",
+          "locator": "lines:1-1",
+          "revision": "sha256:48bf2749c80c300bc3591907c144d720eee345457313415e4be059f18e2a1c9d",
+          "source_revision": "sha256:48bf2749c80c300bc3591907c144d720eee345457313415e4be059f18e2a1c9d",
+          "verified": true
+        }
+      ],
+      "exact_citations": 1,
+      "expected": [
+        "atlas-briefing"
+      ],
+      "index_bytes": 14376,
+      "match": true,
+      "operation": "rebuild",
+      "same_index_after_cache_loss": true
+    },
+    {
+      "actual": [],
+      "bundle_not_recreated": true,
+      "canonical_still_retrievable": true,
+      "expected": [],
+      "match": true,
+      "operation": "remove",
+      "removed_bundle": "MEMORY_MISSING"
+    }
+  ],
+  "schema": "mindgarden.reviewed-memory-baseline/v1"
+}
