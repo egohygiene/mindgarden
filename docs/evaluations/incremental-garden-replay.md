@@ -10,7 +10,7 @@ paths, canonical Garden records, and capture contracts stay authoritative.
 
 | Record | Purpose |
 | --- | --- |
-| Immutable event | A stable content identity binds the original base revision, scoped writer identity, exact evidence references, short change summary, and proposed record edits. Redeliver the same event ID after an interruption. |
+| Immutable event | A stable content identity binds the original committed base revision, scoped writer identity, exact evidence references, short change summary, and proposed record edits. Redeliver the same event ID after an interruption. |
 | Commit receipt | Record the event ID, original base, actual predecessor revision, resulting revision, and committed position. Publish the committed receipt together with the change and its sequence entry. Pending, rejected, and review-needed outcomes live outside the immutable event. |
 | Reader cursor | Identify a previously represented committed position and revision for the selected scope. Track the cursor per consumer. A reader presents fresh authority each time, including on recovery or fallback. |
 | Projection checkpoint | Store the replayed projection at a verified committed position and revision. Retain a prior checkpoint for rollback and the journal needed to check replay and resolve retries. |
@@ -38,7 +38,9 @@ available, rechecks the writer's scope, retries independent changes, and records
 conflicts for review. Keep entries with an unknown base pending until the required
 history arrives or the operator reconciles a missed base. The committer needs an
 enforced single-writer boundary for its journal. A read followed by an
-unconditional overwrite can lose another writer's update.
+unconditional overwrite can lose another writer's update. Clients use a
+previously committed base and reconcile divergent offline proposals against that
+one authoritative journal.
 
 A disconnect after commit and before acknowledgment is resolved by looking up
 the receipt or resubmitting the original event under current authority. Duplicate
@@ -49,17 +51,18 @@ reconstructs the same state without applying unacknowledged changes twice.
 ## Roll up verified replay
 
 Use an adjustable interval with a default of 16 committed events. Recompute
-the candidate from the ordered journal and compare its state and exact head
-with the live projection before activating it. A failed or stale candidate leaves
-the active checkpoint intact. Keep the previous checkpoint available for
-projection rollback. Rolling back a checkpoint still replays later committed
-events and preserves their receipts.
+the candidate from the ordered journal and compare its state and revision with
+one coherent sample of the committed head before activating it. A failed or stale
+candidate leaves the active checkpoint intact. An append after the sample stays
+in the suffix. Keep the previous checkpoint for projection rollback, which still
+replays later committed events and preserves their receipts.
 
 An authorized reader behind the active boundary resumes from the checkpoint
-and then replays the committed suffix. Authorize the view before examining
-cursor details. A cursor does not extend scope, and an invalid cursor cannot
-silently skip missing commits. The experiment keeps the full journal. Actual
-event retention and deletion need an approved policy and recovery proof.
+and then replays the committed suffix. Check the caller's current scope before
+examining cursor details. An invalid cursor rejects the read, and the caller can
+request a fresh authorized baseline. A reader only advances through committed
+positions. The experiment keeps the full journal. Actual event retention and
+deletion need an approved policy and recovery proof.
 
 ## Qualification
 
@@ -68,7 +71,8 @@ The [writer model](../../experiments/incremental_updates/model.py) and
 fixtures for the protocol. Use Python's local test runner from the checkout.
 
 ```sh
-python -m unittest discover --start-directory experiments/incremental_updates --verbose
+PYTHONPATH=src python -B -m unittest --verbose experiments.incremental_updates.test_model \
+  experiments.incremental_updates.test_compaction
 ```
 
 | #217 criterion | Evidence |
@@ -81,10 +85,11 @@ python -m unittest discover --start-directory experiments/incremental_updates --
 
 ## Live handoff
 
-The local model simulates the atomic boundary. Actual crash durability,
-provider preconditions, ordering, authenticated sessions, and authority
-revocation need a real adapter proof. The existing Drive connector retains its
-read-only capture role. #216 owns the derived GitHub digest and consumes the
+The local model simulates the atomic boundary and receives fixture grants from
+its caller. A live adapter must verify crash durability, provider preconditions,
+the committed ordering, evidence bytes, authenticated sessions, and current
+authority. The existing Drive connector retains its read-only capture role.
+#216 owns the derived GitHub digest and consumes the
 verified work-history export once Mindcap supplies it. Reuse the same cursor
 and rebuild invariants for that handoff under the existing scope contract.
 Consider the writer protocol for a selected provider only after its owner
