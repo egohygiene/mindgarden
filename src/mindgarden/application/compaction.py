@@ -5,8 +5,8 @@ from ..domain.contracts import ContractRegistry, canonical_json, digest_bytes, r
 from ..domain.validation import ContractError
 from .curation import require_review_authority
 from .evidence import resolve_evidence
-from .source_evidence import resolve_source_evidence
 from .query import QueryContext
+from .source_evidence import resolve_source_evidence_batch
 
 
 def validate_curation_bridge(context, plan, proposal):
@@ -76,8 +76,13 @@ def preview_compaction(context, plan, *, curation=None, source_only=False):
     if plan["garden"] not in context.bindings.gardens or not context.allows_scope(plan["scope"]):
         raise ContractError("COMPACTION_SCOPE: compaction requires an explicitly permitted garden and scope")
     citations = {canonical_json(citation): citation for node in nodes.values() for citation in node_sources(node)}
-    resolve = resolve_source_evidence if source_only else resolve_evidence
-    evidence = {key: resolve(context, **citation) for key, citation in sorted(citations.items())}
+    citations = dict(sorted(citations.items()))
+    if source_only:
+        # Authorize the complete selection and candidate budget before opening any body.
+        payloads = resolve_source_evidence_batch(context, list(citations.values()))
+        evidence = dict(zip(citations, payloads, strict=True))
+    else:
+        evidence = {key: resolve_evidence(context, **citation) for key, citation in citations.items()}
     if context.output_scope([item["scope"] for item in evidence.values()]) != plan["scope"]:
         raise ContractError("COMPACTION_SCOPE: declared output must equal effective authorized input restrictions")
     report = evaluate_compaction(plan, evidence)

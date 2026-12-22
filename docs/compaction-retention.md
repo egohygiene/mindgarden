@@ -85,8 +85,11 @@ separate reviewed path.
 with immutable revisions. They require the explicit `source-evidence` capability,
 a personal/machine-local/offline/never-exportable request ceiling, and readable
 gardens. Missing, changed, denied or non-normalized grants fail before source
-bodies are opened. Existing dependency sensitivity, budgets, live authority,
-expiry, revocation, exact locators and checksum verification still apply. No
+bodies are opened. Preview checks the grant for every distinct citation and
+their combined candidate count before opening one verified source snapshot.
+A citation repeated across hierarchy nodes counts once toward that limit.
+Existing dependency sensitivity, budgets, live authority, expiry, revocation,
+exact locators and checksum verification still apply. No
 grant changes `allowed_review_states` or promotes source/knowledge review.
 
 Copy an authored wrapper shaped like the synthetic
