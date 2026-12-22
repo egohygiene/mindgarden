@@ -117,6 +117,36 @@ retains exact report and research hashes. No real Drive, Codex model or private
 pilot runs. The [pilot guide](private-pilot.md) records the remaining operator
 configuration and execution steps.
 
-Live/local-model adapter acceptance, semantic/lexical/graph quality comparisons,
-actual consumer execution assurance, broader original formats and the rest of
-#89 stay open. These changes neither require #88/#91 nor ratify proposed ADRs.
+## Lexical and graph-assisted retrieval rehearsal
+
+The [labeled fictional questions](../tests/fixtures/research/relevance-cases.json)
+compare two callers against the same authorized garden. One keeps up to two
+lexical matches. The other uses the top lexical match as a seed and requests up
+to two nodes one link away, in a fresh read-only plan with the same represented
+revision. A seedless query returns insufficient evidence instead of an arbitrary
+graph neighborhood.
+
+| Query | Labeled relevant records | Lexical hits | Graph-assisted hits |
+| --- | --- | --- | --- |
+| Consultation | 2 | 1 | 2 |
+| Receipt | 1 | 1 | 1 |
+| Appointment | 1 | 1 | 1 |
+| Unobserved balance | 0 | 0 | 0 |
+
+The reviewed link surfaces the receipt gap that uses different words. The
+direct search also returns a glossary match. The graph-assisted caller follows
+its returned citation in a separate authorized evidence read and verifies the
+exact immutable revision and checksum. An unreviewed draft linked from the seed
+stays out of results and is never opened. The comparison uses authored labels,
+four examples, and zero model calls. A graph step costs an extra query and
+depends on the quality of its seed and links. No semantic or model accuracy is
+measured here.
+
+```sh
+python -m unittest tests.test_research tests.test_research_relevance -q
+```
+
+The [closeout checklist](https://github.com/egohygiene/mindgarden/issues/213)
+carries semantic relevance evaluation, one authorized live/local-model
+integration, actual consumer execution assurance, and broader original formats.
+The deterministic research path remains independent of #88 and #91.
