@@ -7,22 +7,22 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-22T20:12:42+00:00'
+  updated_at: '2026-12-22T22:25:27+00:00'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Qualify the fictional longitudinal profile and scoped question workflow in issue 210.
+  purpose: Verify the fictional reviewed Garden brief, scoped entry and optional graph companion from issue 162.
   includes:
-  - authored temporal view over exact reviewed Garden revisions
-  - independent and explicitly joint fictional research scopes
-  - digest-reviewed question selection and redacted packet
-  - retained editions and exact scoped evidence reopening
+  - brief and assistant entry point over reviewed records
+  - fictional approval of a disposable proposal copy
+  - bounded exact evidence, late revocation and relocation replay
+  - source-only JSON-LD companion using the existing scoped projection
   excludes:
-  - real personal and companion records, credentials and publication
-  - clinical recommendations and automation
-  - canonical temporal contract adoption and actual private relationship discovery
+  - actual operator disposition of the checked-in candidate
+  - live provider or private Drive operation
+  - production linked-data delivery, storage or authority decisions
   precedence:
   - user-and-runtime-instructions
   - scoped-repository-instructions
@@ -32,89 +32,92 @@ scope:
   canonical_sources:
   - AGENTS.md
   - ROADMAP.md
-  - docs/evaluations/longitudinal-profile.md
-  - docs/target-architecture.md
-  - docs/scoped-research.md
+  - docs/garden-brief.md
+  - docs/curation-plans.md
+  - docs/evaluations/scoped-linked-data.md
   - docs/open-issue-coverage.md
+  - examples/mock-garden/manual-sweep.md
 work:
-  objective: Finish issue 210's fictional prototype using the existing Garden engine.
+  objective: Qualify issue 162's fictional workflow and retain the operator review gate in issue 213.
   success_conditions:
-  - Display reviewed effective state and preserve exact earlier editions and contradictions.
-  - Prove scoped evidence and independent and joint research with authorized metadata.
-  - Preview and export a reviewed question selection with redaction and exact private evidence reopening.
+  - Rebuild a short human brief and versioned entry from the same approved sources.
+  - Reopen exact evidence under current limits and suppress stale or revoked output.
+  - Verify that the optional graph companion preserves the selected record, citation and scope.
+  - Apply a simulated human-reviewed copy without changing the shipped proposal or original bytes.
   active_issue:
     provider: github
     id: egohygiene/mindgarden#213
     url: https://github.com/egohygiene/mindgarden/issues/213
   next:
     kind: action
-    id: review-longitudinal-profile-prototype
+    id: review-scoped-brief-closeout
     readiness: ready
-    description: Review draft 224 and verify its merged tree on approval. Continue owner decisions and live qualification under issue 213.
+    description: Review draft 225 and verify its merged tree on approval. Record the original proposal's operator disposition in issue 213.
     references:
-    - https://github.com/egohygiene/mindgarden/pull/224
+    - https://github.com/egohygiene/mindgarden/pull/225
     - https://github.com/egohygiene/mindgarden/issues/213
-    - docs/evaluations/longitudinal-profile.md
+    - docs/garden-brief.md
+    - examples/mock-garden/manual-sweep.md
     depends_on: []
 state:
   base:
     ref: refs/heads/main
-    revision: 66c8a212e255a90093ed42b724ba411375873b8f
-    verified_at: '2026-12-22T20:12:42+00:00'
+    revision: a7256c21c3b0dbb260fcb59d1ed241c591053213
+    verified_at: '2026-12-22T22:25:27+00:00'
   candidate:
-    branch: experiment/210-longitudinal-profile
-    revision: 32c47a31d92a56aa4d894c9d60da98fca8407cac
+    branch: docs/162-reviewed-brief-closeout
+    revision: 8a6b77a71ac93d47e1eb2e261549372e32e5f949
     handoff_state: ready-for-review
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#224
-      url: https://github.com/egohygiene/mindgarden/pull/224
+      id: egohygiene/mindgarden#225
+      url: https://github.com/egohygiene/mindgarden/pull/225
   live:
     status: verified
-    observed_at: '2026-12-22T20:12:42+00:00'
-    default_branch_revision: 66c8a212e255a90093ed42b724ba411375873b8f
+    observed_at: '2026-12-22T22:25:27+00:00'
+    default_branch_revision: a7256c21c3b0dbb260fcb59d1ed241c591053213
     issue_state: open
     pull_request_state: draft
-    notes: 'Owner and live acceptance is retained in #213. GitHub reports zero Actions runs for the branch.'
+    notes: 'The actual proposal awaits operator disposition under #213. GitHub reported zero Actions runs for this branch.'
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-22T20:12:42+00:00'
+  reviewed_at: '2026-12-22T22:25:27+00:00'
   reviewed_by: Codex with independent contributor review
   evidence:
   - command: >-
-      PYTHONPATH=src python -B -m unittest --verbose
-      experiments.longitudinal_profile.test_timeline
-      experiments.longitudinal_profile.test_research
-      experiments.longitudinal_profile.test_packet
-      experiments.longitudinal_profile.test_demo
+      PYTHONPATH=src python -B -m unittest tests.test_garden_brief tests.test_garden_brief_review
+      tests.test_research tests.test_exact_evidence tests.test_curation tests.test_package
+      experiments.scoped_linked_data.test_projection experiments.scoped_linked_data.test_brief_handoff -q
     outcome: passed
-    notes: 'All 13 cases passed from a clean archive of 32c47a3 on Python 3.12.14 (63.954s) and 3.13.5 (62.101s), with zero skips.'
-    observed_at: '2026-12-22T20:12:42+00:00'
+    notes: 'Clean archives of 8a6b77a passed 41 tests each on Python 3.12.14 (79.189s) and 3.13.5 (77.521s), with zero skips.'
+    observed_at: '2026-12-22T22:25:27+00:00'
   - command: >-
-      PYTHONPATH=src python -B -m unittest tests.test_package tests.test_exact_evidence
-      tests.test_scope_bundle_outputs tests.test_research tests.test_projection_selection -q
+      python -S scripts/garden_brief_demo.py --workspace "$fixture_workspace"
+      --require-source --prove-relocation
     outcome: passed
-    notes: '35 neighboring tests passed on each Python against 66c8a21 (55.800s and 53.877s). The engine, contracts, workflow and shipped profiles are byte-identical in the candidate.'
-    observed_at: '2026-12-22T20:12:42+00:00'
+    notes: 'Python 3.12 and 3.13 produced byte-identical receipts in fresh workspaces. Brief, entry point and exact research remained valid after a move. Changed authorized inputs rejected the old session and plan. The actual proposal remained awaiting human review.'
+    observed_at: '2026-12-22T22:25:27+00:00'
   - command: >-
-      PYTHONPATH=src python3.12 -B -m experiments.longitudinal_profile.demo
-      --workspace "$fixture_workspace/fictional"
+      PYTHONPATH=src python3.13 -B -m experiments.scoped_linked_data.brief_handoff
+      --workspace "$fixture_workspace"
     outcome: passed
-    notes: 'The local walkthrough rendered current coverage and ambiguous check-in, retained the earlier edition, and produced a single selected question. An exact original reopen was scoped to the owner.'
-    observed_at: '2026-12-22T20:12:42+00:00'
-  - command: ruff check experiments/longitudinal_profile && ruff format --check experiments/longitudinal_profile
+    notes: 'The source archive produced the relative graph link and matching checksum. The ordinary brief, ledger and review packet matched their previous checksums.'
+    observed_at: '2026-12-22T22:25:27+00:00'
+  - command: >-
+      ruff check tests/test_garden_brief.py tests/test_garden_brief_review.py
+      experiments/scoped_linked_data/brief_handoff.py experiments/scoped_linked_data/test_brief_handoff.py
     outcome: passed
-    notes: 'Ruff 0.15.22 passed. Both Python versions compiled the experiment. git diff --check passed.'
-    observed_at: '2026-12-22T20:12:42+00:00'
+    notes: 'Ruff 0.15.22, formatting checks on new files, experiment and test compilation on both Pythons, and git diff --check passed.'
+    observed_at: '2026-12-22T22:25:27+00:00'
   environment_limitations:
-  - Fictional administrative examples on the local engine. Live sharing, recipient and source rights, cross-owner consent and a production temporal contract remain owner decisions.
-  - The real private relationship scan still follows issue 205 and its populated-store prerequisite.
+  - Fictional reviewer and offline source checkout. Production and live consent remain with their owners.
+  - An exported companion copy retains its original classification. Session authority governs subsequent reads and rebuilds.
 privacy:
   classification: public-repository
   contains_sensitive_data: false
   redactions:
-  - All profiles, dates, notices and evidence are authored fictional fixtures.
+  - Only authored Willow fixture data and synthetic review authority were used.
   excluded:
   - secrets-and-credentials
   - private-conversation-text
@@ -127,21 +130,20 @@ privacy:
 
 # Mindgarden continuity
 
-## Fictional longitudinal profile
+## Reviewed Garden brief and scoped companion
 
-[Draft #224](https://github.com/egohygiene/mindgarden/pull/224) follows
-[merged #223](https://github.com/egohygiene/mindgarden/pull/223).
-The [prototype guide](docs/evaluations/longitudinal-profile.md) shows a reviewed
-coverage correction, a retained earlier edition, and ambiguous companion
-check-in evidence. Separate fictional owners can research their authorized
-records and compare selected findings in an explicitly scoped joint session.
-The demo preserves the unreviewed link as a hypothesis outside reviewed
-results. It prepares a redacted question-only packet and lets the owner reopen
-its exact citation under their current authority.
+[Draft #225](https://github.com/egohygiene/mindgarden/pull/225) follows
+[merged #224](https://github.com/egohygiene/mindgarden/pull/224).
+The [brief guide](docs/garden-brief.md) explains how to start with the bounded
+authorized view and open exact records and evidence as needed. An optional
+source-only companion matches the reviewed record, evidence locator, scope
+and represented revisions in JSON-LD. The ordinary brief and ledger remain
+available. The disposable approved copy verifies three exact citations and
+two reviewed links while the checked-in proposal stays pending.
 
 ## Resume
 
-Review #224 and verify the merged tree on approval. Review canonical temporal
-semantics and future live consent, rights and recipient controls in
-[#213](https://github.com/egohygiene/mindgarden/issues/213). The actual private
-relationship scan stays under [#205](https://github.com/egohygiene/mindgarden/issues/205).
+Review #225 and verify the merged tree on approval. Use
+[#213](https://github.com/egohygiene/mindgarden/issues/213) to record the
+operator's decisions on the original proposal and its two candidate links.
+The live Studio and private source workflow stays with #161 and its owners.
