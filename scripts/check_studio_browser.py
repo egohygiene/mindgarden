@@ -23,9 +23,14 @@ def visit(url, chromium, axe, screenshots, webgl):
     def audit(page):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         if axe:
+            # Check resting colors after the view's entrance transition is complete.
+            expect(page.locator("#main > div")).to_have_css("opacity", "1")
             page.evaluate(axe)
             violations = page.evaluate("async () => (await axe.run()).violations")
-            assert not violations, [violation["id"] for violation in violations]
+            assert not violations, [
+                (violation["id"], [node["target"] for node in violation["nodes"]])
+                for violation in violations
+            ]
 
     def screenshot(page, name):
         if screenshots:
