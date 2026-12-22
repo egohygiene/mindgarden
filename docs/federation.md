@@ -212,10 +212,10 @@ and canonical URI, public represented revision, descriptor hash, rendered revisi
 and manifest hash, with `read-only`, `data-only` authority. It is a portable
 reference to public reviewed data. It preserves publisher ownership and does not
 approve the content as the consumer's own knowledge. Local paths and project
-selection remain outside this reference. Installing executable skills, remote
-acquisition, automatic updates, dependency resolution and project lockfiles are
-separate future work. Existing scoped canonical search/context is unchanged;
-this checkpoint does not introduce a competing package-session authority model.
+selection remain outside this reference. A [private project lock](garden-packages.md)
+can pin exact local packages for `federation query` under the existing query
+session. Remote acquisition, automatic updates and dependency resolution remain
+separate integration work. Executable skills require their own authority.
 
 An optional `previous` catalog produces deterministic `added`, `unchanged` and
 `updated` states for currently verified selected gardens only. Historical-only,

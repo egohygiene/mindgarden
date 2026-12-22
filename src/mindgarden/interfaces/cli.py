@@ -567,6 +567,8 @@ def add_federation_command(commands: ParserCollection) -> None:
     public_query.add_argument("--local-config", type=Path, required=True)
     public_query.add_argument("--scope", type=Path, required=True)
     public_query.add_argument("--input", type=Path, required=True, help="Catalog, selected bundles and explicit byte/item limits")
+    public_query.add_argument("--package-lock", type=Path, help="Require the supplied rendered packages to match this private lock")
+    public_query.add_argument("--project", help="Project identifier for --package-lock")
     public_query.add_argument("--format", choices=("json", "markdown"), default="json")
     public_query.add_argument("--diagnostic-format", choices=("text", "json"), default="text")
     public_query.set_defaults(handler=run_federation, scoped_output_command=True)
@@ -591,6 +593,29 @@ def add_federation_command(commands: ParserCollection) -> None:
     query.add_argument("--input", type=Path, required=True)
     query.add_argument("--diagnostic-format", choices=("text", "json"), default="text")
     query.set_defaults(handler=run_local_federation, scoped_output_command=True)
+
+
+def add_garden_package_command(commands: ParserCollection) -> None:
+    from ..application.garden_packages import run_garden_package
+
+    parser = commands.add_parser("garden-package", help="Inspect and select offline, data-only public garden packages")
+    operations = parser.add_subparsers(dest="operation", required=True)
+    inspect = operations.add_parser("inspect", help="Verify a supplied public package and show its exact reference")
+    listing = operations.add_parser("list", help="List the exact packages selected for one project")
+    select = operations.add_parser("select", help="Preview or apply an exact pin, update or rollback")
+    remove = operations.add_parser("remove", help="Preview or remove a project selection while preserving its files")
+    for operation in (inspect, select):
+        operation.add_argument("--directory", type=Path, required=True, help="Absolute local rendered site directory")
+        operation.add_argument("--revision", required=True, help="Exact sha256: descriptor revision")
+        operation.add_argument("--manifest-sha256", required=True, help="Exact rendered site manifest SHA-256")
+    for operation in (listing, select, remove):
+        operation.add_argument("--lock", type=Path, required=True, help="Absolute private project lock path")
+        operation.add_argument("--project", required=True, help="Explicit project identifier")
+    for operation in (select, remove):
+        operation.add_argument("--apply", action="store_true", help="Apply after verifying the exact preview digest")
+        operation.add_argument("--plan-digest", help="Exact plan_sha256 required by --apply")
+    remove.add_argument("--garden-id", required=True, help="Publisher garden identifier selected in the lock")
+    parser.set_defaults(handler=run_garden_package)
 
 
 def add_compaction_command(commands: ParserCollection) -> None:
@@ -763,6 +788,7 @@ def build_parser() -> ArgumentParser:
     add_publish_command(commands)
     add_site_command(commands)
     add_federation_command(commands)
+    add_garden_package_command(commands)
     add_compaction_command(commands)
     add_extraction_command(commands)
     add_registry_command(commands)
