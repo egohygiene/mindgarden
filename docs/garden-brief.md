@@ -160,6 +160,11 @@ and the missing agreement. A reviewed copy changes only its designated local
 garden, and its approved records and links drive the rebuilt brief through the
 existing [curation flow](curation-plans.md#human-authority).
 
+The [review rehearsal](../tests/test_garden_brief_review.py) makes that transition
+in a disposable copy with a fictional test reviewer. It reopens three cited
+excerpts, checks both exact link targets, and verifies that the checked-in
+proposal and original evidence retain their original bytes.
+
 This is the fictional first-pass checkpoint for
 [#162](https://github.com/egohygiene/mindgarden/issues/162). The operator's
 disposition stays in #213. Model automation, a live provider connection and the
