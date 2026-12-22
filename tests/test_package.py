@@ -3,10 +3,12 @@
 
 from __future__ import annotations
 
+from argparse import ArgumentParser, _SubParsersAction
 from contextlib import redirect_stderr, redirect_stdout
 import io
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import unittest
@@ -76,6 +78,32 @@ class PackageTests(unittest.TestCase):
         with redirect_stdout(io.StringIO()) as output:
             self.assertEqual(main(["version"]), ExitCode.SUCCESS)
         self.assertEqual(output.getvalue().strip(), f"mindgarden {mindgarden.__version__}")
+
+    def test_documented_command_inventory_matches_terminal_parser_paths(self) -> None:
+        def terminal_paths(
+            parser: ArgumentParser, parents: tuple[str, ...] = ()
+        ) -> list[str]:
+            subcommands = [
+                action for action in parser._actions if isinstance(action, _SubParsersAction)
+            ]
+            if not subcommands:
+                return [" ".join(parents)]
+            return [
+                path
+                for action in subcommands
+                for name, child in action.choices.items()
+                for path in terminal_paths(child, (*parents, name))
+            ]
+
+        guide = (MINDGARDEN_ROOT / "docs/cli.md").read_text(encoding="utf8")
+        inventory = guide.partition("\n## Commands\n")[2].partition("\n## ")[0]
+        documented = [
+            command
+            for row in inventory.splitlines()
+            if row.startswith("|")
+            for command in re.findall(r"`([^`]+)`", row)
+        ]
+        self.assertCountEqual(documented, terminal_paths(build_parser()))
 
     def test_contract_failure_has_stable_exit_code_and_diagnostic(self) -> None:
         missing = FIXTURE_ROOT / "missing"
