@@ -7,21 +7,22 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-22T17:35:26+00:00'
+  updated_at: '2026-12-22T20:12:42+00:00'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Qualify issue 217's proposed incremental Garden replay with synthetic local evidence.
+  purpose: Qualify the fictional longitudinal profile and scoped question workflow in issue 210.
   includes:
-  - conditional commit and separate single-committer inbox
-  - immutable event identity, receipts and scoped cursors
-  - verified projection rollup, rollback and catch-up
+  - authored temporal view over exact reviewed Garden revisions
+  - independent and explicitly joint fictional research scopes
+  - digest-reviewed question selection and redacted packet
+  - retained editions and exact scoped evidence reopening
   excludes:
-  - live capture and provider client qualification
-  - private records and hosted collaboration
-  - production protocol adoption and retention policy
+  - real personal and companion records, credentials and publication
+  - clinical recommendations and automation
+  - canonical temporal contract adoption and actual private relationship discovery
   precedence:
   - user-and-runtime-instructions
   - scoped-repository-instructions
@@ -31,81 +32,89 @@ scope:
   canonical_sources:
   - AGENTS.md
   - ROADMAP.md
-  - docs/evaluations/incremental-garden-replay.md
-  - docs/dependency-builds.md
-  - docs/private-routing.md
+  - docs/evaluations/longitudinal-profile.md
+  - docs/target-architecture.md
+  - docs/scoped-research.md
   - docs/open-issue-coverage.md
 work:
-  objective: Prove issue 217's complete offline design and test scope in draft 223.
+  objective: Finish issue 210's fictional prototype using the existing Garden engine.
   success_conditions:
-  - Concurrent same-base writers yield one conditional commit and a safe explicit retry.
-  - Lost acknowledgments, repeated deliveries and unknown bases recover without double application.
-  - A verified rollup preserves committed history and lets a lagging authorized reader catch up.
+  - Display reviewed effective state and preserve exact earlier editions and contradictions.
+  - Prove scoped evidence and independent and joint research with authorized metadata.
+  - Preview and export a reviewed question selection with redaction and exact private evidence reopening.
   active_issue:
     provider: github
     id: egohygiene/mindgarden#213
     url: https://github.com/egohygiene/mindgarden/issues/213
   next:
     kind: action
-    id: review-incremental-garden-replay
+    id: review-longitudinal-profile-prototype
     readiness: ready
-    description: Review draft 223 and verify its merged tree on approval. The proposed next independent issue is the fictional longitudinal view in issue 210.
+    description: Review draft 224 and verify its merged tree on approval. Continue owner decisions and live qualification under issue 213.
     references:
-    - https://github.com/egohygiene/mindgarden/pull/223
+    - https://github.com/egohygiene/mindgarden/pull/224
     - https://github.com/egohygiene/mindgarden/issues/213
-    - https://github.com/egohygiene/mindgarden/issues/210
-    - docs/evaluations/incremental-garden-replay.md
+    - docs/evaluations/longitudinal-profile.md
     depends_on: []
 state:
   base:
     ref: refs/heads/main
-    revision: 9394fff1f21317df06ca00a721230f759e46053f
-    verified_at: '2026-12-22T17:35:26+00:00'
+    revision: 66c8a212e255a90093ed42b724ba411375873b8f
+    verified_at: '2026-12-22T20:12:42+00:00'
   candidate:
-    branch: test/217-incremental-replay
-    revision: 7f29fa09fd60eed3ece3d6461e3e0091535c1a2b
+    branch: experiment/210-longitudinal-profile
+    revision: 32c47a31d92a56aa4d894c9d60da98fca8407cac
     handoff_state: ready-for-review
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#223
-      url: https://github.com/egohygiene/mindgarden/pull/223
+      id: egohygiene/mindgarden#224
+      url: https://github.com/egohygiene/mindgarden/pull/224
   live:
     status: verified
-    observed_at: '2026-12-22T17:35:26+00:00'
-    default_branch_revision: 9394fff1f21317df06ca00a721230f759e46053f
+    observed_at: '2026-12-22T20:12:42+00:00'
+    default_branch_revision: 66c8a212e255a90093ed42b724ba411375873b8f
     issue_state: open
     pull_request_state: draft
-    notes: 'The live handoff is tracked in #213. GitHub reports zero Actions runs for this branch.'
+    notes: 'Owner and live acceptance is retained in #213. GitHub reports zero Actions runs for the branch.'
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-22T17:35:26+00:00'
+  reviewed_at: '2026-12-22T20:12:42+00:00'
   reviewed_by: Codex with independent contributor review
   evidence:
   - command: >-
       PYTHONPATH=src python -B -m unittest --verbose
-      experiments.incremental_updates.test_model experiments.incremental_updates.test_compaction
+      experiments.longitudinal_profile.test_timeline
+      experiments.longitudinal_profile.test_research
+      experiments.longitudinal_profile.test_packet
+      experiments.longitudinal_profile.test_demo
     outcome: passed
-    notes: 'Clean archive of 7f29fa0. All 13 cases passed on Python 3.12.14 (0.010s) and 3.13.5 (0.012s), with zero skips.'
-    observed_at: '2026-12-22T17:35:26+00:00'
+    notes: 'All 13 cases passed from a clean archive of 32c47a3 on Python 3.12.14 (63.954s) and 3.13.5 (62.101s), with zero skips.'
+    observed_at: '2026-12-22T20:12:42+00:00'
   - command: >-
-      PYTHONPATH=src python -B -m unittest tests.test_package tests.test_dependency_builds
-      tests.test_drive_review_refresh tests.test_routing_lifecycle -q
+      PYTHONPATH=src python -B -m unittest tests.test_package tests.test_exact_evidence
+      tests.test_scope_bundle_outputs tests.test_research tests.test_projection_selection -q
     outcome: passed
-    notes: 'All 36 regression tests passed from the same clean archive on 3.12.14 (81.602s) and 3.13.5 (79.362s), with zero skips.'
-    observed_at: '2026-12-22T17:35:26+00:00'
-  - command: ruff check experiments/incremental_updates && ruff format --check experiments/incremental_updates
+    notes: '35 neighboring tests passed on each Python against 66c8a21 (55.800s and 53.877s). The engine, contracts, workflow and shipped profiles are byte-identical in the candidate.'
+    observed_at: '2026-12-22T20:12:42+00:00'
+  - command: >-
+      PYTHONPATH=src python3.12 -B -m experiments.longitudinal_profile.demo
+      --workspace "$fixture_workspace/fictional"
     outcome: passed
-    notes: 'Ruff 0.15.22 passed on all four files. Python 3.12 and 3.13 compilation and git diff --check also passed.'
-    observed_at: '2026-12-22T17:35:26+00:00'
+    notes: 'The local walkthrough rendered current coverage and ambiguous check-in, retained the earlier edition, and produced a single selected question. An exact original reopen was scoped to the owner.'
+    observed_at: '2026-12-22T20:12:42+00:00'
+  - command: ruff check experiments/longitudinal_profile && ruff format --check experiments/longitudinal_profile
+    outcome: passed
+    notes: 'Ruff 0.15.22 passed. Both Python versions compiled the experiment. git diff --check passed.'
+    observed_at: '2026-12-22T20:12:42+00:00'
   environment_limitations:
-  - The simulated atomic commit is process-local. Real crash durability, authenticated scope and adapter capabilities remain part of the live handoff.
-  - The experiment retains the full journal and tests an in-memory projection checkpoint.
+  - Fictional administrative examples on the local engine. Live sharing, recipient and source rights, cross-owner consent and a production temporal contract remain owner decisions.
+  - The real private relationship scan still follows issue 205 and its populated-store prerequisite.
 privacy:
   classification: public-repository
   contains_sensitive_data: false
   redactions:
-  - Fixture writers, evidence and changes are fictional.
+  - All profiles, dates, notices and evidence are authored fictional fixtures.
   excluded:
   - secrets-and-credentials
   - private-conversation-text
@@ -118,23 +127,21 @@ privacy:
 
 # Mindgarden continuity
 
-## Incremental Garden update and replay
+## Fictional longitudinal profile
 
-[Draft #223](https://github.com/egohygiene/mindgarden/pull/223) records the
-[#217 design and offline experiment](docs/evaluations/incremental-garden-replay.md).
-The tests exercise two simultaneous writers, safe retry of independent events,
-conflict review, inbox recovery, and authorized catch-up across a 16-event
-rollup. Thirteen experiment tests and 36 adjacent regression tests pass on
-each supported Python from a clean archive.
-
-The [closeout checklist](https://github.com/egohygiene/mindgarden/issues/213)
-carries the live cursor handoff to #216 after Mindcap #33 supplies verified work
-history. An optional writer adapter needs its own authorization and durability
-proof. Production behavior and ADR dispositions retain their existing authority.
+[Draft #224](https://github.com/egohygiene/mindgarden/pull/224) follows
+[merged #223](https://github.com/egohygiene/mindgarden/pull/223).
+The [prototype guide](docs/evaluations/longitudinal-profile.md) shows a reviewed
+coverage correction, a retained earlier edition, and ambiguous companion
+check-in evidence. Separate fictional owners can research their authorized
+records and compare selected findings in an explicitly scoped joint session.
+The demo preserves the unreviewed link as a hypothesis outside reviewed
+results. It prepares a redacted question-only packet and lets the owner reopen
+its exact citation under their current authority.
 
 ## Resume
 
-Review #223 and verify its merged tree on approval. The next independent
-prototype is [#210](https://github.com/egohygiene/mindgarden/issues/210). A
-fictional timeline, scoped research and reviewed sharing rehearsal can use
-existing records and leave #205's actual private relationship scan separate.
+Review #224 and verify the merged tree on approval. Review canonical temporal
+semantics and future live consent, rights and recipient controls in
+[#213](https://github.com/egohygiene/mindgarden/issues/213). The actual private
+relationship scan stays under [#205](https://github.com/egohygiene/mindgarden/issues/205).
