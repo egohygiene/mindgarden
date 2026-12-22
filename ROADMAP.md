@@ -546,21 +546,21 @@ Empathy, publication, federation or final consumer acceptance criteria complete.
 
 ## Proposed architecture disposition and conditional follow-ups
 
-[The #42 map](docs/target-architecture.md) links focused ADRs for all ten required
-topics, canonical/generated/control ownership, every named repository/runtime
-owner, independent bookmark approvals and deferred choices. ADR-0007–0021 remain
-proposed/null approval. #41's legacy authority migration and human/cross-owner
-disposition remain gates on consequential broader product choices under #40.
+The #42 map links focused ADRs for all ten required topics, canonical and
+generated ownership, the repository/runtime owners, and independent bookmark
+approvals. ADR-0007–0024 remain proposed with null approval. Issue #213 carries
+the evidence-backed historical authority migration from #41. Human disposition
+governs consequential choices under #40.
+[Decision and ownership map](docs/target-architecture.md) · [#213](https://github.com/egohygiene/mindgarden/issues/213)
 
-The proposed order is: dispose the relevant decisions; deliver #46's bounded
-non-destructive contracts/proof; then #32 scoped adapter parity after its store
-decision, #37 dependency manifests and selected downstream outputs, and #47's
-minimal shared CLI/API/web slice after its audience/auth/runtime decisions.
-#48 retains actual capture/intake contracts and independent private/public
-approvals. #20/#19 retain consumer/release acceptance. Optional experiments are
-not blanket gates. No framework, new store, worker, provider or topology is
-implemented under #42. Deferred choices trigger evidence review by 2027-01-01 or
-earlier stated events, never automatic adoption.
+Review local ownership and authority first. The #32 query adapter, #206 captured
+source resync, #37 dependency builds and #46 compaction supply bounded evidence
+for that review. Build the broader implementation order from the accepted ADRs.
+#47 still needs audience, service, identity and runtime decisions for a shared
+CLI/API/web slice. #48 requires the actual capture and intake contracts plus
+independent private and public approvals. #20 and #19 keep their respective
+consumer and release acceptance. Revisit deferred choices by 2027-01-01 or on
+their earlier evidence triggers.
 
 ## Private policy and storage continuation — merged checkpoints
 
