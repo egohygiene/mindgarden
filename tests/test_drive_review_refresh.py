@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 
+from mindgarden.adapters.generated_files import verify_generated
 from mindgarden.adapters.google_drive import GoogleDriveProvider
 from mindgarden.application.bindings import LocalBindings
 from mindgarden.application.connector_evidence import connector_evidence
@@ -223,6 +224,80 @@ class DriveReviewRefreshTests(unittest.TestCase):
                 self.apply_capture(args, plan["plan_sha256"])["status"], "created"
             )
         self.assertEqual(previous.read_bytes(), original)
+
+    def test_completed_destination_replays_offline_and_refresh_uses_new_destination(self):
+        first = self.root / "first"
+        args = self.capture_args(first)
+        plan = cli(args)["plan_sha256"]
+        with patch(PROVIDER, return_value=self.provider):
+            initial = self.apply_capture(args, plan)
+        previous = self.root / "first.capture-checkpoint.json"
+        original_checkpoint = previous.read_bytes()
+        original_capture = (first / "capture.zip").read_bytes()
+        vault = open_vault(LocalBindings.load(self.configuration), "synthetic-vault")
+        content = b"This revised source requires a fresh capture.\n"
+        revised_id = "sha256:" + digest_bytes(content)
+        self.set_text("file-b", content, "2")
+
+        with patch(PROVIDER, side_effect=AssertionError("Provider opened")):
+            replay_args = args + ["--apply", "--plan-digest", plan]
+            self.assertEqual(cli(replay_args), {**initial, "status": "verified-no-op"})
+            self.assertEqual(
+                cli(replay_args + ["--allow-network"]),
+                {**initial, "status": "verified-no-op"},
+            )
+            self.assertEqual(vault.state(revised_id).value, "missing")
+            self.assertEqual(previous.read_bytes(), original_checkpoint)
+
+            (first / "capture.zip").write_bytes(b"Altered capture bytes")
+            self.assert_refused(replay_args + ["--allow-network"], "GENERATED_CONFLICT")
+            self.assertEqual((first / "capture.zip").read_bytes(), b"Altered capture bytes")
+            (first / "capture.zip").write_bytes(original_capture)
+            altered = read_object(previous)
+            altered["entries"]["file-b"]["metadata"]["version"] = "2"
+            write_json(previous, altered)
+            altered_checkpoint = previous.read_bytes()
+            self.assert_refused(replay_args, "GENERATED_CONFLICT")
+            self.assertEqual(previous.read_bytes(), altered_checkpoint)
+            previous.write_bytes(original_checkpoint)
+
+            def change_checkpoint_during_verification(*args, **kwargs):
+                verify_generated(*args, **kwargs)
+                previous.write_bytes(original_checkpoint + b"\n")
+
+            with patch(
+                "mindgarden.application.drive_capture.verify_generated",
+                side_effect=change_checkpoint_during_verification,
+            ):
+                self.assert_refused(replay_args, "CAPTURE_CHECKPOINT")
+            self.assertEqual(previous.read_bytes(), original_checkpoint + b"\n")
+            previous.write_bytes(original_checkpoint)
+
+        refreshed = self.root / "refresh"
+        args = self.capture_args(refreshed, previous)
+        self.provider.reads.clear()
+        with patch(PROVIDER, return_value=self.provider):
+            result = self.apply_capture(args, cli(args)["plan_sha256"])
+        self.assertEqual(result["status"], "created")
+        self.assertNotEqual(result["capture_sha256"], initial["capture_sha256"])
+        self.assertEqual(self.provider.reads, ["file-b"])
+        self.assertEqual(vault.get(revised_id), content)
+        self.assertEqual(previous.read_bytes(), original_checkpoint)
+        self.assertEqual((first / "capture.zip").read_bytes(), original_capture)
+
+    def test_existing_partial_output_refuses_acquisition(self):
+        output = self.root / "partial"
+        output.mkdir(mode=0o700)
+        (output / "capture.zip").write_bytes(b"prior partial capture")
+        args = self.capture_args(output)
+        plan = cli(args)["plan_sha256"]
+        with patch(PROVIDER, side_effect=AssertionError("Provider opened")):
+            self.assert_refused(
+                args + ["--apply", "--allow-network", "--plan-digest", plan],
+                "GENERATED_CONFLICT",
+            )
+        self.assertEqual((output / "capture.zip").read_bytes(), b"prior partial capture")
+        self.assertFalse((self.root / "partial.capture-checkpoint.json").exists())
 
     def test_capture_refresh_leaves_reviewed_citations_and_pending_review_distinct(
         self,

@@ -31,6 +31,7 @@ The released compatibility policy and any deprecation windows belong to the
 | Local workflow | Curation, routing and disposable projections | `gardenize`, `route`, `compaction preview`, `compaction build`, `build-projections` |
 | Local workflow | Review derived results and optional analytical handoffs | `asset inventory`, `asset review`, `packet`, `insights`, `learning`, `bookmarks`, `memory` |
 | Local workflow | Explicit public or private discovery and bounded reads | `federation build`, `federation catalog`, `federation query`, `federation local-discover`, `federation local-query` |
+| Local workflow | Inspect and pin explicitly supplied data-only public garden packages | `garden-package inspect`, `garden-package list`, `garden-package select`, `garden-package remove` |
 | Administration | Explicit sessions, policy and local preflight | `scope`, `policy inspect`, `policy evaluate`, `pilot preflight` |
 | Administration | Registered roots, views, and recoverable local controls | `registry init`, `registry register`, `registry unregister`, `registry set-view`, `registry remove-view`, `registry restore`, `registry apply` |
 | Administration | Inspect registry state and its disposable cache | `registry list`, `registry inspect`, `registry doctor`, `registry capabilities`, `registry cache-inspect`, `registry cache-plan`, `registry cache-apply` |
@@ -144,6 +145,11 @@ The additive [federation checkpoint](federation.md) uses explicit
 accepts a machine-local `--input` request containing supplied public directories
 and expected revisions. A partial catalog prints its structured result and exits
 `3`; it never fetches remote gardens. Existing v0 commands remain unchanged.
+
+[Project garden packages](garden-packages.md) use a private lock and an exact
+reviewed digest for changes. `federation query --package-lock PATH --project ID`
+requires each selected rendered package to match the project's pin as well as
+the existing session authority.
 
 ## Python library
 

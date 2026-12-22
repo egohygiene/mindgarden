@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:egohygiene:mindgarden:project-package-lock:v1",
+  "type": "object",
+  "required": ["schema", "classification", "publication", "project", "packages"],
+  "properties": {
+    "schema": {"const": "mindgarden.project-package-lock/v1"},
+    "classification": {"const": "machine-local-control"},
+    "publication": {"const": "never-exportable"},
+    "project": {
+      "$ref": "urn:egohygiene:mindgarden:common:v1#/$defs/identifier",
+      "maxLength": 128
+    },
+    "packages": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {"$ref": "urn:egohygiene:mindgarden:garden-package:v1"}
+    }
+  },
+  "additionalProperties": false
+}

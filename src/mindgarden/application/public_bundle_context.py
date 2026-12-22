@@ -6,20 +6,25 @@ from pathlib import Path
 import re
 
 from ..adapters.federation_files import explicit_directory, read_bundle
+from ..adapters.rendered_federation import read_rendered_bundle
 from ..domain.contracts import (
     ContractRegistry,
     canonical_json,
     digest_bytes,
     strict_json,
 )
-from ..domain.federation import MAX_FILE_BYTES, verify_bundle
+from ..domain.federation import MAX_FILE_BYTES, canonical_uri, verify_bundle
 from ..domain.validation import ContractError
 from .agent import markdown_headings, tokenize
+from .garden_packages import load_package_lock
+from .local_federation import verified_metadata
 from .query_view import metadata_view
 from .retrieval import rank
 
 
-def public_bundle_context(context, request, format="json"):
+def public_bundle_context(
+    context, request, format="json", *, package_lock=None, project=None
+):
     registry = ContractRegistry()
     if format not in {"json", "markdown"} or registry.errors(
         request, "federation-context-request"
@@ -33,7 +38,8 @@ def public_bundle_context(context, request, format="json"):
     if len(selected) != len(request["bundles"]):
         raise ContractError("FEDERATION_SELECTION: select each garden once")
     context = context.select_gardens(selected)
-    views = metadata_view(context)
+    if package_lock is None:
+        views = metadata_view(context)
     entries = {item["garden"]: item for item in request["catalog"]["gardens"]}
     if (
         len(entries) != len(request["catalog"]["gardens"])
@@ -42,6 +48,60 @@ def public_bundle_context(context, request, format="json"):
         raise ContractError(
             "FEDERATION_SELECTION: selection is absent or ambiguous in the supplied catalog"
         )
+    locked, lock_sha256 = {}, None
+    if (package_lock is None) != (project is None):
+        raise ContractError(
+            "QUERY_SELECTION: supply the project and package lock together"
+        )
+    if package_lock is not None:
+        try:
+            lock, lock_sha256 = load_package_lock(package_lock, project)
+        except ContractError as error:
+            raise ContractError(
+                "QUERY_SELECTION: project package selection cannot be verified"
+            ) from error
+        locked = {
+            package["publisher"]["garden"]: package for package in lock["packages"]
+        }
+        if any(
+            garden not in locked
+            or entries[garden].get("package") != locked[garden]
+            or entries[garden]["descriptor_sha256"]
+            != locked[garden]["descriptor_sha256"]
+            or entries[garden]["canonical_uri"]
+            != locked[garden]["publisher"]["canonical_uri"]
+            for garden in selected
+        ):
+            raise ContractError(
+                "QUERY_SELECTION: select only packages pinned for this project"
+            )
+        if any(
+            item["expected_revision"] != locked[item["garden"]]["revision"]
+            or item["expected_revision"] != entries[item["garden"]]["revision"]
+            for item in request["bundles"]
+        ):
+            raise ContractError(
+                "QUERY_SELECTION: selected package revision differs from the project pin"
+            )
+        directories = {
+            item["garden"]: Path(item["directory"]) for item in request["bundles"]
+        }
+        if any(
+            not path.is_absolute() or ".." in path.parts
+            for path in directories.values()
+        ):
+            raise ContractError(
+                "QUERY_SELECTION: supply absolute package directories without traversal"
+            )
+        views = verified_metadata(context)
+        if any(
+            canonical_uri(views[garden]["manifest"]["canonical_uri"], garden)
+            != locked[garden]["publisher"]["canonical_uri"]
+            for garden in selected
+        ):
+            raise ContractError(
+                "QUERY_SELECTION: package publisher differs from the authorized garden"
+            )
     inputs, candidates, scopes = [], [], []
     for item in sorted(request["bundles"], key=lambda value: value["garden"]):
         entry = entries[item["garden"]]
@@ -49,41 +109,33 @@ def public_bundle_context(context, request, format="json"):
             raise ContractError(
                 "FEDERATION_STALE: selected public revision differs from the catalog"
             )
-        directory = explicit_directory(Path(item["directory"]))
-        descriptor_path = directory / "garden.json"
-        try:
-            if descriptor_path.is_symlink():
-                raise ContractError(
-                    "FEDERATION_PATH: descriptor must be a regular supplied file"
+        package = locked.get(item["garden"])
+        if package is None:
+            files = read_catalog_bundle(context, registry, item, entry)
+        else:
+            context.check_live()
+            try:
+                files, actual = read_rendered_bundle(
+                    directories[item["garden"]],
+                    package["rendering"]["manifest_sha256"],
+                    package["revision"],
                 )
-            with descriptor_path.open("rb") as stream:
-                descriptor_bytes = stream.read(MAX_FILE_BYTES + 1)
-            if len(descriptor_bytes) > MAX_FILE_BYTES:
+            except ContractError as error:
                 raise ContractError(
-                    "FEDERATION_BUDGET: supplied descriptor exceeds the byte limit"
+                    "QUERY_INTEGRITY: explicit locked package cannot be verified"
+                ) from error
+            if actual != package:
+                raise ContractError(
+                    "QUERY_INTEGRITY: supplied package differs from the project pin"
                 )
-            descriptor = strict_json(descriptor_bytes)
-        except (OSError, UnicodeError) as error:
-            raise ContractError(
-                "FEDERATION_UNAVAILABLE: selected public descriptor is unavailable"
-            ) from error
-        if (
-            registry.errors(descriptor, "federation-descriptor")
-            or descriptor["garden"] != item["garden"]
-            or descriptor["revision"] != item["expected_revision"]
-            or digest_bytes(descriptor_bytes) != entry["descriptor_sha256"]
-        ):
-            raise ContractError(
-                "FEDERATION_STALE: selected descriptor differs from the pinned catalog"
-            )
-        context.check_live()
-        files = read_bundle(directory)
-        if files["garden.json"] != descriptor_bytes:
-            raise ContractError(
-                "FEDERATION_STALE: descriptor changed during the selected read"
-            )
         descriptor, index, _graph = verify_bundle(files, item["expected_revision"])
-        inputs.append({"garden": item["garden"], "revision": descriptor["revision"]})
+        represented_input = {
+            "garden": item["garden"],
+            "revision": descriptor["revision"],
+        }
+        if package is not None:
+            represented_input["package"] = package
+        inputs.append(represented_input)
         view = views[item["garden"]]
         for record in index["records"]:
             reference = record["reference"]
@@ -218,4 +270,53 @@ def public_bundle_context(context, request, format="json"):
         )
     result = serialize()
     context.ensure_output(result)
+    if package_lock is not None:
+        try:
+            _lock, current_digest = load_package_lock(package_lock, project)
+        except ContractError as error:
+            raise ContractError(
+                "QUERY_SELECTION: project package selection changed during the read"
+            ) from error
+        if current_digest != lock_sha256:
+            raise ContractError(
+                "QUERY_SELECTION: project package selection changed during the read"
+            )
+        context.check_live()
     return result
+
+
+def read_catalog_bundle(context, registry, item, entry):
+    directory = explicit_directory(Path(item["directory"]))
+    descriptor_path = directory / "garden.json"
+    try:
+        if descriptor_path.is_symlink():
+            raise ContractError(
+                "FEDERATION_PATH: descriptor must be a regular supplied file"
+            )
+        with descriptor_path.open("rb") as stream:
+            descriptor_bytes = stream.read(MAX_FILE_BYTES + 1)
+        if len(descriptor_bytes) > MAX_FILE_BYTES:
+            raise ContractError(
+                "FEDERATION_BUDGET: supplied descriptor exceeds the byte limit"
+            )
+        descriptor = strict_json(descriptor_bytes)
+    except (OSError, UnicodeError) as error:
+        raise ContractError(
+            "FEDERATION_UNAVAILABLE: selected public descriptor is unavailable"
+        ) from error
+    if (
+        registry.errors(descriptor, "federation-descriptor")
+        or descriptor["garden"] != item["garden"]
+        or descriptor["revision"] != item["expected_revision"]
+        or digest_bytes(descriptor_bytes) != entry["descriptor_sha256"]
+    ):
+        raise ContractError(
+            "FEDERATION_STALE: selected descriptor differs from the pinned catalog"
+        )
+    context.check_live()
+    files = read_bundle(directory)
+    if files["garden.json"] != descriptor_bytes:
+        raise ContractError(
+            "FEDERATION_STALE: descriptor changed during the selected read"
+        )
+    return files

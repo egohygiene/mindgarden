@@ -6,13 +6,20 @@ from ..domain.contracts import ContractRegistry, canonical_json, digest_bytes, s
 from ..domain.federation import ARTIFACT_NAMES, OWNER_NAME, owner_marker, verify_bundle
 from ..domain.site import SITE_MARKER, verify_site
 from ..domain.validation import ContractError
-from .site_files import read_site
+from .federation_files import explicit_directory
+from .site_files import read_artifact, read_site
 
 
 def read_rendered_bundle(directory: Path, expected_manifest_sha256: str, expected_revision: str) -> tuple[dict, dict]:
     try:
+        if ".." in directory.parts:
+            raise ContractError("FEDERATION_PATH: rendered directory must not contain traversal")
+        directory = explicit_directory(directory)
+        marker = read_artifact(directory / SITE_MARKER)
+        if digest_bytes(marker) != expected_manifest_sha256:
+            raise ContractError("FEDERATION_STALE: rendered manifest differs from the explicit pin")
         files = read_site(directory)
-        if SITE_MARKER not in files or digest_bytes(files[SITE_MARKER]) != expected_manifest_sha256:
+        if files.get(SITE_MARKER) != marker:
             raise ContractError("FEDERATION_STALE: rendered manifest differs from the explicit pin")
         site = verify_site(files)
         if site["kind"] != "site":
@@ -36,8 +43,13 @@ def read_rendered_bundle(directory: Path, expected_manifest_sha256: str, expecte
         if ContractRegistry().errors(package,"garden-package"):
             raise ContractError("FEDERATION_INVALID: public package reference cannot preserve the supported contract")
         return bundle, package
+    except OSError as error:
+        raise ContractError(
+            "FEDERATION_UNAVAILABLE: supplied rendered manifest cannot be opened safely"
+        ) from error
     except ContractError as error:
-        if str(error).startswith("FEDERATION_"): raise
+        if str(error).startswith("FEDERATION_"):
+            raise
         code = "FEDERATION_UNAVAILABLE" if str(error).startswith("SITE_UNAVAILABLE") else "FEDERATION_INVALID"
         raise ContractError(code + ": supplied rendered discovery could not be verified") from error
     except (KeyError,TypeError,ValueError) as error:

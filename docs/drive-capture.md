@@ -102,7 +102,12 @@ Verified partial bytes enter the existing immutable vault. A private checkpoint
 next to the output retains exact verified IDs/versions/content identities; an
 interrupted invocation can resume. A leftover crash lock needs explicit operator
 recovery; no unknown files or original objects are removed. New snapshots use new
-immutable output directories. `--previous-checkpoint` can reuse verified
+immutable output directories. Applying the exact plan to a completed directory
+verifies the saved package against the matching checkpoint and vault objects.
+This local check returns `verified-no-op` and requires no `--allow-network` flag.
+An existing partial or conflicting output stays available for inspection. If its
+checkpoint is missing or inconsistent, preserve the package and use a new private
+destination for another acquisition. `--previous-checkpoint` can reuse verified
 unchanged objects for the same selection. The plan binds the supplied checkpoint's
 exact SHA-256. Changed prior bytes invalidate the plan before any provider access.
 A retry keeps the same prior bytes. Select a new output if the prior checkpoint

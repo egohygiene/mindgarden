@@ -1,0 +1,26 @@
+[
+  {
+    "query": "consultation",
+    "relevant": ["consultation-note", "receipt-gap"],
+    "lexical": ["consultation-note", "reading-list"],
+    "graph_assisted": ["consultation-note", "receipt-gap"]
+  },
+  {
+    "query": "receipt",
+    "relevant": ["receipt-gap"],
+    "lexical": ["receipt-gap"],
+    "graph_assisted": ["receipt-gap"]
+  },
+  {
+    "query": "appointment",
+    "relevant": ["calendar-constraint"],
+    "lexical": ["calendar-constraint"],
+    "graph_assisted": ["calendar-constraint"]
+  },
+  {
+    "query": "unobserved-balance",
+    "relevant": [],
+    "lexical": [],
+    "graph_assisted": []
+  }
+]
