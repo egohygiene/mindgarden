@@ -7,21 +7,22 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-22T05:46:49+00:00'
+  updated_at: '2026-12-22T15:26:42+00:00'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Consolidate the remaining product, ADR approval and shared runtime acceptance with exact local evidence.
+  purpose: Qualify the selected local source-to-context workflow and carry remaining acceptance into issue 213.
   includes:
-  - CLI compatibility inventory
-  - architecture ownership and decision state
-  - local CLI and loopback read parity
+  - completed capture replay and refresh
+  - local public garden package selection
+  - scoped research comparison
+  - offline linked-data evaluation
   excludes:
-  - private consumer data or credentials
-  - hosted runtime and publication
-  - human ADR approval or supplier adoption
+  - live accounts, private sources and confidential processing
+  - production linked-data adoption and format migration
+  - ADR approval, hosted runtime and publication
   precedence:
   - user-and-runtime-instructions
   - scoped-repository-instructions
@@ -31,106 +32,103 @@ scope:
   canonical_sources:
   - AGENTS.md
   - ROADMAP.md
-  - docs/40-42-47-closeout.md
-  - docs/target-architecture.md
-  - docs/shared-service-slice-proposal.md
-  - docs/cli.md
+  - docs/86-workflow-closeout.md
+  - docs/drive-capture.md
+  - docs/garden-packages.md
+  - docs/scoped-research.md
+  - docs/evaluations/scoped-linked-data.md
   - docs/open-issue-coverage.md
 work:
-  objective: 'Qualify the local product surface, preserve the human architecture gate, and track owner-dependent work
-    in #213.'
+  objective: Finish the bounded local checkpoints under issues 86, 87, 88, 89 and 91.
   success_conditions:
-  - Verify documented commands and the local synthetic journey through current entry points.
-  - Record shared read parity and carry forward the entire hosted runtime and consumer acceptance.
+  - Replay completed synthetic captures without reopening the provider or modifying the verified snapshot.
+  - Select public package editions independently per project and preserve live query authority.
+  - Compare bounded lexical and graph paths and verify an offline JSON-LD and PROV-O projection.
+  - Rebuild the synthetic packet and research proofs from clean source and an installed wheel.
   active_issue:
     provider: github
     id: egohygiene/mindgarden#213
     url: https://github.com/egohygiene/mindgarden/issues/213
   next:
     kind: action
-    id: review-product-architecture-closeout
+    id: review-selected-workflow-closeout
     readiness: ready
-    description: 'Review draft #221 and verify its merged revision on approval. Resume with the owner review order
-      in #213 and preserve the separate #19 release and #20 approved private pilot.'
+    description: Review draft 222 and verify its merged tree on approval. Resume with the selected workflow section in issue 213.
     references:
-    - https://github.com/egohygiene/mindgarden/pull/221
-    - https://github.com/egohygiene/mindgarden/issues/213
-    - docs/40-42-47-closeout.md
-    - docs/target-architecture.md
+    - https://github.com/egohygiene/mindgarden/pull/222
+    - https://github.com/egohygiene/mindgarden/issues/213#selected-source-and-context-workflow
+    - docs/86-workflow-closeout.md
     depends_on: []
 state:
   base:
     ref: refs/heads/main
-    revision: 3a02fdb69593ab729881ada1d61ae90bab73a123
-    verified_at: '2026-12-22T05:46:49+00:00'
+    revision: 56c89a90fa263d0555e0de4cd32cf18f6854a5fc
+    verified_at: '2026-12-22T15:26:42+00:00'
   candidate:
-    branch: fix/40-42-47-closeout
-    revision: 6d031260881f2642b6538177a20ece4b5ce4ed49
+    branch: fix/86-workflow-closeout
+    revision: 0815fe234cb7194785b891b0704b8d369274c3c8
     handoff_state: ready-for-review
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#221
-      url: https://github.com/egohygiene/mindgarden/pull/221
+      id: egohygiene/mindgarden#222
+      url: https://github.com/egohygiene/mindgarden/pull/222
   live:
     status: verified
-    observed_at: '2026-12-22T05:46:49+00:00'
-    default_branch_revision: 3a02fdb69593ab729881ada1d61ae90bab73a123
+    observed_at: '2026-12-22T15:26:42+00:00'
+    default_branch_revision: 56c89a90fa263d0555e0de4cd32cf18f6854a5fc
     issue_state: open
     pull_request_state: draft
-    notes: '#40, #42 and #47 consolidate into #213. The human disposition and hosted acceptance gates remain open.'
+    notes: 'Remaining acceptance is in #213. The test evidence is local. GitHub reported zero Actions runs for the qualified head.'
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-22T05:46:49+00:00'
-  reviewed_by: Codex with independent review
+  reviewed_at: '2026-12-22T15:26:42+00:00'
+  reviewed_by: Codex with independent contributor review
   evidence:
-  - command: PYTHONPATH=src python3.12 -m unittest tests.test_package tests.test_release_journey tests.test_reading_journey
-      tests.test_visit_launch tests.test_local_web tests.test_scope_bindings -q
+  - command: >-
+      python -m unittest tests.test_v1_contracts tests.test_garden_packages tests.test_package
+      tests.test_public_bundle_context tests.test_rendered_federation tests.test_local_federation -q
     outcome: passed
-    notes: 35 integrated tests on Python 3.12.14 in 114.112s and the equivalent 3.13.5 run in 110.795s.
-    observed_at: '2026-12-22T05:46:49+00:00'
-  - command: PYTHONPATH=src python3.12 -m unittest tests.test_local_web tests.test_v1_retrieval tests.test_exact_evidence
-      tests.test_visit_launch -q
+    notes: '40 tests passed on each of Python 3.12.14 and 3.13.5 (154.822s and 128.103s). The new lock schema is in the registry and its synthetic example passes Draft 2020-12 validation. The CLI inventory covers 80 command paths.'
+    observed_at: '2026-12-22T15:26:42+00:00'
+  - command: >-
+      PYTHONPATH=src python -m unittest tests.test_drive_capture tests.test_drive_credentials
+      tests.test_drive_normalization tests.test_drive_review_refresh tests.test_drive_private_git
     outcome: passed
-    notes: The isolated equivalent read parity patch passed 25 tests on each interpreter.
-    observed_at: '2026-12-22T05:46:49+00:00'
-  - command: python3.12 -m unittest tests.test_package tests.test_release_journey tests.test_reading_journey tests.test_visit_launch
-      -q
+    notes: '35 tests passed on each interpreter at e8280b7 (109.073s and 101.342s). The tested Drive files are byte-identical in the candidate.'
+    observed_at: '2026-12-22T15:26:42+00:00'
+  - command: python -m unittest tests.test_research tests.test_research_relevance -q
     outcome: passed
-    notes: 'The earlier run reproduced a stale public site revision on both interpreters. Static source archives attributed
-      it to the Quartz change in #214. Only the site revision changed in the replay. After the fixture correction,
-      all 16 cases passed per Python.'
-    observed_at: '2026-12-22T05:46:49+00:00'
-  - command: python -m build --wheel --no-isolation; pip install --no-index --no-deps <wheel>; python -I scripts/release_journey_demo.py
-      --workspace <new-fixture-workspace> --require-installed --report <report>
+    notes: '12 tests passed on each interpreter at 7f02a3e (27.878s and 28.114s). Research code and test fixtures are byte-identical in the candidate.'
+    observed_at: '2026-12-22T15:26:42+00:00'
+  - command: PYTHONPATH=src python -B -m unittest experiments.scoped_linked_data.test_projection -q
     outcome: passed
-    notes: From a clean archive of the exact engine baseline. Installed version, validate and verify passed. The archive-to-reviewed-context/recovery
-      report matched the committed golden.
-    observed_at: '2026-12-22T05:46:49+00:00'
-  - command: npm --prefix web ci --offline --no-fund --audit=false && npm --prefix web run build && npm --prefix web
-      test
+    notes: 'Four tests passed on each interpreter at 6c39e67. The offline RDFLib 7.5.0 checker in the evaluation guide reconstituted all 72 triples on both. The two representations used 13,138 bytes of the 16,384-byte ceiling.'
+    observed_at: '2026-12-22T15:26:42+00:00'
+  - command: >-
+      python -m build --no-isolation --sdist --wheel --outdir .cache/dist
     outcome: passed
-    notes: Node 24.19.0 built Studio and passed 12 web tests. The documented cover URL is resolved at runtime.
-    observed_at: '2026-12-22T05:46:49+00:00'
-  - command: PYTHONPATH=src python3.12 scripts/check_studio_browser.py --chromium /usr/bin/chromium --axe <axe-core>/axe.min.js
+    notes: 'Clean Git archives of 92ec9eb built on both Pythons. An archive of 0815fe2 rebuilt on 3.12, the isolated wheel passed version, validate, verify and package lock smoke, and tests.test_distribution passed both cases.'
+    observed_at: '2026-12-22T15:26:42+00:00'
+  - command: >-
+      python -S scripts/mapped_drive_consultation_demo.py --workspace "$fixture_workspace/capture"
+      --require-source --check-golden && python -S scripts/research_roles_demo.py
+      --workspace "$fixture_workspace/research" --require-source --check-golden
     outcome: passed
-    notes: Chromium 151 and axe 4.10.3 passed 24 settled scans across 1440, 390 and 320 px. A held entry-opacity control
-      reproduced 11 contrast findings. Manual hosted accessibility remains open.
-    observed_at: '2026-12-22T05:46:49+00:00'
-  - command: Validate docs/decisions/policy-reference.json and all 18 ADRs with the pinned Hygiene validators on Python
-      3.12 and 3.13
-    outcome: passed
-    notes: Pinned owner a05b14f8. Both interpreters passed schema, policy-reference and decision-set checks. Canonical
-      ADR files and the policy reference are byte-identical to baseline.
-    observed_at: '2026-12-22T05:46:49+00:00'
+    notes: 'Clean source at 92ec9eb passed on 3.13 and the isolated wheel passed both golden replays with -I and --require-installed on 3.12. The reports were byte-identical. The later runtime edits are formatting-only, verified by comparing Python syntax trees.'
+    observed_at: '2026-12-22T15:26:42+00:00'
+  - command: python -m unittest discover --start-directory tests --verbose
+    outcome: limited
+    notes: 'The exploratory run on the earlier snapshot was stopped after the candidate gained its lock schema inventory fixture. The full exact-candidate suites remain on the issue 213 final checklist.'
+    observed_at: '2026-12-22T15:26:42+00:00'
   environment_limitations:
-  - Synthetic local reproduction. A hosted API/worker, native Compose lifecycle, actual user/organization canaries,
-    private data and human ADR acceptance remain separate.
+  - Local Linux with synthetic sources. Native platform and manual accessibility acceptance remain in issue 213.
+  - Live OAuth, actual model execution, confidential runtime and private consumer data require separate owner approval and evidence.
 privacy:
   classification: public-repository
   contains_sensitive_data: false
   redactions:
-  - Private specification locations and personal routing metadata omitted.
+  - Private account, location and credential details omitted.
   excluded:
   - secrets-and-credentials
   - private-conversation-text
@@ -143,12 +141,24 @@ privacy:
 
 # Mindgarden continuity
 
-## Product, architecture, and shared interfaces
+## Selected source and context workflow
 
-[Draft #221](https://github.com/egohygiene/mindgarden/pull/221) carries the local evidence and [acceptance map](docs/40-42-47-closeout.md) for #40, #42, and #47. Their outstanding decisions and hosted/consumer requirements are in [#213](https://github.com/egohygiene/mindgarden/issues/213). All 18 ADR proposals retain their current state. The older [#220](https://github.com/egohygiene/mindgarden/pull/220) fixes remain the merged engine baseline.
+[Draft #222](https://github.com/egohygiene/mindgarden/pull/222) builds on merged
+[#221](https://github.com/egohygiene/mindgarden/pull/221).
+The [acceptance map](docs/86-workflow-closeout.md) records the delivered local
+checkpoints, source and query ownership, and the live integration gates.
+The 91 focused tests passed on each supported Python across four suites.
+The clean source and installed wheel produced byte-identical fictional
+capture-to-packet and scoped research reports. The installed package commands
+also inspected and selected an exact synthetic rendered garden.
 
-The CLI inventory covers 76 paths. A clean installed wheel and both Python versions replayed synthetic workflows locally. CLI and loopback HTTP reads agree across search, graph, backlinks, context and exact source access. The fixture stops and relaunches the local read server, then rebuilds an absent index while preserving canonical records and immutable sources. The combined suite passed 35 tests per interpreter.
+The [selected workflow section in #213](https://github.com/egohygiene/mindgarden/issues/213#selected-source-and-context-workflow)
+carries the live Drive, provider, private pilot, package distribution and format
+disposition work. #161 remains the Studio pilot, #205 depends on approved store
+population, and #90's completed synthetic scope stands.
 
 ## Resume
 
-Review #221. Then use #213 for human architecture disposition, Realm and Relay host qualification, full write and worker behavior, and independently approved consumer canaries. Keep the local source workflow and the separate #20 pilot under their existing authority.
+Review #222 and verify the merged tree after approval. Use #213 for the selected
+pilot and deferred verification. The formal release and legacy archive/Empathy
+acceptance stay in its [final outcome](https://github.com/egohygiene/mindgarden/issues/213#final-outcome).
