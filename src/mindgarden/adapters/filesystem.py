@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+from errno import EEXIST, ENOTEMPTY
 import os
 from pathlib import Path
 import re
@@ -14,6 +15,14 @@ from ..domain.contracts import canonical_json, digest_bytes, safe_path, strict_j
 from ..domain.storage import ContentState, content_digest
 from ..domain.validation import ContractError
 from .vault_bundle import MAX_BUNDLE_BYTES, MAX_OBJECT_BYTES, MAX_OBJECTS, MAX_PAYLOAD_BYTES, pack_bundle, unpack_bundle
+
+
+STAGING_DIRECTORY = re.compile(r"objects/sha256/[0-9a-f]{2}/\.staging")
+STAGED_OBJECT = re.compile(r"objects/sha256/([0-9a-f]{2})/\.staging/put-\1[0-9a-f]{62}-[a-z0-9_]{8}")
+
+
+def _private_staging_mode(mode: int) -> bool:
+    return os.name != "posix" or not mode & 0o077
 
 
 def _read_regular_file(path: Path, maximum: int, oversized_error: str) -> bytes:
@@ -193,7 +202,15 @@ class FilesystemVault:
             safe_path(self.root, directory.relative_to(self.root).as_posix())
             directory.mkdir(mode=0o700, exist_ok=True)
         safe_path(self.root, target.relative_to(self.root).as_posix())
-        descriptor, temporary = tempfile.mkstemp(prefix=".put-", dir=target.parent)
+        # Stay in the target bucket's filesystem for the atomic publish link.
+        staging = safe_path(self.root, (target.parent / ".staging").relative_to(self.root).as_posix())
+        try:
+            staging.mkdir(mode=0o700, exist_ok=True)
+        except FileExistsError as error:
+            raise ContractError("VAULT_UNSUPPORTED: expected a private object staging directory") from error
+        if os.name == "posix" and stat.S_IMODE(staging.lstat().st_mode) != 0o700:
+            raise ContractError("VAULT_UNSUPPORTED: object staging must be private")
+        descriptor, temporary = tempfile.mkstemp(prefix=f"put-{target.name}-", dir=staging)
         staged = Path(temporary)
         try:
             with os.fdopen(descriptor, "wb") as output:
@@ -207,16 +224,48 @@ class FilesystemVault:
                 self.get(content_id)
         finally:
             staged.unlink(missing_ok=True)
+            try:
+                staging.rmdir()
+            except OSError as error:
+                # Another interrupted write may still have bytes here. A normal
+                # retry preserves those copies while committing the agreed digest.
+                if error.errno not in {ENOTEMPTY, EEXIST}:
+                    raise
         return content_id
 
     def audit(self, expected: set[str] | None = None) -> dict:
         self._check_root()
+
+        def enumeration_failed(error: OSError) -> None:
+            if isinstance(error, FileNotFoundError) and error.filename:
+                directory = Path(error.filename)
+                if (directory.is_relative_to(self.root)
+                        and STAGING_DIRECTORY.fullmatch(directory.relative_to(self.root).as_posix())):
+                    return  # A completed writer removed its empty staging directory.
+            raise ContractError("VAULT_CORRUPTED: vault inventory cannot be inspected") from error
+
+        paths = (directory / name for directory, folders, files in self.root.walk(on_error=enumeration_failed)
+                 for name in folders + files)
         results = []
-        for path in sorted(self.root.rglob("*")):
+        for path in sorted(paths):
             relative = path.relative_to(self.root).as_posix()
-            mode = path.lstat().st_mode
+            staging_directory = STAGING_DIRECTORY.fullmatch(relative)
+            staged_object = STAGED_OBJECT.fullmatch(relative)
+            try:
+                info = path.lstat()
+            except OSError as error:
+                if isinstance(error, FileNotFoundError) and (staging_directory or staged_object):
+                    continue  # An acknowledged writer cleaned staging during this audit.
+                raise ContractError("VAULT_CORRUPTED: vault inventory cannot be inspected") from error
+            mode = info.st_mode
             if stat.S_ISLNK(mode):
                 raise ContractError("PATH_SYMLINK: vault inventory contains a symlink")
+            if (staging_directory and stat.S_ISDIR(mode)
+                    and (os.name != "posix" or stat.S_IMODE(mode) == 0o700)):
+                continue
+            if (staged_object and stat.S_ISREG(mode) and _private_staging_mode(mode)
+                    and info.st_size <= MAX_OBJECT_BYTES):
+                continue
             if relative == "objects" and not stat.S_ISDIR(mode):
                 raise ContractError("VAULT_CORRUPTED: object ownership root is not a directory")
             if stat.S_ISDIR(mode):

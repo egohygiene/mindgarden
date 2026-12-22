@@ -5,7 +5,9 @@ import io
 import json
 import os
 from pathlib import Path
+import signal
 import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -65,8 +67,119 @@ class LocalVaultTests(unittest.TestCase):
             self.assertEqual(self.vault.get(first), b"Synthetic immutable source.\n")
             self.assertEqual(self.vault.audit()["status"], "verified")
         self.assertEqual(len(self.vault.audit()["objects"]), 1)
+        self.assertEqual(list(self.vault.root.rglob(".staging")), [])
         self.assertFalse(self.vault.capabilities()["encryption"])
         self.assertFalse(self.vault.capabilities()["remote"])
+
+    @unittest.skipUnless(os.name == "posix", "requires process termination and a POSIX writer lease")
+    def test_interrupted_put_before_and_after_link_recovers_in_a_fresh_process(self):
+        self.initialize()
+        original = b"Existing synthetic immutable evidence.\n"
+        original_id = self.vault.put(original)
+        source_dir = Path(__file__).resolve().parents[1] / "src"
+        child = '''
+from contextlib import contextmanager
+import os
+from pathlib import Path
+import signal
+import sys
+
+sys.path.insert(0, sys.argv[1])
+from mindgarden.adapters.filesystem import FilesystemVault
+
+vault = FilesystemVault(Path(sys.argv[2]), "synthetic-vault")
+phase = sys.argv[3]
+content = sys.argv[4].encode()
+link = os.link
+open_descriptor = os.fdopen
+
+@contextmanager
+def interrupt_write(descriptor, mode, **options):
+    with open_descriptor(descriptor, mode, **options) as stream:
+        if mode == "wb":
+            stream.write(content[:len(content) // 2])
+            stream.flush()
+            os.kill(os.getpid(), signal.SIGKILL)
+        yield stream
+
+def interrupt(staged, target):
+    if phase == "after-link":
+        link(staged, target)
+    os.kill(os.getpid(), signal.SIGKILL)
+
+if phase == "during-write":
+    os.fdopen = interrupt_write
+elif phase != "retry":
+    os.link = interrupt
+print(vault.put(content))
+'''
+        for phase in ("during-write", "before-link", "after-link"):
+            with self.subTest(phase=phase):
+                content = f"Synthetic interrupted source ({phase})."
+                identity = "sha256:" + digest_bytes(content.encode())
+                arguments = [sys.executable, "-c", child, str(source_dir), str(self.vault.root)]
+                interrupted = subprocess.run(arguments + [phase, content], capture_output=True, timeout=30)
+                self.assertEqual(interrupted.returncode, -signal.SIGKILL, interrupted.stderr.decode())
+
+                reopened = FilesystemVault(self.vault.root, "synthetic-vault")
+                self.assertEqual(reopened.audit()["status"], "verified")
+                expected = ContentState.AVAILABLE if phase == "after-link" else ContentState.MISSING
+                self.assertEqual(reopened.state(identity), expected)
+                if expected == ContentState.MISSING:
+                    self.assertEqual(reopened.audit({identity})["status"], "invalid")
+                reopened.export_bundle()
+                self.assertEqual(reopened.get(original_id), original)
+
+                retried = subprocess.run(arguments + ["retry", content], capture_output=True, timeout=30, check=True)
+                self.assertEqual(retried.stdout.decode().strip(), identity)
+                self.assertEqual(reopened.get(identity), content.encode())
+                self.assertEqual(reopened.audit({original_id, identity})["status"], "verified")
+
+        backup = self.vault.export_bundle()
+        self.assertEqual(len(list(self.vault.root.glob("objects/sha256/*/.staging/put-*"))), 3)
+        restored = FilesystemVault(self.root / "restored", "synthetic-vault")
+        self.assertTrue(restored.restore_bundle(backup, digest_bytes(backup)))
+        self.assertEqual(restored.export_bundle(), backup)
+        self.assertEqual(len(restored.audit()["objects"]), 4)
+
+    def test_audit_does_not_accept_unrecognized_files_in_staging(self):
+        self.initialize()
+        content_id = self.vault.put(b"Synthetic verified original.")
+        staging = self.vault._object_path(content_id).parent / ".staging"
+        staging.mkdir(mode=0o700)
+        unknown = staging / "unowned.txt"
+        unknown.write_text("Synthetic unrelated bytes.")
+        self.assertEqual(self.vault.audit()["status"], "invalid")
+        with self.assertRaisesRegex(ContractError, "VAULT_CORRUPTED"):
+            self.vault.export_bundle()
+        self.assertEqual(unknown.read_text(), "Synthetic unrelated bytes.")
+        if os.name == "posix":
+            try:
+                staging.chmod(0)
+                with self.assertRaisesRegex(ContractError, "VAULT_CORRUPTED"):
+                    self.vault.export_bundle()
+            finally:
+                staging.chmod(0o700)
+            self.assertEqual(unknown.read_text(), "Synthetic unrelated bytes.")
+
+    def test_audit_cannot_treat_an_unreadable_object_bucket_as_empty(self):
+        self.initialize()
+        content = b"Synthetic original in an unreadable bucket."
+        content_id = self.vault.put(content)
+        bucket = self.vault._object_path(content_id).parent
+        scandir = os.scandir
+
+        def deny_bucket(path):
+            if Path(path) == bucket:
+                raise PermissionError("Simulated local directory permission failure")
+            return scandir(path)
+
+        with patch("mindgarden.adapters.filesystem.os.scandir", side_effect=deny_bucket):
+            with self.assertRaisesRegex(ContractError, "VAULT_CORRUPTED: vault inventory cannot be inspected"):
+                self.vault.audit()
+            with self.assertRaisesRegex(ContractError, "VAULT_CORRUPTED"):
+                self.vault.export_bundle()
+        self.assertEqual(self.vault.get(content_id), content)
 
     def test_missing_unavailable_corrupted_and_unsupported_states(self):
         content_id = "sha256:" + "0" * 64
