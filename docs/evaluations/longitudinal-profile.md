@@ -19,8 +19,8 @@ allowed to read.
 
 | Input | Meaning in the view |
 | --- | --- |
-| Effective start and end | The period a statement describes in the fictional world. Date precision and missing dates remain explicit. |
-| Capture and verification dates | When the source was collected and when its evidence was last checked. A new capture can document an old effective date. |
+| Effective start and end | The period a statement describes in the fictional world. The day at the start is included and the end day is exclusive. Missing dates remain explicit. |
+| Capture, retrieval, publication, and verification dates | When material was collected, obtained, published, or checked. A new capture can document an old effective date. Publication and retrieval are nullable and carry their own meanings. |
 | Exact revision and evidence locator | The reviewed statement and source bytes behind the entry. A source revision can be reopened under a separate current evidence grant. |
 | Reviewed supersession and freshness | A correction can supersede an accepted earlier record while both references remain available. Incompatible active findings remain unresolved. An old verification or unknown period leaves uncertainty visible. |
 
@@ -46,10 +46,50 @@ effective sensitivity, and resolve original evidence through normal live
 authorization. An owner preview can show what they intend to discuss. Changes
 in content, revision, scope, or review need a fresh preview and approval.
 
+The private preview shows the exact selected references and citations. Its
+redacted Markdown and JSON files contain the selected question wording. The
+independent public-safe test requires a public-only session and independently
+approved public evidence. A personal or mixed selection retains its private
+scope. An already copied artifact inherits the recipient and storage controls
+of whoever received it.
+
 This workflow models preparation for a professional conversation. For an urgent
 concern, contact an appropriate professional or emergency service directly.
 The fictional workflow uses no decision rules for diagnosis, treatment, or
 urgency.
+
+## Run the rehearsal
+
+From a source checkout, pick a fresh workspace outside the repository. The
+demo builds the fictional Garden and vault, retains the earlier edition, then
+creates the reviewed correction and conflicting companion observation. It uses
+the existing local research CLI and exercises approval of one specified
+fictional question.
+
+```sh
+fixture_workspace="$(mktemp -d)"
+PYTHONPATH=src python -B -m experiments.longitudinal_profile.demo \
+  --workspace "$fixture_workspace/profile" --question-profile personal
+```
+
+Open `revised-edition/timeline.md`. At the March 10 viewing date, the former
+coverage entry is superseded, the reviewed replacement is current, and the
+two check-in instructions remain ambiguous. Compare `earlier-edition` with
+`revised-edition` to inspect the pinned timeline and scoped research digest.
+`question-review/private-preview.json` keeps the evidence on the owner's side.
+`selected-questions/questions.md` and `questions.json` contain only the
+selected question. Choose `--question-profile companion` in another fresh
+workspace to rehearse the other owner's packet. The source reopen uses the
+selected question's exact reviewed citation and a permitted local evidence
+read.
+
+```sh
+PYTHONPATH=src python -B -m unittest --verbose \
+  experiments.longitudinal_profile.test_timeline \
+  experiments.longitudinal_profile.test_research \
+  experiments.longitudinal_profile.test_packet \
+  experiments.longitudinal_profile.test_demo
+```
 
 ## Acceptance and owner handoff
 
