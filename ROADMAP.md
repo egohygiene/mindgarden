@@ -47,6 +47,11 @@ and integration acceptance into #213. Review the existing brief proposal under
 authority. The #161 Studio pilot and #205 relationship workflow keep their
 existing dependencies. [Datastore roadmap](docs/datastore-resync-roadmap.md)
 
+The [incremental replay experiment](docs/evaluations/incremental-garden-replay.md)
+qualifies the proposed #217 event and cursor behavior with fictional writers.
+The #216 activity digest awaits the verified Mindcap work-history export. Its
+live read and any selected provider write proof are tracked in #213.
+
 ## Selected datastore milestone — 2026-12-12
 
 The [datastore and resync roadmap](docs/datastore-resync-roadmap.md) records the

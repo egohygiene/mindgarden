@@ -7,22 +7,21 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-22T15:26:42+00:00'
+  updated_at: '2026-12-22T17:35:26+00:00'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Qualify the selected local source-to-context workflow and carry remaining acceptance into issue 213.
+  purpose: Qualify issue 217's proposed incremental Garden replay with synthetic local evidence.
   includes:
-  - completed capture replay and refresh
-  - local public garden package selection
-  - scoped research comparison
-  - offline linked-data evaluation
+  - conditional commit and separate single-committer inbox
+  - immutable event identity, receipts and scoped cursors
+  - verified projection rollup, rollback and catch-up
   excludes:
-  - live accounts, private sources and confidential processing
-  - production linked-data adoption and format migration
-  - ADR approval, hosted runtime and publication
+  - live capture and provider client qualification
+  - private records and hosted collaboration
+  - production protocol adoption and retention policy
   precedence:
   - user-and-runtime-instructions
   - scoped-repository-instructions
@@ -32,103 +31,81 @@ scope:
   canonical_sources:
   - AGENTS.md
   - ROADMAP.md
-  - docs/86-workflow-closeout.md
-  - docs/drive-capture.md
-  - docs/garden-packages.md
-  - docs/scoped-research.md
-  - docs/evaluations/scoped-linked-data.md
+  - docs/evaluations/incremental-garden-replay.md
+  - docs/dependency-builds.md
+  - docs/private-routing.md
   - docs/open-issue-coverage.md
 work:
-  objective: Finish the bounded local checkpoints under issues 86, 87, 88, 89 and 91.
+  objective: Prove issue 217's complete offline design and test scope in draft 223.
   success_conditions:
-  - Replay completed synthetic captures without reopening the provider or modifying the verified snapshot.
-  - Select public package editions independently per project and preserve live query authority.
-  - Compare bounded lexical and graph paths and verify an offline JSON-LD and PROV-O projection.
-  - Rebuild the synthetic packet and research proofs from clean source and an installed wheel.
+  - Concurrent same-base writers yield one conditional commit and a safe explicit retry.
+  - Lost acknowledgments, repeated deliveries and unknown bases recover without double application.
+  - A verified rollup preserves committed history and lets a lagging authorized reader catch up.
   active_issue:
     provider: github
     id: egohygiene/mindgarden#213
     url: https://github.com/egohygiene/mindgarden/issues/213
   next:
     kind: action
-    id: review-selected-workflow-closeout
+    id: review-incremental-garden-replay
     readiness: ready
-    description: Review draft 222 and verify its merged tree on approval. Resume with the selected workflow section in issue 213.
+    description: Review draft 223 and verify its merged tree on approval. The proposed next independent issue is the fictional longitudinal view in issue 210.
     references:
-    - https://github.com/egohygiene/mindgarden/pull/222
-    - https://github.com/egohygiene/mindgarden/issues/213#selected-source-and-context-workflow
-    - docs/86-workflow-closeout.md
+    - https://github.com/egohygiene/mindgarden/pull/223
+    - https://github.com/egohygiene/mindgarden/issues/213
+    - https://github.com/egohygiene/mindgarden/issues/210
+    - docs/evaluations/incremental-garden-replay.md
     depends_on: []
 state:
   base:
     ref: refs/heads/main
-    revision: 56c89a90fa263d0555e0de4cd32cf18f6854a5fc
-    verified_at: '2026-12-22T15:26:42+00:00'
+    revision: 9394fff1f21317df06ca00a721230f759e46053f
+    verified_at: '2026-12-22T17:35:26+00:00'
   candidate:
-    branch: fix/86-workflow-closeout
-    revision: 0815fe234cb7194785b891b0704b8d369274c3c8
+    branch: test/217-incremental-replay
+    revision: 7f29fa09fd60eed3ece3d6461e3e0091535c1a2b
     handoff_state: ready-for-review
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#222
-      url: https://github.com/egohygiene/mindgarden/pull/222
+      id: egohygiene/mindgarden#223
+      url: https://github.com/egohygiene/mindgarden/pull/223
   live:
     status: verified
-    observed_at: '2026-12-22T15:26:42+00:00'
-    default_branch_revision: 56c89a90fa263d0555e0de4cd32cf18f6854a5fc
+    observed_at: '2026-12-22T17:35:26+00:00'
+    default_branch_revision: 9394fff1f21317df06ca00a721230f759e46053f
     issue_state: open
     pull_request_state: draft
-    notes: 'Remaining acceptance is in #213. The test evidence is local. GitHub reported zero Actions runs for the qualified head.'
+    notes: 'The live handoff is tracked in #213. GitHub reports zero Actions runs for this branch.'
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-22T15:26:42+00:00'
+  reviewed_at: '2026-12-22T17:35:26+00:00'
   reviewed_by: Codex with independent contributor review
   evidence:
   - command: >-
-      python -m unittest tests.test_v1_contracts tests.test_garden_packages tests.test_package
-      tests.test_public_bundle_context tests.test_rendered_federation tests.test_local_federation -q
+      PYTHONPATH=src python -B -m unittest --verbose
+      experiments.incremental_updates.test_model experiments.incremental_updates.test_compaction
     outcome: passed
-    notes: '40 tests passed on each of Python 3.12.14 and 3.13.5 (154.822s and 128.103s). The new lock schema is in the registry and its synthetic example passes Draft 2020-12 validation. The CLI inventory covers 80 command paths.'
-    observed_at: '2026-12-22T15:26:42+00:00'
+    notes: 'Clean archive of 7f29fa0. All 13 cases passed on Python 3.12.14 (0.010s) and 3.13.5 (0.012s), with zero skips.'
+    observed_at: '2026-12-22T17:35:26+00:00'
   - command: >-
-      PYTHONPATH=src python -m unittest tests.test_drive_capture tests.test_drive_credentials
-      tests.test_drive_normalization tests.test_drive_review_refresh tests.test_drive_private_git
+      PYTHONPATH=src python -B -m unittest tests.test_package tests.test_dependency_builds
+      tests.test_drive_review_refresh tests.test_routing_lifecycle -q
     outcome: passed
-    notes: '35 tests passed on each interpreter at e8280b7 (109.073s and 101.342s). The tested Drive files are byte-identical in the candidate.'
-    observed_at: '2026-12-22T15:26:42+00:00'
-  - command: python -m unittest tests.test_research tests.test_research_relevance -q
+    notes: 'All 36 regression tests passed from the same clean archive on 3.12.14 (81.602s) and 3.13.5 (79.362s), with zero skips.'
+    observed_at: '2026-12-22T17:35:26+00:00'
+  - command: ruff check experiments/incremental_updates && ruff format --check experiments/incremental_updates
     outcome: passed
-    notes: '12 tests passed on each interpreter at 7f02a3e (27.878s and 28.114s). Research code and test fixtures are byte-identical in the candidate.'
-    observed_at: '2026-12-22T15:26:42+00:00'
-  - command: PYTHONPATH=src python -B -m unittest experiments.scoped_linked_data.test_projection -q
-    outcome: passed
-    notes: 'Four tests passed on each interpreter at 6c39e67. The offline RDFLib 7.5.0 checker in the evaluation guide reconstituted all 72 triples on both. The two representations used 13,138 bytes of the 16,384-byte ceiling.'
-    observed_at: '2026-12-22T15:26:42+00:00'
-  - command: >-
-      python -m build --no-isolation --sdist --wheel --outdir .cache/dist
-    outcome: passed
-    notes: 'Clean Git archives of 92ec9eb built on both Pythons. An archive of 0815fe2 rebuilt on 3.12, the isolated wheel passed version, validate, verify and package lock smoke, and tests.test_distribution passed both cases.'
-    observed_at: '2026-12-22T15:26:42+00:00'
-  - command: >-
-      python -S scripts/mapped_drive_consultation_demo.py --workspace "$fixture_workspace/capture"
-      --require-source --check-golden && python -S scripts/research_roles_demo.py
-      --workspace "$fixture_workspace/research" --require-source --check-golden
-    outcome: passed
-    notes: 'Clean source at 92ec9eb passed on 3.13 and the isolated wheel passed both golden replays with -I and --require-installed on 3.12. The reports were byte-identical. The later runtime edits are formatting-only, verified by comparing Python syntax trees.'
-    observed_at: '2026-12-22T15:26:42+00:00'
-  - command: python -m unittest discover --start-directory tests --verbose
-    outcome: limited
-    notes: 'The exploratory run on the earlier snapshot was stopped after the candidate gained its lock schema inventory fixture. The full exact-candidate suites remain on the issue 213 final checklist.'
-    observed_at: '2026-12-22T15:26:42+00:00'
+    notes: 'Ruff 0.15.22 passed on all four files. Python 3.12 and 3.13 compilation and git diff --check also passed.'
+    observed_at: '2026-12-22T17:35:26+00:00'
   environment_limitations:
-  - Local Linux with synthetic sources. Native platform and manual accessibility acceptance remain in issue 213.
-  - Live OAuth, actual model execution, confidential runtime and private consumer data require separate owner approval and evidence.
+  - The simulated atomic commit is process-local. Real crash durability, authenticated scope and adapter capabilities remain part of the live handoff.
+  - The experiment retains the full journal and tests an in-memory projection checkpoint.
 privacy:
   classification: public-repository
   contains_sensitive_data: false
   redactions:
-  - Private account, location and credential details omitted.
+  - Fixture writers, evidence and changes are fictional.
   excluded:
   - secrets-and-credentials
   - private-conversation-text
@@ -141,24 +118,23 @@ privacy:
 
 # Mindgarden continuity
 
-## Selected source and context workflow
+## Incremental Garden update and replay
 
-[Draft #222](https://github.com/egohygiene/mindgarden/pull/222) builds on merged
-[#221](https://github.com/egohygiene/mindgarden/pull/221).
-The [acceptance map](docs/86-workflow-closeout.md) records the delivered local
-checkpoints, source and query ownership, and the live integration gates.
-The 91 focused tests passed on each supported Python across four suites.
-The clean source and installed wheel produced byte-identical fictional
-capture-to-packet and scoped research reports. The installed package commands
-also inspected and selected an exact synthetic rendered garden.
+[Draft #223](https://github.com/egohygiene/mindgarden/pull/223) records the
+[#217 design and offline experiment](docs/evaluations/incremental-garden-replay.md).
+The tests exercise two simultaneous writers, safe retry of independent events,
+conflict review, inbox recovery, and authorized catch-up across a 16-event
+rollup. Thirteen experiment tests and 36 adjacent regression tests pass on
+each supported Python from a clean archive.
 
-The [selected workflow section in #213](https://github.com/egohygiene/mindgarden/issues/213#selected-source-and-context-workflow)
-carries the live Drive, provider, private pilot, package distribution and format
-disposition work. #161 remains the Studio pilot, #205 depends on approved store
-population, and #90's completed synthetic scope stands.
+The [closeout checklist](https://github.com/egohygiene/mindgarden/issues/213)
+carries the live cursor handoff to #216 after Mindcap #33 supplies verified work
+history. An optional writer adapter needs its own authorization and durability
+proof. Production behavior and ADR dispositions retain their existing authority.
 
 ## Resume
 
-Review #222 and verify the merged tree after approval. Use #213 for the selected
-pilot and deferred verification. The formal release and legacy archive/Empathy
-acceptance stay in its [final outcome](https://github.com/egohygiene/mindgarden/issues/213#final-outcome).
+Review #223 and verify its merged tree on approval. The next independent
+prototype is [#210](https://github.com/egohygiene/mindgarden/issues/210). A
+fictional timeline, scoped research and reviewed sharing rehearsal can use
+existing records and leave #205's actual private relationship scan separate.
