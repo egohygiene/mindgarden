@@ -84,6 +84,45 @@ class DecisionRelationshipTests(unittest.TestCase):
         self.assertEqual(inherited["review"], "upstream-human-disposition")
         self.assertEqual(result["authority"], "upstream-assertions-only")
 
+    def test_lineage_requires_the_owners_directed_relationship(self):
+        edge = next(
+            item
+            for item in self.snapshot["graph"]["relationships"]
+            if item["type"] == "supersedes"
+        )
+        self.assertTrue(self.project()["backlinks"][edge["target"]])
+        for direction in (None, "undirected", "reverse"):
+            with self.subTest(direction=direction):
+                if direction is None:
+                    edge.pop("direction")
+                else:
+                    edge["direction"] = direction
+                result = self.project()
+                self.assertFalse(result["backlinks"][edge["target"]])
+                self.assertFalse(
+                    any(item["type"] == "supersedes" for item in result["edges"])
+                )
+                self.assertTrue(
+                    any(node["status"] == "superseded" for node in result["nodes"])
+                )
+
+    def test_duplicate_identity_cannot_hide_behind_filtered_metadata(self):
+        original = deepcopy(self.snapshot)
+        for collection in ("sources", "entities"):
+            for excluded in ({"visibility": "private"}, {"freshness": "stale"}):
+                with self.subTest(collection=collection, excluded=excluded):
+                    self.snapshot = deepcopy(original)
+                    records = self.snapshot["graph"][collection]
+                    records.append(
+                        {**records[0], **excluded, "title": "PRIVATE-DUPLICATE-CANARY"}
+                    )
+                    with self.assertRaisesRegex(
+                        ContractError,
+                        "^DECISIONS_INPUT: incompatible owner metadata; "
+                        "no partial projection emitted$",
+                    ):
+                        self.project()
+
     def test_provider_observation_and_immutable_commit_pin_are_not_conflated(self):
         result = self.project()
         issue = next(item for item in result["artifacts"] if item["kind"] == "issue")

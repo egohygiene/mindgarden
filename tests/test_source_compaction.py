@@ -2,7 +2,7 @@
 
 from copy import deepcopy
 from argparse import Namespace
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta, timezone
 from io import StringIO
 import json
@@ -32,6 +32,7 @@ from mindgarden.application.source_evidence import resolve_source_evidence
 from mindgarden.domain.contracts import ContractRegistry, canonical_json, digest_bytes
 from mindgarden.domain.scope import local_scope
 from mindgarden.domain.validation import ContractError
+from mindgarden.interfaces.cli import main
 from tests.compaction_fixture import FIXTURES, capture_fixture, create_fixture, cli
 from tests.support_v1 import write_json, write_session
 
@@ -99,6 +100,85 @@ class SourceCompactionTests(unittest.TestCase):
         citation["source"]["revision"] = "sha256:" + "0" * 64
         with self.assertRaisesRegex(ContractError, "SOURCE_GRANT"):
             resolve_source_evidence(self.context, **citation)
+
+    def test_cli_denies_mixed_grants_before_opening_any_source_body(self):
+        denied = deepcopy(self.citation)
+        denied["source"]["id"] = "zz-denied-canary-source"
+        self.plan["nodes"][1]["statements"][0]["evidence"].append(denied)
+        self.assertLess(canonical_json(self.citation), canonical_json(denied))
+        authored = self.root / "mixed-grants-plan.json"
+        write_json(authored, self.plan)
+
+        with (
+            patch.object(
+                QueryContext, "snapshots", side_effect=AssertionError("Source bodies opened")
+            ),
+            redirect_stdout(StringIO()) as output,
+            redirect_stderr(StringIO()) as errors,
+        ):
+            status = main(
+                [
+                    "compaction",
+                    "preview",
+                    "--source-only",
+                    "--input",
+                    str(authored),
+                    "--local-config",
+                    str(self.fixture["configuration"]),
+                    "--scope",
+                    str(self.path),
+                    "--diagnostic-format",
+                    "json",
+                ]
+            )
+        self.assertEqual(status, 3)
+        self.assertEqual(output.getvalue(), "")
+        report = json.loads(errors.getvalue())
+        self.assertEqual(report["diagnostics"][0]["code"], "SOURCE_GRANT")
+        self.assertNotIn("denied-canary", errors.getvalue())
+        self.assertNotIn(str(self.root), errors.getvalue())
+
+    def test_source_only_preview_resolves_unique_citations_in_one_bounded_batch(self):
+        other = next(
+            citation
+            for source in self.fixture["imported"]["inputs"]["normalized_sources"]
+            for citation in source["evidence"]
+            if citation["source"] != self.citation["source"]
+        )
+        self.session["source_grants"].append(other["source"])
+        self.plan["nodes"][1]["statements"][0]["evidence"].insert(0, other)
+        self.refresh()
+
+        with patch.object(
+            self.context, "snapshots", wraps=self.context.snapshots
+        ) as snapshots:
+            report = self.preview()
+        snapshots.assert_called_once_with()
+        self.assertEqual(report["metrics"]["exact_citations_verified"], 2)
+        self.assertEqual(
+            [{field: item[field] for field in self.citation} for item in report["evidence"]],
+            sorted([self.citation, other], key=canonical_json),
+        )
+        self.assertEqual(self.preview(), report)
+
+        # Keep both source grants within budget, then request a third exact span.
+        entire_source = {
+            "source": self.citation["source"],
+            "locator": "artifact",
+            "content_sha256": self.citation["source"]["revision"].removeprefix("sha256:"),
+        }
+        self.plan["nodes"][1]["statements"][0]["evidence"].append(entire_source)
+        self.session["budgets"]["max_candidates"] = 2
+        self.refresh()
+        with (
+            patch.object(
+                self.context, "snapshots", side_effect=AssertionError("Source bodies opened")
+            ),
+            self.assertRaisesRegex(ContractError, "SOURCE_GRANT"),
+        ):
+            self.preview()
+        self.assertEqual(self.before, garden_fingerprint(self.fixture["garden"]))
+        self.assertEqual(self.original, self.fixture["archive"].read_bytes())
 
     def test_missing_capability_public_networked_and_stale_grants_fail_closed(self):
         original = deepcopy(self.session)

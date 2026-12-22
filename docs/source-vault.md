@@ -125,17 +125,28 @@ the coordination guarantee. Registry-managed adapter migration uses its own
 
 Kernel-held writer leases serialize puts and recovery operations and release on
 process exit. Their private empty lease files remain beside vault roots and are
-not exported. Reads verify immutable objects. Audit distinguishes a verified empty
-inventory from missing expected objects by checking supplied garden references.
-Unrecognized inventory state fails export; no automatic garbage collection runs.
-Process-level failure and retry are tested; power-loss/filesystem recovery and
-broader platform assurance remain unverified.
+not exported. A put stages bytes in a private directory within the destination
+bucket and publishes the immutable object by an atomic hard link. Killing the
+writer while staging or before the link leaves the expected object missing.
+Killing it after the link preserves the verified object. The staging bytes remain private and outside
+the committed inventory and backups. A fresh process can retry the same content,
+verify the original objects, and export and restore the committed inventory.
 
-The tests in `tests/test_vault_recovery.py` cover reproducibility, relocation,
-restore, missing/corrupt states, stale plans, unsafe/occupied targets, writer
-contention and failed-rebind retry. The full #45 asset/triage, retention,
-encryption/provider migration and runtime assurance criteria remain open, together
-with #30 registry lifecycle and #35 confidential PDF/document conformance.
+Reads verify immutable objects. Audit distinguishes verified inventory from
+missing expected objects by checking supplied garden references. It ignores only
+the recognized private staging layout. Unknown entries and symlinks still fail
+verification, including unrecognized temporary files left directly in object
+buckets by older writers. An unreadable directory fails verification. The filesystem adapter preserves interrupted staging
+for inspection and runs no automatic garbage collection. The hard-termination
+replay covers process failure on Linux. Power-loss and broader platform recovery
+remain separate qualification work.
+
+`tests/test_local_vault.py` covers termination before and after the publish link.
+`tests/test_vault_recovery.py` covers reproducibility, relocation, restore,
+missing/corrupt states, stale plans, unsafe/occupied targets, writer contention
+and failed-rebind retry. Existing asset tests cover reviewed non-destructive
+triage. Approved-copy, destructive retention, encrypted/remote integration and
+runtime assurance remain under [#213](https://github.com/egohygiene/mindgarden/issues/213).
 
 ### Drive-backed evidence after rebind
 

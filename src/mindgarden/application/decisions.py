@@ -112,8 +112,6 @@ def public_sources(graph):
             )
             if pin is None or pin[1] != source.get("revision"):
                 continue
-        if source["id"] in sources:
-            raise ValueError()
         sources[source["id"]] = source
     return sources
 
@@ -165,8 +163,6 @@ def related_artifacts(graph, nodes, sources, represented_commit, selected):
         evidence = canonical_sources(item, sources)
         if not evidence:
             continue
-        if item["id"] in candidates or item["id"] in nodes:
-            raise ValueError()
         candidates[item["id"]] = {
             "id": item["id"],
             "key": item["key"],
@@ -273,6 +269,17 @@ def project_decisions(
             for key in ("sources", "entities", "relationships")
         ):
             raise ValueError()
+        # Validate referenced identities before filtering out ambiguous metadata.
+        for records in (graph["sources"], graph["entities"]):
+            identities = [record["id"] for record in records]
+            if (
+                any(
+                    not isinstance(identity, str) or not identity
+                    for identity in identities
+                )
+                or len(set(identities)) != len(identities)
+            ):
+                raise ValueError()
         sources = public_sources(graph)
         nodes = {}
         for item in graph["entities"]:
@@ -320,8 +327,6 @@ def project_decisions(
             ):
                 continue
             identity = item["id"]
-            if identity in nodes:
-                raise ValueError()
             nodes[identity] = {
                 "id": identity,
                 "key": item["key"],
@@ -357,6 +362,7 @@ def project_decisions(
             relationship = item["type"].replace("_", "-")
             if (
                 relationship in RELATIONSHIPS
+                and item.get("direction") == "directed"
                 and item["source"] in nodes
                 and item["target"] in nodes
                 and item.get("assertion") in {"authoritative", "inferred"}

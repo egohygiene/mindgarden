@@ -7,21 +7,23 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-22T01:07:00+00:00'
+  updated_at: '2026-12-22T01:31:58+00:00'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Complete the bounded public resource lookup evaluation and preserve provider ownership and launch scope.
+  purpose: Consolidate the remaining Decisions, private vault, and compaction acceptance while preserving local
+    evidence.
   includes:
-  - fictional public resource lookup
-  - provider and authorization evidence
-  - revision and freshness verification
+  - caller-owned Decisions preview
+  - typed public ADR identity checks
+  - vault interruption recovery
+  - source-only compaction authorization
   excludes:
   - real private corpus or credentials
-  - production provider integration
-  - hosted workflow execution
+  - production publication and hosted workflows
+  - ADR ratification and destructive retention
   precedence:
   - user-and-runtime-instructions
   - scoped-repository-instructions
@@ -31,71 +33,87 @@ scope:
   canonical_sources:
   - AGENTS.md
   - ROADMAP.md
-  - docs/federation.md
-  - docs/evaluations/contextual-resource-lookup.md
+  - docs/43-46-closeout.md
+  - docs/adr-projections.md
+  - docs/source-vault.md
+  - docs/compaction-retention.md
   - docs/open-issue-coverage.md
 work:
-  objective: Reuse the bounded local lookup and record the exact requirements for a future owner-produced Akashic
-    projection.
+  objective: 'Finish locally verifiable fixes and carry forward each outstanding owner or private-pilot acceptance
+    to #213.'
   success_conditions:
-  - Verify an exact fictional referral and fail-closed lookup states locally.
-  - Keep Akashic producer ownership and external acceptance gates explicit.
+  - Keep exact reviewed source and publication boundaries.
+  - Record independent local tests, the browser findings and each live acceptance gate.
   active_issue:
     provider: github
-    id: egohygiene/mindgarden#209
-    url: https://github.com/egohygiene/mindgarden/issues/209
+    id: egohygiene/mindgarden#213
+    url: https://github.com/egohygiene/mindgarden/issues/213
   next:
     kind: action
-    id: review-contextual-resource-evaluation
+    id: review-decisions-vault-retention-closeout
     readiness: ready
-    description: "Review the #209 evidence. For a bounded implementation follow-up, exercise #45 separate-process\
-      \ local vault recovery. Resume #216 after the Mindcap #33 bundle is available and keep #217\u2019s design\
-      \ distinct from live writes."
+    description: 'Review draft #220 and verify the merged revision after approval. Resolve the owner-specific issues
+      in #213. The selected private pilot remains under #20 and architecture dispositions under #42.'
     references:
-    - https://github.com/egohygiene/mindgarden/issues/209
+    - https://github.com/egohygiene/mindgarden/pull/220
     - https://github.com/egohygiene/mindgarden/issues/213
-    - https://github.com/egohygiene/mindgarden/issues/45
-    - docs/evaluations/contextual-resource-lookup.md
+    - https://github.com/egohygiene/mindgarden/issues/20
+    - https://github.com/egohygiene/mindgarden/issues/42
+    - docs/43-46-closeout.md
     depends_on: []
 state:
   base:
     ref: refs/heads/main
-    revision: db0d7d98736ba2e9491cb08cbd7fe03a34b7b889
-    verified_at: '2026-12-22T01:07:00+00:00'
+    revision: 92bb9739c8c84e6f3179d00f809e3535e950e819
+    verified_at: '2026-12-22T01:31:58+00:00'
   candidate:
-    branch: experiment/209-resource-lookup
-    revision: f637341247c06c022239f098b76a268206e42b03
+    branch: fix/43-46-closeout
+    revision: 47bf0322e72f8f11617fb066b100e6edd7a44f9b
     handoff_state: ready-for-review
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#219
-      url: https://github.com/egohygiene/mindgarden/pull/219
+      id: egohygiene/mindgarden#220
+      url: https://github.com/egohygiene/mindgarden/pull/220
   live:
     status: verified
-    observed_at: '2026-12-22T01:07:00+00:00'
-    default_branch_revision: db0d7d98736ba2e9491cb08cbd7fe03a34b7b889
+    observed_at: '2026-12-22T01:31:58+00:00'
+    default_branch_revision: 92bb9739c8c84e6f3179d00f809e3535e950e819
     issue_state: open
     pull_request_state: draft
-    notes: '#218 merged with skip CI, closed #207, and its branch was deleted. #209 is a synthetic evaluation.'
+    notes: "The #43\u2013#46 closure is a consolidation. #213 retains all remaining approval, live consumer, platform,\
+      \ and private-pilot evidence."
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-22T01:07:00+00:00'
+  reviewed_at: '2026-12-22T01:31:58+00:00'
   reviewed_by: Codex with independent review
   evidence:
-  - command: PYTHONPATH=src python3.12 -m unittest tests.test_public_resource_discovery tests.test_federation tests.test_public_bundle_context
-      tests.test_local_federation tests.test_research -q
+  - command: PYTHONPATH=src python3.12 -m unittest tests.test_decisions tests.test_decision_relationships tests.test_portal
+      tests.test_local_vault tests.test_vault_recovery tests.test_vault_migration tests.test_storage_adapters tests.test_mixed_vault_workflow
+      tests.test_assets tests.test_archive_diagrams tests.test_compaction tests.test_compaction_refresh tests.test_source_compaction
+      -q
     outcome: passed
-    observed_at: '2026-12-22T01:07:00+00:00'
-    notes: 50 tests in 118.908s on Python 3.12.14. The equivalent Python 3.13.5 command passed 50 tests in 116.438s.
-  - command: ruff check tests/test_public_resource_discovery.py && ruff format --check tests/test_public_resource_discovery.py
-      && git diff --check
+    notes: 122 tests in 278.213s on Python 3.12.14. Same command with python3.13 passed 122 tests in 269.560s.
+    observed_at: '2026-12-22T01:31:58+00:00'
+  - command: python3.12 scripts/verify_decision_relationships.py --owner-sources <pinned-owner-checkouts> --require-source
+      | cmp - tests/fixtures/decisions/owner-proof.json
     outcome: passed
-    observed_at: '2026-12-22T01:07:00+00:00'
-    notes: Synthetic test lint, formatting and patch checks passed.
+    notes: Byte-for-byte agreement with the native owner receipt. The same command passed with Python 3.13.5.
+    observed_at: '2026-12-22T01:31:58+00:00'
+  - command: python3.12 scripts/check_decisions_preview_browser.py --owner-sources <pinned-owner-checkouts> --chromium
+      /usr/bin/chromium --axe-script <axe-core>/axe.min.js --output-directory <new-private-preview>
+    outcome: failed
+    notes: Exit 1 for the shared inherited revision label, inferred edge label and three axe landmark rules. 22
+      files rebuilt identically. Sibling routes remained byte-exact. No horizontal overflow. Filter, deep link,
+      comparison, keyboard and print checks ran locally.
+    observed_at: '2026-12-22T01:31:58+00:00'
+  - command: python3.12 -m compileall -q src scripts tests && git diff --check 92bb973...HEAD
+    outcome: passed
+    notes: Integrated syntax and patch checks. No paid or hosted jobs ran.
+    observed_at: '2026-12-22T01:31:58+00:00'
   environment_limitations:
-  - The replay is synthetic and offline. The Akashic public artifact inspection establishes existing formats, not
-    producer acceptance or a live Mindgarden session.
+  - 'Synthetic local proof only. Authorized publication, private pilot, native-platform/power-loss tests and shared
+    runtime acceptance remain in #213.'
 privacy:
   classification: public-repository
   contains_sensitive_data: false
@@ -113,12 +131,12 @@ privacy:
 
 # Mindgarden continuity
 
-## Current checkpoint
+## Decisions, vault, and retention closeout
 
-[Merged #218](https://github.com/egohygiene/mindgarden/pull/218) closed #207 with `[skip ci]`. Main `db0d7d9` has the exact reviewed tree and the evaluation branch was deleted. The [immutable memory report](https://github.com/egohygiene/mindgarden/blob/db0d7d98736ba2e9491cb08cbd7fe03a34b7b889/docs/evaluations/reviewed-memory.md) records the keep decision.
+[Draft #220](https://github.com/egohygiene/mindgarden/pull/220) includes the bounded local fixes and [acceptance map](docs/43-46-closeout.md) for #43, #44, #45 and #46. Their outstanding requirements are in [#213](https://github.com/egohygiene/mindgarden/issues/213). This is a consolidation and leaves #20 and #42 open for actual pilot and policy acceptance.
 
-[Draft #219](https://github.com/egohygiene/mindgarden/pull/219) completes the bounded [#209](https://github.com/egohygiene/mindgarden/issues/209) evaluation. The offline replay uses a fictional public resource and proves exact citation, deterministic lookup, no match, missing bundle, stale revision, denied scope before reading, and an expired read boundary. Akashic owns the public catalog and Atlas. Its live interoperability contract under #174/#176 remains on [#213](https://github.com/egohygiene/mindgarden/issues/213). See the [evaluation and reproduction commands](docs/evaluations/contextual-resource-lookup.md).
+The combined local suite passed 122 tests on both supported Python versions. The pinned shared Decisions input proof matched byte-for-byte. The Chromium preview retained 22 identical files, detected no overflow, and reproduced the shared revision, inferred link and landmark findings recorded in #213. Local source vault tests exercised interrupted writes during staging and before and after publishing an immutable object. Source-only compaction now authorizes all exact spans and the aggregate request before opening evidence.
 
 ## Resume
 
-Review #209. The next bounded engineering slice is [#45](https://github.com/egohygiene/mindgarden/issues/45) process-interruption recovery on the local vault. [#216](https://github.com/egohygiene/mindgarden/issues/216) awaits the verified Mindcap #33 bundle for its real handoff. [#217](https://github.com/egohygiene/mindgarden/issues/217) can rehearse its protocol on synthetic data without authorizing production writes.
+Review draft #220, verify the reviewed merge when authorized, and use the [consolidated checklist](https://github.com/egohygiene/mindgarden/issues/213) for owner gates. Keep the pending private pilot and public deployment in their separate approval paths. [Merged #219](https://github.com/egohygiene/mindgarden/pull/219) closed #209 and remains the baseline of this checkpoint.

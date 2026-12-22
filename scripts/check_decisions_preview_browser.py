@@ -8,10 +8,11 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import re
+import shutil
 import sys
 from tempfile import TemporaryDirectory
 from threading import Thread
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import parse_qs, urljoin, urlsplit
 
 from verify_decision_relationships import FIXTURES, ROOT, module, verify
 
@@ -103,6 +104,35 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
+def inspect_controls(page, nodes, expect):
+    inherited = next(node for node in nodes if node["decision_scope"] == "organization")
+    local = next(node for node in nodes if node["status"] == "superseded")
+    visible_cards = page.locator("[data-decision-record]:visible")
+    scope = page.get_by_role("combobox", name="Authority", exact=True)
+    scope.select_option("organization")
+    expect(visible_cards).to_have_count(1)
+    expect(visible_cards).to_have_attribute("data-entity-id", inherited["id"])
+    assert parse_qs(urlsplit(page.url).query)["scope"] == ["organization"]
+    assert page.reload().ok
+    expect(scope).to_have_value("organization")
+    expect(visible_cards).to_have_count(1)
+    scope.select_option("all")
+    expect(visible_cards).to_have_count(len(nodes))
+
+    first = page.get_by_role("combobox", name="First decision")
+    second = page.get_by_role("combobox", name="Second decision")
+    first.select_option(inherited["id"])
+    second.select_option(local["id"])
+    comparison = page.get_by_role("table", name="Projected decision comparison")
+    expect(comparison.get_by_role("link", name=inherited["title"])).to_be_visible()
+    expect(comparison.get_by_role("link", name=local["title"])).to_be_visible()
+    page.get_by_role("button", name="Swap", exact=True).click()
+    assert page.reload().ok
+    expect(first).to_have_value(local["id"])
+    expect(second).to_have_value(inherited["id"])
+    expect(comparison).to_be_visible()
+
+
 def inspect_preview(portal, chromium, axe_script):
     from playwright.sync_api import expect, sync_playwright
 
@@ -114,8 +144,6 @@ def inspect_preview(portal, chromium, axe_script):
     worker.start()
     origin = f"http://127.0.0.1:{server.server_port}"
     audits = []
-    inherited_revision_label_matches = None
-    inferred_relationship_label_matches = None
     unexpected = []
 
     def route_request(route):
@@ -137,13 +165,14 @@ def inspect_preview(portal, chromium, axe_script):
                 assert page.goto(origin + "/intelligence/decisions/").ok
                 cards = page.locator("[data-decision-record]")
                 expect(cards).to_have_count(len(expected["nodes"]))
+                inherited_revisions = []
                 for node in expected["nodes"]:
                     card = page.locator(f'[data-entity-id="{node["id"]}"]')
                     link = card.get_by_role("link", name="Open canonical ADR")
                     expect(link).to_have_attribute("href", node["source"])
                     revision = card.locator(".ri-decision__source code").inner_text()
                     if node["decision_scope"] == "organization":
-                        inherited_revision_label_matches = (
+                        inherited_revisions.append(
                             revision == node["represented_commit"][:12]
                         )
                     else:
@@ -194,12 +223,28 @@ def inspect_preview(portal, chromium, axe_script):
                 )
                 page.add_script_tag(path=axe_script)
                 audit = page.evaluate(
-                    "async () => { const { violations, incomplete } = await axe.run(); return {violations: violations.map(x => x.id), incomplete: incomplete.map(x => x.id)}; }"
+                    """async () => {
+                        const { violations, incomplete } = await axe.run();
+                        return {
+                            violations: violations.map(rule => rule.id),
+                            violation_targets: Object.fromEntries(violations.map(rule => [
+                                rule.id, rule.nodes.map(node => node.target)
+                            ])),
+                            incomplete: incomplete.map(rule => rule.id)
+                        };
+                    }"""
                 )
                 audit["viewport"] = width
                 audit["horizontal_overflow"] = page.evaluate(
                     "document.documentElement.scrollWidth - innerWidth"
                 )
+                audit["inherited_revision_label_matches_canonical_link"] = (
+                    bool(inherited_revisions) and all(inherited_revisions)
+                )
+                audit["inferred_relationship_label_matches_projection"] = (
+                    inferred_relationship_label_matches
+                )
+                inspect_controls(page, expected["nodes"], expect)
                 audits.append(audit)
                 page.close()
 
@@ -209,6 +254,10 @@ def inspect_preview(portal, chromium, axe_script):
             expect(page.get_by_role("link", name="Open canonical ADR")).to_have_count(
                 len(expected["nodes"])
             )
+            page.emulate_media(media="print")
+            expect(page.locator("[data-decision-compare]")).to_be_hidden()
+            expect(page.get_by_role("link", name="Open canonical ADR").first).to_be_visible()
+            page.emulate_media(media="screen")
             for route, expected_text in (
                 ("empty", "No ADRs projected"),
                 ("unavailable", "Observatory decision history unavailable"),
@@ -228,7 +277,7 @@ def inspect_preview(portal, chromium, axe_script):
         worker.join()
         server.server_close()
     assert not unexpected, "Unexpected browser network destination"
-    return audits, inherited_revision_label_matches, inferred_relationship_label_matches
+    return audits
 
 
 def main():
@@ -236,14 +285,28 @@ def main():
     parser.add_argument("--owner-sources", type=Path, required=True)
     parser.add_argument("--chromium", required=True)
     parser.add_argument("--axe-script", type=Path, required=True)
+    parser.add_argument(
+        "--output-directory", type=Path,
+        help="Retain the synthetic static preview in a new directory",
+    )
     args = parser.parse_args()
     sys.path.insert(0, str(ROOT / "src"))
+    output = args.output_directory.absolute() if args.output_directory else None
+    if output is not None and (
+        not output.parent.is_dir()
+        or output.exists()
+        or any(path.is_symlink() for path in (output, *output.parents))
+    ):
+        parser.error("Choose a new preview directory under an existing directory without symlinks")
     with TemporaryDirectory(prefix="mindgarden-decisions-preview-") as workspace:
         portal = Path(workspace)
         proof, preview = build_preview(args.owner_sources.absolute(), portal)
-        audits, revision, assertion = inspect_preview(
-            portal, args.chromium, args.axe_script.absolute()
-        )
+        if output is not None:
+            shutil.copytree(portal / "intelligence", output)
+            assert file_hashes(output) == preview
+        audits = inspect_preview(portal, args.chromium, args.axe_script.absolute())
+    revision = all(audit["inherited_revision_label_matches_canonical_link"] for audit in audits)
+    assertion = all(audit["inferred_relationship_label_matches_projection"] for audit in audits)
     print(
         json.dumps(
             {
@@ -253,6 +316,7 @@ def main():
                 "inherited_revision_label_matches_canonical_link": revision,
                 "inferred_relationship_label_matches_projection": assertion,
                 "owner_revisions": proof["owner_revisions"],
+                "preview_retained": output is not None,
                 "unchanged_sibling_routes": ["/decisions/", "/garden/", "/history/"],
             },
             indent=2,
