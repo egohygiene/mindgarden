@@ -3,9 +3,16 @@
 A Mindgarden package is a verified, rendered public garden supplied as a local
 directory. Its exact reference records the publisher's garden and canonical
 URI, the descriptor revision and checksum, and the rendered manifest revision
-and checksum. The rendered pages and agent entrypoint stay data. Selecting a
-package grants neither execution nor access to another garden. The publisher's
-actual terms determine reuse rights.
+and checksum. The rendered pages and agent entry point stay data. The live
+session controls access and execution authority. The publisher's terms determine
+reuse rights.
+
+The publisher's garden remains the canonical home for its reviewed knowledge.
+To write a derivative, create and review it in your own garden with a citation
+to the upstream revision. If the two accounts disagree, keep both attributions
+and review the disagreement. The project lock records which packages it can
+select. The publisher's index is rebuildable, and each query produces its own
+budgeted context pack.
 
 ## Choose a revision
 
@@ -57,9 +64,10 @@ mindgarden federation query --local-config "$bindings" --scope "$session" \
 
 The publisher garden must already be registered in the local bindings and
 authorized by the live session. Its current reviewed public metadata still
-governs what the query can include. The query rejects unselected or changed
-packages before opening their rendered bodies. Context packs carry the exact
-package references alongside the existing record citations and budget.
+governs what the query can include. The query checks selection, authority and
+the pinned manifest before opening rendered bodies, then verifies their
+checksums. Context packs carry the exact package references alongside the
+existing record citations and budget.
 
 The local checkpoint supports public rendered sites with exact immutable pins.
 Private or organization packages, publisher trust and license metadata,

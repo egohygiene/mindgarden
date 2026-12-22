@@ -168,6 +168,7 @@ class V1ContractTests(unittest.TestCase):
                 "federation-catalog-request",
                 "federation-catalog",
                 "garden-package",
+                "project-package-lock",
                 "federation-plan",
                 "registry",
                 "registry-view",

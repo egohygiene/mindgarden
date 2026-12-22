@@ -44,9 +44,12 @@ def read_rendered_bundle(directory: Path, expected_manifest_sha256: str, expecte
             raise ContractError("FEDERATION_INVALID: public package reference cannot preserve the supported contract")
         return bundle, package
     except OSError as error:
-        raise ContractError("FEDERATION_UNAVAILABLE: supplied rendered manifest cannot be opened safely") from error
+        raise ContractError(
+            "FEDERATION_UNAVAILABLE: supplied rendered manifest cannot be opened safely"
+        ) from error
     except ContractError as error:
-        if str(error).startswith("FEDERATION_"): raise
+        if str(error).startswith("FEDERATION_"):
+            raise
         code = "FEDERATION_UNAVAILABLE" if str(error).startswith("SITE_UNAVAILABLE") else "FEDERATION_INVALID"
         raise ContractError(code + ": supplied rendered discovery could not be verified") from error
     except (KeyError,TypeError,ValueError) as error:
