@@ -34,9 +34,11 @@ confidential processing, private projection qualification, and historical ADR
 adoption. The [coverage ledger](docs/open-issue-coverage.md) records each original
 issue, its implementation evidence, and its remaining work. That checklist also
 carries the remaining scope enforcement, infographic handoff, release convention,
-and OpenViking evaluation from #21, #27, #31, and #34. #19 stays open for 1.0,
-#20 for the approved private pilot and consumer acceptance, #42 for architecture
-decisions, and #40 for the broader self-hosted roadmap.
+and OpenViking evaluation from #21, #27, #31, and #34. The product, architecture,
+and hosted interface gates carried from #40, #42, and #47 are in the same
+checklist, with [local evidence and owner dependencies](docs/40-42-47-closeout.md).
+#19 tracks the formal release. #20 tracks the approved private pilot and consumer
+acceptance.
 
 The selected local workflow continues under #86 and #87. Review the existing
 brief proposal under #162, then qualify the bounded private indexing and refresh
