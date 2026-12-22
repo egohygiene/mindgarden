@@ -52,6 +52,11 @@ qualifies the proposed #217 event and cursor behavior with fictional writers.
 The #216 activity digest awaits the verified Mindcap work-history export. Its
 live read and any selected provider write proof are tracked in #213.
 
+The [fictional longitudinal profile](docs/evaluations/longitudinal-profile.md)
+exercises two separately scoped concerns, an effective-dated timeline, scoped
+research and reviewed question selection. #213 carries the canonical temporal
+field and live sharing decisions. #205 still requires approved private stores.
+
 ## Selected datastore milestone — 2026-12-12
 
 The [datastore and resync roadmap](docs/datastore-resync-roadmap.md) records the

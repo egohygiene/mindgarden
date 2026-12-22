@@ -170,5 +170,7 @@ Revisit at the stated event or by **2027-01-01**, whichever comes first.
    consumer evidence. #19 retains release acceptance.
 
 The #209 resource-lookup evaluation is merged and its live Akashic integration
-follows #213. #210–#212 remain discovery for longitudinal views, optional plugin
-distribution and measured workflow conformance. [Resource lookup evaluation](evaluations/contextual-resource-lookup.md) · [#210](https://github.com/egohygiene/mindgarden/issues/210) · [#211](https://github.com/egohygiene/mindgarden/issues/211) · [#212](https://github.com/egohygiene/mindgarden/issues/212)
+follows #213. #210 has a fictional longitudinal prototype with temporal qualifiers
+in a derived view. A canonical temporal contract still needs a separate decision.
+#211 and #212 remain discovery for optional plugin distribution and measured
+workflow conformance. [Resource lookup evaluation](evaluations/contextual-resource-lookup.md) · [Longitudinal prototype](evaluations/longitudinal-profile.md) · [#211](https://github.com/egohygiene/mindgarden/issues/211) · [#212](https://github.com/egohygiene/mindgarden/issues/212)
