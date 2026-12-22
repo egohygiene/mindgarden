@@ -141,32 +141,45 @@ The browser check reuses the same pinned Relay renderer and assets. It builds
 the synthetic snapshot under `/intelligence/` in a disposable portal. The 22
 files rebuild identically and the existing `/garden/`, `/decisions/`, and
 `/history/` siblings retain their exact bytes. The check exercised keyboard skip
-and supersession links, all three exact canonical ADR URLs, static reading with
-JavaScript disabled, and separate empty, unavailable, stale and partial states.
-A mismatched commit fails before rendering. The Decisions page SHA-256 is
+and supersession links, all three exact canonical ADR URLs, authority filtering
+with a reloadable URL, and a comparison whose swapped order survives reload.
+Canonical links remain visible with JavaScript disabled and with print CSS
+applied. Empty, unavailable, stale and partial states render separately, and a
+mismatched commit fails before rendering. The Decisions page SHA-256 is
 `86fc8ca6ab7a196ae860a50b1a725b515fac6ed698e8dd7796d067be6be9ff79`.
 
-The shared preview still has three issues. Its inherited ADR shows the enclosing
-snapshot commit in the revision label, while its source link points to the
-correct owning repository and commit. The Observatory view expands a tracked
-issue as an entity reference and drops the relationship's inferred assertion.
-Relay consequently displays the issue's authoritative state assertion for that
-row. Mindgarden preserves the inferred edge in its typed output. Chromium
-151.0.7922.173 with Playwright 1.62.0 and axe-core 4.10.3 found the same three
-landmark violations at 1440, 390, and 320 px (`landmark-no-duplicate-banner`,
-`landmark-unique`, and `region`) and reported `aria-prohibited-attr` and
-`color-contrast` for manual review. All widths had zero horizontal overflow.
-[Observatory Decisions projection](https://github.com/egohygiene/observatory/blob/7f399a0b32a1abdd1283ef8bf06b8c3cda703636/src/observatory/intelligence.py#L532)
-· [Relay renderer](https://github.com/egohygiene/relay/blob/5de708368b42601e140c58f4ab8f305fe2dc5c82/actions/repository-intelligence/scripts/generate_repository_intelligence_site.py#L1631)
+Relay's decision card uses the enclosing snapshot commit for its visible
+revision label. The inherited ADR still links to its correct owning repository
+and pinned commit.
+[Relay decision card](https://github.com/egohygiene/relay/blob/5de708368b42601e140c58f4ab8f305fe2dc5c82/actions/repository-intelligence/scripts/generate_repository_intelligence_site.py#L1732)
 
-Run the focused checks with the owner sources prepared as above. The first two
-commands exit 0. The Chromium command reports the observed gaps and exits 1.
-It uses an installed Playwright package, a local Chromium executable, and a
-local axe-core bundle. Browser requests stay on loopback.
+Observatory's Decisions view expands a tracked issue into an entity reference,
+dropping the relationship's inferred assertion. Relay consequently shows the
+issue's authoritative state assertion for the row. Mindgarden's typed
+projection preserves the inferred edge.
+[Observatory Decisions projection](https://github.com/egohygiene/observatory/blob/7f399a0b32a1abdd1283ef8bf06b8c3cda703636/src/observatory/intelligence.py#L532)
+
+Chromium 151.0.7922.173 with Playwright 1.62.0 and axe-core 4.10.3 found the same
+three landmark violations at 1440, 390, and 320 px. Relay's shell exposes two
+banner landmarks (`landmark-no-duplicate-banner` and `landmark-unique`), and its
+command-bar controls sit outside the page landmarks (`region`). All widths had
+zero horizontal overflow. `aria-prohibited-attr` and `color-contrast` require
+manual review. The report includes the failing node selectors and both
+provenance results for each viewport.
+[Relay page shell](https://github.com/egohygiene/relay/blob/5de708368b42601e140c58f4ab8f305fe2dc5c82/actions/repository-intelligence/scripts/generate_repository_intelligence_site.py#L2417)
+
+Run the focused checks with the owner sources prepared as above. The Chromium
+command reports the observed gaps and exits 1. It uses an installed Playwright
+package, a local Chromium executable, and a local axe-core bundle. Browser
+requests stay on loopback. The optional output directory must be a new path
+under an existing directory without symlinks. The check saves the byte-verified
+static preview before the browser audit, so `decisions/index.html` remains
+available for local inspection even when browser checks fail.
 
 ```bash
 export DECISIONS_OWNER_SOURCES="/path/to/pinned/owner-sources"
 export DECISIONS_AXE_SCRIPT="/path/to/axe.min.js"
+export DECISIONS_PREVIEW="/path/to/existing/scratch/new-decisions-preview"
 PYTHONPATH=src python -m unittest tests.test_decisions tests.test_decision_relationships tests.test_portal -q
 set -o pipefail
 python scripts/verify_decision_relationships.py \
@@ -174,10 +187,14 @@ python scripts/verify_decision_relationships.py \
   | cmp - tests/fixtures/decisions/owner-proof.json
 python scripts/check_decisions_preview_browser.py \
   --owner-sources "$DECISIONS_OWNER_SOURCES" --chromium /usr/bin/chromium \
-  --axe-script "$DECISIONS_AXE_SCRIPT"
+  --axe-script "$DECISIONS_AXE_SCRIPT" --output-directory "$DECISIONS_PREVIEW"
 ```
 
-The preview uses the supported owner read-model fixture. Live `/decisions/`
-composition, manual accessibility acceptance, historical ADR migration and
-human dispositions remain with #43, #41 and #42. #44 retains broader narrative,
-relationship and private/inherited authority criteria.
+The local proof uses a pinned synthetic read-model fixture. The pull-request
+workflow uses its own Relay revision. Its historical successful run has no
+retained artifact available for inspection. Live `/decisions/` composition,
+current pull-request artifact evidence and manual accessibility acceptance
+remain with #43. Historical migration now lives in #213, and human decision
+dispositions remain with #42. #44 tracks broader narrative, relationship and
+private/inherited authority criteria.
+[Historical preview run](https://github.com/egohygiene/mindgarden/actions/runs/43345132986)
