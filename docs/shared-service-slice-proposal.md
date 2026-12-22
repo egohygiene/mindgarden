@@ -1,6 +1,6 @@
 # Shared CLI, API and web slice: review proposal
 
-This is the bounded #47 handoff, not an implemented HTTP/web/worker product.
+This is the #47 implementation proposal and local read checkpoint.
 The issue explicitly says “After the ADR gate is accepted” and “do not choose
 frameworks implicitly.” ADR-0009 and ADR-0016–0020 remain proposed with null
 approval. No accepted framework, identity or runtime disposition is present.
@@ -68,9 +68,33 @@ originals. A web form cannot edit generated output and promote it to evidence.
 | Delete disposable projections / restore vault | Rebuild through portable canonical records and exact evidence; source identities remain stable |
 | Keyboard/mobile/reduced-motion/nonvisual graph | Equivalent accessible operations, explicit status/focus and source links; no graph-only workflow |
 
-Existing CLI/library and offline synthetic tests prove portions of the common
-services. They do not prove HTTP authentication, UI accessibility or worker parity.
-No new framework test suite is invented before its reviewed implementation exists.
+### Verified local read slice
+
+The supported [loopback visit](local-garden-visit.md) exposes the same reviewed
+knowledge through the classic reader and React Studio. The conformance test
+compares the CLI and loopback HTTP responses for search, typed relationships,
+backlinks, exact citations and context under one explicit session and matching
+bounds. Search, exact evidence and the context pack agree on the represented
+records, scope and content.
+
+A restart test moves aside the generated index, restarts with the other reader
+and checks that the old process bearer fails. The restarted reader returns
+identical search and evidence results and leaves the generated index absent.
+The CLI rebuilds and checks that projection. The canonical fingerprint and
+immutable source bundle match their initial bytes. Switching to another
+synthetic garden under its own scope keeps the shared note key isolated between
+the two garden identities. Assistant and model capabilities are off.
+
+```sh
+PYTHONPATH=src python -m unittest tests.test_local_web tests.test_v1_retrieval tests.test_exact_evidence tests.test_visit_launch -q
+PYTHONPATH=src python3.13 -m unittest tests.test_local_web tests.test_v1_retrieval tests.test_exact_evidence tests.test_visit_launch -q
+```
+
+The [Studio browser replay](mindgarden-studio.md) exercises keyboard navigation
+and the linked-list view at desktop and mobile widths, including reduced-motion
+and unavailable WebGL paths. Its axe scan checks each view at full opacity
+after the entrance transition. Manual screen-reader and accepted hosted
+accessibility checks remain part of the planned slice.
 
 ## Runtime and consumer ownership
 

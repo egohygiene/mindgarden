@@ -1,10 +1,8 @@
 # Target architecture: decision and ownership map
 
-This is the reviewable #42 checkpoint for [the #40 product destination](https://github.com/egohygiene/mindgarden/issues/40).
-It records proposals and their prerequisites; it does not ratify architecture or
-implement a new product stack. The current CLI and bounded local proofs remain
-usable. The [six-draft map](garden-experience-milestone.md) separates source,
-local tests, hosted checks, review and merge state.
+This #42 checkpoint maps proposed architecture and prerequisites for the current
+CLI, bounded local proofs and broader product work.
+[Product destination #40](https://github.com/egohygiene/mindgarden/issues/40)
 
 ## Decision state and precedence
 
@@ -16,26 +14,27 @@ proposal. Ratification requires its own maintained authority record.
 No new accepted or rejected decision is recorded by this checkpoint. Alternatives
 discussed in proposals are not independently ratified rejections.
 
-Legacy ADR-0001–0006 retain their original labels in DECISIONS.md. Their human
-authority/lineage migration remains #41; this document does not rewrite that
-history. Hygiene's pinned [decision policy](decisions/policy-reference.json)
-governs new records. Human disposition must preserve rationale, approver, affected
-contracts/repositories and implementation-issue links through that process.
+Legacy ADR-0001–0006 retain their original labels in DECISIONS.md. The historical
+authority and lineage review from #41 now lives in #213. Relevant historical
+evidence can inform a decision while current proposal review proceeds. Hygiene's
+pinned policy governs new records. Record the approver, date, durable approval
+link, rationale, affected contracts and repositories, and implementation issues.
+[Policy pin](decisions/policy-reference.json) · [Decision index](decisions/README.md) · [#213](https://github.com/egohygiene/mindgarden/issues/213)
 
 ## Coverage of the ten required decisions
 
 | #42 topic | Proposed ADR | Current implementation evidence | Remaining decision/proof |
 | --- | --- | --- | --- |
-| 1. Canonical ownership and source precedence | [0007](decisions/ADR-0007-portable-consumer-knowledge.md), [0010](decisions/ADR-0010-local-scope-and-review-authority.md) | Consumer-owned portable records; scope/review/routing contracts on main | Cross-owner disposition with Hygiene #61/Akashic #174; #48's two approval flows |
-| 2. Originals and large assets | [0008](decisions/ADR-0008-immutable-source-vault.md) | Filesystem content identity/audit/export/restore/relocation, exact evidence | #35/#45 full media/provider/encryption and capture handoff acceptance |
-| 3. Shared services/interfaces | [0009](decisions/ADR-0009-shared-local-application-services.md) | CLI and local Studio read through Python application services. [Studio](mindgarden-studio.md#architecture-and-ownership) | API/web/worker parity under #47, framework and authentication decisions |
-| 4. Canonical versus disposable stores | [0007](decisions/ADR-0007-portable-consumer-knowledge.md), [0011](decisions/ADR-0011-public-federation-projections.md), [0016](decisions/ADR-0016-query-store-baseline.md) | Deterministic lexical, graph, context and public projections with reviewed dependency builds. [Dependency builds](dependency-builds.md) | Broader consumers and affected-output reconciliation under #37 |
+| 1. Canonical ownership and source precedence | [0007](decisions/ADR-0007-portable-consumer-knowledge.md), [0010](decisions/ADR-0010-local-scope-and-review-authority.md), [0022](decisions/ADR-0022-reviewed-canonical-transitions.md) | Consumer-owned portable records, scoped review and recoverable private routing | Hygiene #39/#61 and Akashic #174 boundary decisions, public or policy-changing transitions under #213, and #48's two approval flows |
+| 2. Originals and large assets | [0008](decisions/ADR-0008-immutable-source-vault.md), [0023](decisions/ADR-0023-document-classification-and-local-reader.md), [0024](decisions/ADR-0024-private-assets-and-explicit-storage-ports.md) | Filesystem checksum, audit, export, restore and relocation. Ordinary PDF parsing and interrupted private vault recovery have local proof. [Vault and recovery](43-46-closeout.md#45--private-source-and-media-vault) | Remaining #35/#45 proof under #213, including confidential execution, encrypted/provider qualification and reference-versus-copy rights |
+| 3. Shared services/interfaces | [0009](decisions/ADR-0009-shared-local-application-services.md) | CLI and React Studio's local Python server use the same application services. [Studio](mindgarden-studio.md#architecture-and-ownership) | Shared authenticated API, web/worker lifecycle and service parity under #47 |
+| 4. Canonical versus disposable stores | [0007](decisions/ADR-0007-portable-consumer-knowledge.md), [0011](decisions/ADR-0011-public-federation-projections.md), [0016](decisions/ADR-0016-query-store-baseline.md) | Deterministic lexical, graph, context and public projections with reviewed dependency builds. [Dependency builds](dependency-builds.md) | Selected real-consumer invalidation and full reconciliation from #37, tracked in #213 with #86/#87 |
 | 5. Query-store baseline | [0016](decisions/ADR-0016-query-store-baseline.md) | #32 delivered the optional SQLite adapter. #206 proved JSON/SQLite parity, changed-input refresh and clean rebuild from captured sources. [Resync checkpoint](store-resync-checkpoint.md) | Maintainer disposition before broader store adoption, measured workload evidence for optional engines |
 | 6. User/collaboration/tenancy | [0017](decisions/ADR-0017-local-user-and-tenancy-boundary.md) | Explicit local single-user/single-writer baseline | Identity, membership, sync/conflict and tenant threat model before expansion |
-| 7. Minimal topology and Realm | [0018](decisions/ADR-0018-minimal-runtime-topology.md) | Python core; optional prepared pinned Node/Quartz | Realm #20 released profile; minimal authenticated self-host decisions |
-| 8. Jobs/lifecycle/retention | [0019](decisions/ADR-0019-bounded-operations-and-retention.md) | Digest-bound plans, owned outputs, bounded rollback/recovery | #46 contracts/proof; #37 invalidation; no deletion or queue adoption |
+| 7. Minimal topology and Realm | [0018](decisions/ADR-0018-minimal-runtime-topology.md) | Python-only CLI and reader. A Vite build prepares Studio's static assets, and optional public rendering uses pinned Quartz. [Local visit](local-garden-visit.md) | Realm #20/#34 lifecycle and minimal authenticated self-host proof under #47 |
+| 8. Jobs/lifecycle/retention | [0019](decisions/ADR-0019-bounded-operations-and-retention.md) | Digest-bound plans, owned outputs, recovery, dependency builds and authored synthetic compaction/invalidation. [Retention proof](43-46-closeout.md#46--compaction-and-retention) | Representative private corpus under #20 and reviewed retention, holds, recovery and deletion policy under #213 before worker or destructive operation decisions |
 | 9. MCP and agent authority | [0020](decisions/ADR-0020-agent-interface-authority.md) | Scoped CLI research and context, expiration and revocation checks, exact evidence. [Research guide](scoped-research.md) | Aether #69 capability handoff and synthetic transport parity before exposing a shared agent interface |
-| 10. Build versus integrate | [0021](decisions/ADR-0021-build-versus-integrate.md) | Optional Obsidian profile and pinned Quartz baseline | Per-candidate evidence/licensing/exit proof; no additional dependency adopted |
+| 10. Build versus integrate | [0021](decisions/ADR-0021-build-versus-integrate.md) | Optional Obsidian profile and pinned Quartz baseline with removable experiments. [Resource lookup](evaluations/contextual-resource-lookup.md) · [Reviewed memory](evaluations/reviewed-memory.md) | Per-candidate workload, license and exit proof before changing dependencies or introducing a service |
 
 Public site, design, registry and composition boundary proposals are separately
 recorded in ADR-0012–0015. They do not select the broader application framework.
@@ -98,14 +97,16 @@ dependencies or claims that every owner has accepted its integration.
 
 The implemented finite archive journey is captured original → normalized evidence
 → authored curation → reviewed prompt-bank record → scoped exact-citation search
-→ bounded context → vault relocation/rebuild. Its synthetic evidence is linked
-from [the private workflow proof](private-garden-evidence.md). Aether-governed
-execution and feedback into new reviewed proposals follow as separate capabilities;
-the context pack cannot grant its consumer tools or write authority.
+→ bounded context → vault relocation/rebuild. The synthetic workflow runs with
+model providers disabled. Aether-governed execution and feedback into new
+reviewed proposals follow as separate capabilities. The context pack carries
+evidence and the session determines tool and write authority.
+[Private workflow proof](private-garden-evidence.md)
 
-The [private bookmark rehearsal](bookmark-pilot.md) exercises steps 1–3 with a
-verified synthetic capture, reviewed cleanup and re-importable output. The
-operator's browser import and the public handoff remain #48 acceptance.
+The private bookmark rehearsal verifies captured snapshots, private cleanup
+approval, and re-importable output through a pinned offline reader with synthetic
+data. The operator's browser import and independent public handoff remain #48
+acceptance. [Rehearsal](bookmark-pilot.md) · [#48](https://github.com/egohygiene/mindgarden/issues/48)
 
 1. Consume a verified Mindcap bundle/delta through its actual versioned contract.
 2. Plan private reconciliation, duplicate/near-duplicate grouping and quarantine.
@@ -131,41 +132,43 @@ Revisit at the stated event or by **2027-01-01**, whichever comes first.
 | Choice | Evidence needed before decision | Owner/trigger |
 | --- | --- | --- |
 | Broader SQLite adoption | Scoped parity, local sample measurements and reviewed refresh/recovery are available. Select a representative workload and establish target resource, latency and recovery evidence. [Query-store measurements](query-stores.md) | Mindgarden #42 and ADR-0016 before changing the default or expanding the supported deployment |
-| CozoDB/Meilisearch/vector stores | Workload benefit over baseline, exact pins/licenses, privacy/cost/operational and removal evidence | #33/#34, organization search #478; measured baseline limit |
+| CozoDB/Meilisearch/vector stores | CozoDB #33 completed a bounded evaluation. Any adoption requires workload benefit, exact pins/licenses, privacy/cost/operational and removal evidence. [CozoDB](evaluations/cozodb.md) | #42 and organization search #478, when the baseline reaches a measured limit |
 | API/web framework, editor, authentication | Selected single-user wedge, interface parity, security/accessibility and identity lifecycle | #40/#47; before framework or private network endpoint |
 | Collaboration/multiple writers/tenancy | Membership, conflict/sync, revocation, audit, export/deletion and host assurance | #47, Aether/Realm; before second writer or shared access |
-| Worker/queue/scheduler | Bounded job/checkpoint contract, cancellation/recovery and resource need | #37/#46, Realm; before recurring background work |
-| MCP transport/SDK | Aether #69 compatible capability handoff, read parity and denied-escalation fixtures | Aether/Mindgarden #51; before endpoint/adapter adoption |
+| Worker/queue/scheduler | Bounded job/checkpoint contract, cancellation/recovery and resource need | #42/#47, follow-up from #37/#46 in #213 and Realm, before recurring background work |
+| MCP transport/SDK | Aether #69 compatible capability handoff, read parity and denied-escalation fixtures. #51 supplies provider-switch evidence. | Aether and Mindgarden #47, before endpoint/adapter adoption |
 | SilverBullet | Pinned synthetic authoring/export experiment and license/identity/scope/exit evidence | #42/#47; before integration/code reuse |
 | AFFiNE | Pinned synthetic editor/export experiment and collaboration/ownership/exit evidence | #42/#47; before integration/code reuse |
 | Papra | Realm #41 pinned lab, document corpus, current immutable license/reuse review, provenance/export/removal results | Realm #41; before importing code/assets or documents |
-| OpenViking | Pinned context/retrieval experiment and canonical/projection/privacy/exit evidence | #42; before adapter adoption |
+| OpenViking | #34 completed a source review. A named workload needs exact native SDK/model and runtime proof, source round trips, quality, egress and exit evidence. [OpenViking](evaluations/openviking.md) | #213 with Realm and Aether, before an adapter proposal under #42 |
 | Cognee | Pinned graph/memory experiment and provenance/invalidation/privacy/exit evidence | #42/#49; before adapter adoption |
-| Destructive retention | Accepted policy, explicit human plan, hold/backups/deletion-verification and recovery limits | Hygiene, #45/#46; before any deletion implementation |
+| Destructive retention | Accepted policy, explicit human plan, hold/backups/deletion-verification and recovery limits | Hygiene and #213 (from #45/#46), before enabling a destructive operation |
 
 ## Dependency-ordered next work and retained gates
 
-1. Human disposition of the focused ADRs and #41's authority migration precedes
-   consequential broader-product choices. Reconcile Hygiene #39/#61, Akashic #174
-   and Aether #69 at their owners; local proposals do not replace those contracts.
-2. #46 may deliver an authored synthetic contract/local checkpoint now; full
-   private-pilot proof depends on #20. #37's generic dependency work can consume
-   those requirements without making every learning/memory output a prerequisite.
-3. Review ADR-0016 with the completed #32 local adapter and #206 resync evidence.
-   A representative workload can inform later optional store experiments.
-4. After shared-service, tenancy/runtime/auth/interface decisions, #47 implements
-   one paid-service-free CLI/API/web slice through Realm/Aether seams. No framework,
-   model gateway or authenticated server is selected by this document.
-5. #48's synthetic contract work depends on the actual capture/intake boundaries;
-   a private pilot and public PR each need their own explicit approval.
-6. #20 consumer/publication evidence and #19 release gates remain distinct from
-   the finite offline proof. Relay #40 action and host promotion are not completed
-   by the local compositor. #43/#44 own decision publication and typed projection.
+1. Review ADR-0007–0010 first. Record which local ownership, vault, service and
+   review boundaries are ready for a decision. Reconcile any cross-repository
+   ownership and policy changes with their owners. The historical migration can
+   proceed in parallel through its shared validation gate. [Hygiene #61](https://github.com/egohygiene/hygiene/issues/61) · [Hygiene #39](https://github.com/egohygiene/hygiene/issues/39) · [Akashic #174](https://github.com/egohygiene/akashic/issues/174)
+2. Review ADR-0011–0016 against the existing projection, registry, rendering,
+   design and composition paths. ADR-0016 has local #32 and #206 evidence.
+   Select a representative workload before deciding on a broader query store.
+3. Review ADR-0019 and ADR-0022–0024 after the relevant custody and policy
+   decisions. Retain #213's actual consumer invalidation, recovery and retention
+   checks, plus the independently approved private corpus in #20. The existing
+   #37/#46 synthetic evidence is ready to review.
+4. Review ADR-0017–0018 and ADR-0020–0021 against a selected initial audience and
+   use case. For #47, record the minimum service, identity, runtime and
+   accessibility requirements. Add narrower ADRs when framework, authentication,
+   tenancy, worker or agent transport choices become consequential. [Realm #20](https://github.com/egohygiene/realm/issues/20) · [Realm #34](https://github.com/egohygiene/realm/issues/34) · [Aether #69](https://github.com/egohygiene/aether/issues/69)
+5. After human disposition of the relevant ADRs, link their implementation
+   issues and affected repositories and derive the #40 implementation order
+   from those decisions. #48 still requires separate private cleanup and Akashic
+   publication approvals against the actual capture and intake contracts.
+6. Keep Relay composition, the public Decisions mount and typed projection
+   acceptance from #43/#44 in #213. #20 retains its approved private pilot and
+   consumer evidence. #19 retains release acceptance.
 
-The [coverage ledger](open-issue-coverage.md) records evidence and remaining work.
-For #42, the maintainer still needs to dispose the proposals, resolve cross-owner
-boundaries and derive the broader product roadmap from accepted decisions. The
-bookmark reference journey also needs the independent Akashic approval and
-publication proof. The later skills, external-provider, longitudinal and workflow
-research issues refine individual interfaces under this architecture gate.
-[#209](https://github.com/egohygiene/mindgarden/issues/209) · [#210](https://github.com/egohygiene/mindgarden/issues/210) · [#211](https://github.com/egohygiene/mindgarden/issues/211) · [#212](https://github.com/egohygiene/mindgarden/issues/212)
+The #209 resource-lookup evaluation is merged and its live Akashic integration
+follows #213. #210–#212 remain discovery for longitudinal views, optional plugin
+distribution and measured workflow conformance. [Resource lookup evaluation](evaluations/contextual-resource-lookup.md) · [#210](https://github.com/egohygiene/mindgarden/issues/210) · [#211](https://github.com/egohygiene/mindgarden/issues/211) · [#212](https://github.com/egohygiene/mindgarden/issues/212)

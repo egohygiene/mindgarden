@@ -7,23 +7,21 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-22T01:31:58+00:00'
+  updated_at: '2026-12-22T05:46:49+00:00'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Consolidate the remaining Decisions, private vault, and compaction acceptance while preserving local
-    evidence.
+  purpose: Consolidate the remaining product, ADR approval and shared runtime acceptance with exact local evidence.
   includes:
-  - caller-owned Decisions preview
-  - typed public ADR identity checks
-  - vault interruption recovery
-  - source-only compaction authorization
+  - CLI compatibility inventory
+  - architecture ownership and decision state
+  - local CLI and loopback read parity
   excludes:
-  - real private corpus or credentials
-  - production publication and hosted workflows
-  - ADR ratification and destructive retention
+  - private consumer data or credentials
+  - hosted runtime and publication
+  - human ADR approval or supplier adoption
   precedence:
   - user-and-runtime-instructions
   - scoped-repository-instructions
@@ -33,87 +31,101 @@ scope:
   canonical_sources:
   - AGENTS.md
   - ROADMAP.md
-  - docs/43-46-closeout.md
-  - docs/adr-projections.md
-  - docs/source-vault.md
-  - docs/compaction-retention.md
+  - docs/40-42-47-closeout.md
+  - docs/target-architecture.md
+  - docs/shared-service-slice-proposal.md
+  - docs/cli.md
   - docs/open-issue-coverage.md
 work:
-  objective: 'Finish locally verifiable fixes and carry forward each outstanding owner or private-pilot acceptance
-    to #213.'
+  objective: 'Qualify the local product surface, preserve the human architecture gate, and track owner-dependent work
+    in #213.'
   success_conditions:
-  - Keep exact reviewed source and publication boundaries.
-  - Record independent local tests, the browser findings and each live acceptance gate.
+  - Verify documented commands and the local synthetic journey through current entry points.
+  - Record shared read parity and carry forward the entire hosted runtime and consumer acceptance.
   active_issue:
     provider: github
     id: egohygiene/mindgarden#213
     url: https://github.com/egohygiene/mindgarden/issues/213
   next:
     kind: action
-    id: review-decisions-vault-retention-closeout
+    id: review-product-architecture-closeout
     readiness: ready
-    description: 'Review draft #220 and verify the merged revision after approval. Resolve the owner-specific issues
-      in #213. The selected private pilot remains under #20 and architecture dispositions under #42.'
+    description: 'Review draft #221 and verify its merged revision on approval. Resume with the owner review order
+      in #213 and preserve the separate #19 release and #20 approved private pilot.'
     references:
-    - https://github.com/egohygiene/mindgarden/pull/220
+    - https://github.com/egohygiene/mindgarden/pull/221
     - https://github.com/egohygiene/mindgarden/issues/213
-    - https://github.com/egohygiene/mindgarden/issues/20
-    - https://github.com/egohygiene/mindgarden/issues/42
-    - docs/43-46-closeout.md
+    - docs/40-42-47-closeout.md
+    - docs/target-architecture.md
     depends_on: []
 state:
   base:
     ref: refs/heads/main
-    revision: 92bb9739c8c84e6f3179d00f809e3535e950e819
-    verified_at: '2026-12-22T01:31:58+00:00'
+    revision: 3a02fdb69593ab729881ada1d61ae90bab73a123
+    verified_at: '2026-12-22T05:46:49+00:00'
   candidate:
-    branch: fix/43-46-closeout
-    revision: 47bf0322e72f8f11617fb066b100e6edd7a44f9b
+    branch: fix/40-42-47-closeout
+    revision: 6d031260881f2642b6538177a20ece4b5ce4ed49
     handoff_state: ready-for-review
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#220
-      url: https://github.com/egohygiene/mindgarden/pull/220
+      id: egohygiene/mindgarden#221
+      url: https://github.com/egohygiene/mindgarden/pull/221
   live:
     status: verified
-    observed_at: '2026-12-22T01:31:58+00:00'
-    default_branch_revision: 92bb9739c8c84e6f3179d00f809e3535e950e819
+    observed_at: '2026-12-22T05:46:49+00:00'
+    default_branch_revision: 3a02fdb69593ab729881ada1d61ae90bab73a123
     issue_state: open
     pull_request_state: draft
-    notes: "The #43\u2013#46 closure is a consolidation. #213 retains all remaining approval, live consumer, platform,\
-      \ and private-pilot evidence."
+    notes: '#40, #42 and #47 consolidate into #213. The human disposition and hosted acceptance gates remain open.'
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-22T01:31:58+00:00'
+  reviewed_at: '2026-12-22T05:46:49+00:00'
   reviewed_by: Codex with independent review
   evidence:
-  - command: PYTHONPATH=src python3.12 -m unittest tests.test_decisions tests.test_decision_relationships tests.test_portal
-      tests.test_local_vault tests.test_vault_recovery tests.test_vault_migration tests.test_storage_adapters tests.test_mixed_vault_workflow
-      tests.test_assets tests.test_archive_diagrams tests.test_compaction tests.test_compaction_refresh tests.test_source_compaction
+  - command: PYTHONPATH=src python3.12 -m unittest tests.test_package tests.test_release_journey tests.test_reading_journey
+      tests.test_visit_launch tests.test_local_web tests.test_scope_bindings -q
+    outcome: passed
+    notes: 35 integrated tests on Python 3.12.14 in 114.112s and the equivalent 3.13.5 run in 110.795s.
+    observed_at: '2026-12-22T05:46:49+00:00'
+  - command: PYTHONPATH=src python3.12 -m unittest tests.test_local_web tests.test_v1_retrieval tests.test_exact_evidence
+      tests.test_visit_launch -q
+    outcome: passed
+    notes: The isolated equivalent read parity patch passed 25 tests on each interpreter.
+    observed_at: '2026-12-22T05:46:49+00:00'
+  - command: python3.12 -m unittest tests.test_package tests.test_release_journey tests.test_reading_journey tests.test_visit_launch
       -q
     outcome: passed
-    notes: 122 tests in 278.213s on Python 3.12.14. Same command with python3.13 passed 122 tests in 269.560s.
-    observed_at: '2026-12-22T01:31:58+00:00'
-  - command: python3.12 scripts/verify_decision_relationships.py --owner-sources <pinned-owner-checkouts> --require-source
-      | cmp - tests/fixtures/decisions/owner-proof.json
+    notes: 'The earlier run reproduced a stale public site revision on both interpreters. Static source archives attributed
+      it to the Quartz change in #214. Only the site revision changed in the replay. After the fixture correction,
+      all 16 cases passed per Python.'
+    observed_at: '2026-12-22T05:46:49+00:00'
+  - command: python -m build --wheel --no-isolation; pip install --no-index --no-deps <wheel>; python -I scripts/release_journey_demo.py
+      --workspace <new-fixture-workspace> --require-installed --report <report>
     outcome: passed
-    notes: Byte-for-byte agreement with the native owner receipt. The same command passed with Python 3.13.5.
-    observed_at: '2026-12-22T01:31:58+00:00'
-  - command: python3.12 scripts/check_decisions_preview_browser.py --owner-sources <pinned-owner-checkouts> --chromium
-      /usr/bin/chromium --axe-script <axe-core>/axe.min.js --output-directory <new-private-preview>
-    outcome: failed
-    notes: Exit 1 for the shared inherited revision label, inferred edge label and three axe landmark rules. 22
-      files rebuilt identically. Sibling routes remained byte-exact. No horizontal overflow. Filter, deep link,
-      comparison, keyboard and print checks ran locally.
-    observed_at: '2026-12-22T01:31:58+00:00'
-  - command: python3.12 -m compileall -q src scripts tests && git diff --check 92bb973...HEAD
+    notes: From a clean archive of the exact engine baseline. Installed version, validate and verify passed. The archive-to-reviewed-context/recovery
+      report matched the committed golden.
+    observed_at: '2026-12-22T05:46:49+00:00'
+  - command: npm --prefix web ci --offline --no-fund --audit=false && npm --prefix web run build && npm --prefix web
+      test
     outcome: passed
-    notes: Integrated syntax and patch checks. No paid or hosted jobs ran.
-    observed_at: '2026-12-22T01:31:58+00:00'
+    notes: Node 24.19.0 built Studio and passed 12 web tests. The documented cover URL is resolved at runtime.
+    observed_at: '2026-12-22T05:46:49+00:00'
+  - command: PYTHONPATH=src python3.12 scripts/check_studio_browser.py --chromium /usr/bin/chromium --axe <axe-core>/axe.min.js
+    outcome: passed
+    notes: Chromium 151 and axe 4.10.3 passed 24 settled scans across 1440, 390 and 320 px. A held entry-opacity control
+      reproduced 11 contrast findings. Manual hosted accessibility remains open.
+    observed_at: '2026-12-22T05:46:49+00:00'
+  - command: Validate docs/decisions/policy-reference.json and all 18 ADRs with the pinned Hygiene validators on Python
+      3.12 and 3.13
+    outcome: passed
+    notes: Pinned owner a05b14f8. Both interpreters passed schema, policy-reference and decision-set checks. Canonical
+      ADR files and the policy reference are byte-identical to baseline.
+    observed_at: '2026-12-22T05:46:49+00:00'
   environment_limitations:
-  - 'Synthetic local proof only. Authorized publication, private pilot, native-platform/power-loss tests and shared
-    runtime acceptance remain in #213.'
+  - Synthetic local reproduction. A hosted API/worker, native Compose lifecycle, actual user/organization canaries,
+    private data and human ADR acceptance remain separate.
 privacy:
   classification: public-repository
   contains_sensitive_data: false
@@ -131,12 +143,12 @@ privacy:
 
 # Mindgarden continuity
 
-## Decisions, vault, and retention closeout
+## Product, architecture, and shared interfaces
 
-[Draft #220](https://github.com/egohygiene/mindgarden/pull/220) includes the bounded local fixes and [acceptance map](docs/43-46-closeout.md) for #43, #44, #45 and #46. Their outstanding requirements are in [#213](https://github.com/egohygiene/mindgarden/issues/213). This is a consolidation and leaves #20 and #42 open for actual pilot and policy acceptance.
+[Draft #221](https://github.com/egohygiene/mindgarden/pull/221) carries the local evidence and [acceptance map](docs/40-42-47-closeout.md) for #40, #42, and #47. Their outstanding decisions and hosted/consumer requirements are in [#213](https://github.com/egohygiene/mindgarden/issues/213). All 18 ADR proposals retain their current state. The older [#220](https://github.com/egohygiene/mindgarden/pull/220) fixes remain the merged engine baseline.
 
-The combined local suite passed 122 tests on both supported Python versions. The pinned shared Decisions input proof matched byte-for-byte. The Chromium preview retained 22 identical files, detected no overflow, and reproduced the shared revision, inferred link and landmark findings recorded in #213. Local source vault tests exercised interrupted writes during staging and before and after publishing an immutable object. Source-only compaction now authorizes all exact spans and the aggregate request before opening evidence.
+The CLI inventory covers 76 paths. A clean installed wheel and both Python versions replayed synthetic workflows locally. CLI and loopback HTTP reads agree across search, graph, backlinks, context and exact source access. The fixture stops and relaunches the local read server, then rebuilds an absent index while preserving canonical records and immutable sources. The combined suite passed 35 tests per interpreter.
 
 ## Resume
 
-Review draft #220, verify the reviewed merge when authorized, and use the [consolidated checklist](https://github.com/egohygiene/mindgarden/issues/213) for owner gates. Keep the pending private pilot and public deployment in their separate approval paths. [Merged #219](https://github.com/egohygiene/mindgarden/pull/219) closed #209 and remains the baseline of this checkpoint.
+Review #221. Then use #213 for human architecture disposition, Realm and Relay host qualification, full write and worker behavior, and independently approved consumer canaries. Keep the local source workflow and the separate #20 pilot under their existing authority.

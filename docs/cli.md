@@ -18,39 +18,31 @@ dependencies. PyPI trusted publication is reserved for the final release gate.
 
 ## Commands
 
-```text
-mindgarden validate
-mindgarden init
-mindgarden migrate
-mindgarden ingest
-mindgarden index
-mindgarden search
-mindgarden context
-mindgarden brief
-mindgarden scope
-mindgarden visit
-mindgarden registry init
-mindgarden registry register
-mindgarden registry unregister
-mindgarden registry set-view
-mindgarden registry remove-view
-mindgarden registry restore
-mindgarden registry apply
-mindgarden registry list
-mindgarden registry inspect
-mindgarden registry doctor
-mindgarden registry capabilities
-mindgarden llms
-mindgarden federation build
-mindgarden federation catalog
-mindgarden publish project
-mindgarden publish verify
-mindgarden site build
-mindgarden site serve
-mindgarden verify
-mindgarden version
-mindgarden --version
-```
+The current inventory lists each terminal command after `mindgarden`. The
+classifications describe the supported use of the commands in this checkout.
+The released compatibility policy and any deprecation windows belong to the
+[remaining product acceptance](40-42-47-closeout.md).
+
+| Classification | Purpose | Command paths |
+| --- | --- | --- |
+| 0.x compatibility | Validate, migrate, ingest, read and verify from scripts | `validate`, `version`, `init`, `migrate`, `ingest`, `index`, `search`, `context`, `llms`, `verify` |
+| 0.x compatibility | Deterministic public projection and optional Quartz preview | `publish project`, `publish verify`, `site build`, `site serve` |
+| Local workflow | Read reviewed knowledge through the CLI and loopback browser | `brief`, `graph`, `backlinks`, `outbound`, `evidence`, `research`, `visit` |
+| Local workflow | Curation, routing and disposable projections | `gardenize`, `route`, `compaction preview`, `compaction build`, `build-projections` |
+| Local workflow | Review derived results and optional analytical handoffs | `asset inventory`, `asset review`, `packet`, `insights`, `learning`, `bookmarks`, `memory` |
+| Local workflow | Explicit public or private discovery and bounded reads | `federation build`, `federation catalog`, `federation query`, `federation local-discover`, `federation local-query` |
+| Administration | Explicit sessions, policy and local preflight | `scope`, `policy inspect`, `policy evaluate`, `pilot preflight` |
+| Administration | Registered roots, views, and recoverable local controls | `registry init`, `registry register`, `registry unregister`, `registry set-view`, `registry remove-view`, `registry restore`, `registry apply` |
+| Administration | Inspect registry state and its disposable cache | `registry list`, `registry inspect`, `registry doctor`, `registry capabilities`, `registry cache-inspect`, `registry cache-plan`, `registry cache-apply` |
+| Administration | Immutable vault and portable recovery | `vault init`, `vault audit`, `vault capabilities`, `vault resolve`, `vault export`, `vault restore`, `vault relocate`, `vault migrate` |
+| Optional integration | Documents, captures, ChatGPT plan consent and the SQLite projection | `document`, `capture authorize`, `capture drive`, `chatgpt connect`, `chatgpt status`, `chatgpt refresh`, `chatgpt disconnect`, `query-store` |
+| Optional integration | Composed static projection, typed decision data and design tokens | `site compose`, `decisions`, `design` |
+| Experimental | Reviewable candidates from explicitly supplied producer output | `extraction` |
+
+`mindgarden --version` is also available. The [0.x script shims](#0x-script-compatibility)
+remain compatibility entry points. Internal Python handlers are implementation
+details. Tests compare the command inventory to the parser and exercise
+existing command outcomes and exit codes separately.
 
 Content operations accept the long-form
 `--repository-root "/path/to/consumer"` argument. Run any command with

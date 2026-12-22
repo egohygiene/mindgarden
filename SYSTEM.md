@@ -143,7 +143,9 @@ The [open-issue coverage ledger](docs/open-issue-coverage.md) records the
 
 The target map expands the repository/runtime responsibility table without
 transferring canonical ownership. Shared services remain the existing Python
-engine. Neither a tested draft nor its later merge accepts a proposed ADR.
+engine. The map records which decisions need human disposition under #42 and
+which follow-up checks are tracked by the owners in
+[#213](https://github.com/egohygiene/mindgarden/issues/213).
 
 The [merge receipt](docs/merged-experience-checkpoints.md) records main `30a2966`
 and the exact tested-tree comparison. Broader parent acceptance remains separate.

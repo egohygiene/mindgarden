@@ -213,10 +213,11 @@ records remain read-only and output manifests contain public lineage only.
 ## Proposed target-product decision sequence
 
 The [target decision/ownership map](docs/target-architecture.md) covers all ten
-#42 topics and links #40's product/ADR gate. ADR-0007–0021 remain proposed with
+#42 topics and links #40's product/ADR gate. ADR-0007–0024 remain proposed with
 null approval; implementation, verification, review and merge state are separate.
-The additional query, tenancy, topology, lifecycle, agent-interface and
-build-versus-integrate proposals introduce no runtime implementation here.
+The local query baseline, Python CLI and Studio support review of these proposals.
+The architecture review still needs human disposition and accepted choices before
+expanding into authenticated self-hosting or additional infrastructure.
 
 Portable consumer records, private originals, canonical public catalogs, machine-
 local authority and disposable query/rendered outputs have distinct owners. The
