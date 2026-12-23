@@ -79,13 +79,14 @@ export function useStudioChat(client: GardenClient) {
   const [input, setInput] = useState(initialChat);
   const [preview, setPreview] = useState<AssistantPreview | null>(null);
   const [answer, setAnswer] = useState<Answer | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{ message: string; providerUnavailable: boolean } | null>(null);
   const [canceled, setCanceled] = useState(false);
 
   function prepare(next: AssistantInput) {
     setInput(next);
     setPreview(null);
-    setError("");
+    setAnswer(null);
+    setError(null);
     setCanceled(false);
   }
 
@@ -103,7 +104,13 @@ export function useStudioChat(client: GardenClient) {
   function clear() {
     cancel(false);
     prepare(initialChat);
-    setAnswer(null);
+  }
+
+  function reportProblem(problem: unknown) {
+    setError({
+      message: errorText(problem),
+      providerUnavailable: problem instanceof GardenApiError && problem.code === "ASSISTANT_UNAVAILABLE",
+    });
   }
 
   async function getPreview() {
@@ -111,7 +118,7 @@ export function useStudioChat(client: GardenClient) {
     if (!controller) return;
     const request = requestInput(input);
     setPreview(null);
-    setError("");
+    setError(null);
     setCanceled(false);
     try {
       const next = await client.assistantPreview(request, controller.signal);
@@ -123,7 +130,7 @@ export function useStudioChat(client: GardenClient) {
     } catch (problem) {
       if (controller.signal.aborted) return;
       if (sessionDenied(problem)) clear();
-      setError(errorText(problem));
+      reportProblem(problem);
     } finally {
       operation.finish(controller);
     }
@@ -135,7 +142,7 @@ export function useStudioChat(client: GardenClient) {
     if (!controller) return;
     const request = requestInput(input);
     const reviewed = preview;
-    setError("");
+    setError(null);
     setCanceled(false);
     setAnswer({ question: request.question, lens: request.lens, text: "", citations: [], records: reviewed.records });
     try {
@@ -160,7 +167,7 @@ export function useStudioChat(client: GardenClient) {
       setAnswer(null);
       if (sessionDenied(problem)) clear();
       if (problem instanceof GardenApiError && problem.code === "ASSISTANT_APPROVAL") setPreview(null);
-      setError(errorText(problem));
+      reportProblem(problem);
     } finally {
       operation.finish(controller);
     }
@@ -452,11 +459,12 @@ function ChatAnswer({ answer, running, canReadEvidence, onOpenNote, onOpenBookle
   </section>;
 }
 
-export function ChatView({ garden, chat, onOpenNote, onOpenBooklet }: {
+export function ChatView({ garden, chat, onOpenNote, onOpenBooklet, onOpenContextPacks }: {
   garden: GardenOverview;
   chat: ReturnType<typeof useStudioChat>;
   onOpenNote: ReadNote;
   onOpenBooklet?: () => void;
+  onOpenContextPacks?: () => void;
 }) {
   const questionId = useId();
   const lensId = useId();
@@ -523,7 +531,12 @@ export function ChatView({ garden, chat, onOpenNote, onOpenBooklet }: {
             </div>
           </form>
           <p className="pilot-muted pilot-tab-note"><LockKeyhole size={14} aria-hidden="true" /> This chat stays in this tab until you close or reload it.</p>
-          {chat.error && <p className="pilot-message pilot-error" role="alert">{chat.error}</p>}
+          {chat.error && <p className="pilot-message pilot-error" role="alert">{chat.error.message}</p>}
+          {chat.error?.providerUnavailable && onOpenContextPacks && (
+            <button className="button" type="button" onClick={onOpenContextPacks}>
+              <BookOpen size={17} aria-hidden="true" /> Open context packs
+            </button>
+          )}
           {chat.canceled && <p className="pilot-message" role="status">Response canceled.</p>}
           {running && <p className="pilot-sr-only" role="status">Generating a fictional response.</p>}
           {chat.answer && !running && <p className="pilot-sr-only" role="status">Response ready.</p>}

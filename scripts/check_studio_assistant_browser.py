@@ -17,6 +17,8 @@ CAREER = "Fictional career and accessibility learning"
 DISPUTE = "Fictional client conversation and disputed date"
 DENIED_ID = "chat-unreviewed-canary"
 DENIED_TEXT = "fictionalprivatecanaryonly"
+QUESTION = "What accessibility experiment is proposed?"
+RELOAD_QUESTION = "What accessibility experiment matches fictionaltabonlymarker?"
 
 
 def seed_denied_note(workspace):
@@ -123,8 +125,10 @@ def check_chat_gaps(page, nav, question, expect, access):
     page.get_by_role("button", name="Run fictional assistant").click()
     expect(page.get_by_role("alert")).to_have_text("The fictional assistant is unavailable in this session.")
     expect(answer).to_have_count(0)
-    nav.get_by_role("button", name="Context packs", exact=True).click()
-    page.get_by_role("searchbox", name="Topic or keywords").fill("accessibility")
+    page.get_by_role("button", name="Open context packs", exact=True).click()
+    context_query = page.get_by_role("searchbox", name="Topic or keywords")
+    expect(context_query).to_have_value("")
+    context_query.fill("accessibility")
     with page.expect_response("**/api/context?*") as context_pack:
         page.get_by_role("button", name="Build context pack").click()
     expect(page.get_by_role("button", name=CAREER, exact=True)).to_be_visible()
@@ -132,6 +136,33 @@ def check_chat_gaps(page, nav, question, expect, access):
     [represented] = [item for item in pack["included"] if item["reference"]["id"] == "mock-career"]
     assert represented["reference"] == expected["reference"] and represented["sources"] == expected["sources"]
     assert len(context_pack.value.body()) <= pack["budget"]["max_bytes"]
+
+
+def check_tab_only_history(page, nav, expect):
+    nav.get_by_role("button", name="Chat", exact=True).click()
+    expect(page.get_by_text("Fictional local provider · Codex disconnected", exact=True)).to_be_visible()
+    question = page.get_by_role("textbox", name="Question")
+    answer = page.get_by_role("region", name="Assistant response")
+    run = page.get_by_role("button", name="Run fictional assistant", exact=True)
+    question.fill(RELOAD_QUESTION)
+    with page.expect_response("**/api/assistant/preview") as response:
+        page.get_by_role("button", name="Preview context", exact=True).click()
+    reviewed = response.value.json()
+    run.click()
+    expect(answer).to_contain_text(RELOAD_QUESTION)
+    expect(page.get_by_role("button", name="Open cited source", exact=True).first).to_be_enabled()
+    for value in (RELOAD_QUESTION, "fictionaltabonlymarker", reviewed["preview_sha256"]):
+        assert value not in page.url
+        assert value not in page.evaluate("JSON.stringify([localStorage, sessionStorage])")
+
+    page.reload()
+    nav.get_by_role("button", name="Chat", exact=True).click()
+    expect(page.get_by_text("Fictional local provider · Codex disconnected", exact=True)).to_be_visible()
+    expect(question).to_have_value("")
+    expect(answer).to_have_count(0)
+    expect(run).to_have_count(0)
+    expect(page.get_by_role("button", name="Open cited source", exact=True)).to_have_count(0)
+    expect(page.get_by_role("button", name="Preview context", exact=True)).to_be_disabled()
 
 
 def check_studio(url, chromium, axe, artifacts):
@@ -178,7 +209,7 @@ def check_studio(url, chromium, axe, artifacts):
             page.get_by_role("button", name="Ask about this note").click()
             expect(page.get_by_role("combobox", name="Scope")).to_have_value("synthetic-garden/mock-career")
             question = page.get_by_role("textbox", name="Question")
-            question.fill("What accessibility experiment is proposed?")
+            question.fill(QUESTION)
             with page.expect_response("**/api/assistant/preview") as preview:
                 page.get_by_role("button", name="Preview context").click()
             approved = preview.value.json()
@@ -195,7 +226,12 @@ def check_studio(url, chromium, axe, artifacts):
             expect(page.get_by_role("region", name="Assistant response")).to_have_count(0)
             with page.expect_response("**/api/assistant/run") as run:
                 page.get_by_role("button", name="Run fictional assistant").click()
-            assert run.value.request.post_data_json["preview_sha256"] == approved["preview_sha256"]
+            assert run.value.request.post_data_json == {
+                "question": QUESTION,
+                "lens": "garden",
+                "focus": "synthetic-garden/mock-career",
+                "preview_sha256": approved["preview_sha256"],
+            }
             citation = page.get_by_role("button", name="Open cited source", exact=True)
             expect(citation).to_be_enabled()
             assert run.value.headers["content-type"].startswith("application/x-ndjson")
@@ -207,7 +243,12 @@ def check_studio(url, chromium, axe, artifacts):
 
             page.get_by_role("button", name="Back to chat", exact=True).click()
             expect(citation).to_be_visible()
+            answer = page.get_by_role("region", name="Assistant response")
+            expect(answer).to_contain_text(QUESTION)
             page.get_by_role("combobox", name="Lens").select_option("finance")
+            expect(answer).to_have_count(0)
+            expect(citation).to_have_count(0)
+            expect(page.get_by_role("button", name="Run fictional assistant", exact=True)).to_have_count(0)
             expect(page.get_by_role("button", name="Preview context")).to_be_disabled()
             page.get_by_role("combobox", name="Scope").select_option("")
             question.fill("What do the spending notes say about my monthly finances and booklet?")
@@ -288,6 +329,7 @@ def check_studio(url, chromium, axe, artifacts):
                     (artifacts / "fictional-corrected-booklet.pdf").write_bytes(updated_bytes)
                     (artifacts / "fictional-corrected-booklet-evidence.json").write_bytes(corrected_manifest)
             check_chat_gaps(page, nav, question, expect, urlsplit(url).fragment.removeprefix("access="))
+            check_tab_only_history(page, nav, expect)
             audit()
             assert not failures, failures
             page.close()
@@ -320,7 +362,10 @@ def main():
                 if server.poll() is None:
                     server.send_signal(signal.SIGINT)
             assert server.wait(timeout=10) == 0
-    print("Fictional graph-to-chat, evidence, context fallback, and booklet passed at 1440 and 390 pixels.")
+    print(
+        "Fictional graph-to-chat, evidence, private tab history, context fallback, "
+        "and booklet passed at 1440 and 390 pixels."
+    )
 
 
 if __name__ == "__main__":
