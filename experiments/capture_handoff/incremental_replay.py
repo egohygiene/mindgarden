@@ -216,6 +216,54 @@ def reviewed_export(root, bundle, catalog, *, prior_request=None):
     return inventory, request_file, destination
 
 
+def verify_change_queue(root, prior, current, catalog, old, new):
+    queue_file = root / "change-queue.json"
+    command = [
+        "bookmarks",
+        "--classification",
+        "personal",
+        "--input-format",
+        "captured-source-bundle",
+        "--input",
+        str(current),
+        "--catalog",
+        str(catalog),
+        "--inspect",
+        "--compare-to",
+        str(prior),
+        "--plan-file",
+        str(queue_file),
+    ]
+    first = cli(command)
+    queue_bytes = queue_file.read_bytes()
+    assert cli(command) == first and queue_file.read_bytes() == queue_bytes
+    queue = json.loads(queue_bytes)
+    assert queue["schema"] == "mindgarden.bookmark-change-queue/v1"
+    assert queue["inputs"] == {
+        "previous_sha256": digest_bytes(prior.read_bytes()),
+        "current_sha256": digest_bytes(current.read_bytes()),
+        "catalog_sha256": digest_bytes(catalog.read_bytes()),
+        "policy": POLICY_REFERENCE,
+    }
+    assert queue["publication"] == "never-exportable"
+    assert queue["totals"] == {"added": 1, "changed": 1, "missing": 1, "unchanged": 2}
+    changes = {item["status"]: item for item in queue["items"]}
+    assert len(queue["items"]) == len(changes) == 3
+    ids = [item["id"] for item in queue["items"]]
+    assert ids == sorted(ids)
+    for status, before, after, changed_fields in (
+        ("added", None, new["new"], []),
+        ("changed", old["edited"], new["edited"], ["title"]),
+        ("missing", old["removed"], None, []),
+    ):
+        change = changes[status]
+        assert change["id"] == (after or before)["id"]
+        assert change["changed_fields"] == changed_fields
+        assert change["previous"] == before
+        assert change["current"] == after
+    return queue["totals"]
+
+
 def compare(root):
     from mindcap.contracts.source_bundle import handoff_schema
     from mindcap.plugins.chrome_bookmarks.incremental import compare_bookmark_bundles
@@ -283,13 +331,14 @@ def compare(root):
     assert old["stable"]["id"] == new["stable"]["id"]
     assert old["edited"]["id"] == new["edited"]["id"]
     assert old["edited"]["evidence"]["sha256"] != new["edited"]["evidence"]["sha256"]
+    queue_totals = verify_change_queue(root, prior, current, catalog, old, new)
     assert (
         (old_export / "captured-source.zip").read_bytes()
         == prior.read_bytes()
         == old_bytes
     )
     assert current.read_bytes() == new_bytes
-    return new_export
+    return new_export, queue_totals
 
 
 def run(mindcap, akashic):
@@ -298,7 +347,7 @@ def run(mindcap, akashic):
     sys.path.insert(0, str(mindcap / "src"))
     with TemporaryDirectory(dir=Path(gettempdir()).resolve()) as directory:
         with patch("socket.socket", side_effect=AssertionError("Unexpected network")):
-            export = compare(Path(directory))
+            export, queue_totals = compare(Path(directory))
         result = subprocess.run(
             [
                 "node",
@@ -317,6 +366,7 @@ def run(mindcap, akashic):
         "mindcap_revision": MINDCAP,
         "akashic_revision": AKASHIC,
         "delta": "separate-private-artifact-qualified-against-both-snapshot-records",
+        "change_queue": queue_totals,
         "zip_v1_delta_capability": False,
         "review": "changed-snapshot-requires-new-approval",
         "source_retention": "both-originals-unchanged",
