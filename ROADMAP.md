@@ -50,10 +50,17 @@ pilot and #205 relationship workflow keep their existing dependencies.
 
 The [#164 scoped chat checkpoint](docs/studio-assistant-pilot.md#scoped-chat-checkpoint)
 replays preview, approval, exact citation, cancellation, and context-pack
-recovery in a fictional browser workspace. [Draft #226](https://github.com/egohygiene/mindgarden/pull/226)
+recovery in a fictional browser workspace. [Merged #226](https://github.com/egohygiene/mindgarden/pull/226)
 clears earlier answers when the question or scope changes and handles blank
 provider replies. #163 owns supported signed-in Codex qualification, tracked
 in [#213](https://github.com/egohygiene/mindgarden/issues/213) under the #161 pilot.
+
+The [#48 repeat-capture checkpoint](docs/bookmark-pilot.md#review-a-repeat-capture)
+compares two linked, verified snapshots and pages changed bookmark evidence.
+[Draft #227](https://github.com/egohygiene/mindgarden/pull/227) qualifies the
+private queue with the pinned Mindcap producer. A subsequent export retains
+its own human approval. The native browser pilot and the Akashic intake and
+public projection gates remain in #48 and #213.
 
 The [incremental replay experiment](docs/evaluations/incremental-garden-replay.md)
 qualifies the proposed #217 event and cursor behavior with fictional writers.
