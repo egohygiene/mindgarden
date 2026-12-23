@@ -103,13 +103,14 @@ installed axe-core bundle with `--axe` to repeat the accessibility
 check. `--artifacts` saves the fictional downloads and screenshots.
 
 ```bash
-PYTHONPATH=src python -m unittest tests.test_studio_assistant \
+PYTHONPATH=src python -B -m unittest tests.test_studio_assistant \
   tests.test_assistant_provider_contract tests.test_monthly_booklet \
   tests.test_visit_launch tests.test_codex_app_server_probe \
-  tests.test_local_web tests.test_package -q
+  tests.test_local_web tests.test_package tests.test_scope_bundle_outputs -q
 npm --prefix web run build
 npm --prefix web test
 python scripts/check_studio_assistant_browser.py --chromium /usr/bin/chromium
+python scripts/check_studio_scope_browser.py --chromium /usr/bin/chromium
 ```
 
 The browser rehearsal starts in **Connections**, opens the focused note, and
@@ -119,12 +120,13 @@ preview, then opens the exact cited excerpt in the note reader. A note with two
 sources opens the selected second excerpt, and a changed note revision stops
 before requesting evidence. The local reader verifies the authorized note
 revision and exact source excerpt checksum before showing the text.
-**Back to chat** returns to the completed answer. It also checks that the
-two disputed dates and their uncertainty stay visible, an unreviewed note
-looks the same as a missing one, and a question without evidence returns an
-explicit gap. When the rehearsal simulates an unavailable provider, the
-operator can use **Context packs** for the same reviewed citation within the
-pack's byte budget.
+**Back to chat** returns to the completed answer. Changing the lens clears
+its citations, and reloading the tab clears the chat and approval. The
+rehearsal also checks that the two disputed dates and their uncertainty stay
+visible, an unreviewed note looks the same as a missing one, and a question
+without evidence returns an explicit gap. **Open context packs** starts
+with a blank query if the provider is unavailable. A deliberate search can
+reopen the same reviewed citation within the pack's byte budget.
 
 The suites cover stale context and financial inputs, revocation,
 stream interruption, a second offline adapter, and the classic

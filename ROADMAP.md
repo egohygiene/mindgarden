@@ -48,6 +48,13 @@ The original proposal's operator disposition sits in #213. The #161 Studio
 pilot and #205 relationship workflow keep their existing dependencies.
 [Datastore roadmap](docs/datastore-resync-roadmap.md)
 
+The [#164 scoped chat checkpoint](docs/studio-assistant-pilot.md#scoped-chat-checkpoint)
+replays preview, approval, exact citation, cancellation, and context-pack
+recovery in a fictional browser workspace. [Draft #226](https://github.com/egohygiene/mindgarden/pull/226)
+clears earlier answers when the question or scope changes and handles blank
+provider replies. #163 owns supported signed-in Codex qualification, tracked
+in [#213](https://github.com/egohygiene/mindgarden/issues/213) under the #161 pilot.
+
 The [incremental replay experiment](docs/evaluations/incremental-garden-replay.md)
 qualifies the proposed #217 event and cursor behavior with fictional writers.
 The #216 activity digest awaits the verified Mindcap work-history export. Its
