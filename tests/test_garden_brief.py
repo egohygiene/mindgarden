@@ -6,9 +6,11 @@ import json
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 
+from mindgarden.application.brief import note_block
 from mindgarden.application.retrieval import build_index
 from mindgarden.application.sessions import bind_session_revisions
 from mindgarden.domain.scope import local_scope
@@ -98,6 +100,35 @@ class GardenBriefTests(unittest.TestCase):
         for projection in baseline:
             self.assertNotIn("unreviewed-unique-marker", projection)
             self.assertNotIn("private-canary", projection)
+
+    def test_revocation_during_rendering_suppresses_both_outputs(self):
+        self.refresh(projections=["index", "llms"])
+        configuration = json.loads(self.configuration.read_bytes())
+
+        def revoke():
+            write_json(self.configuration, {
+                **configuration,
+                "revoked_sessions": [self.context.session["id"]],
+            })
+
+        def revoke_during_note(record):
+            block = note_block(record)
+            revoke()
+            return block
+
+        def revoke_after_index(*arguments, **options):
+            index = build_index(*arguments, **options)
+            revoke()
+            return index
+
+        for projection, target, action in (
+            ("brief", "mindgarden.application.brief.note_block", revoke_during_note),
+            ("llms", "mindgarden.application.retrieval.build_index", revoke_after_index),
+        ):
+            with self.subTest(projection=projection), patch(target, side_effect=action) as revoked:
+                self.fail("SESSION_REVOKED", projection=projection)
+                self.assertTrue(revoked.called)
+            write_json(self.configuration, configuration)
 
     def test_projection_gates_and_tight_budgets(self):
         budgets = self.context.session["budgets"]

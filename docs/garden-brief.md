@@ -59,6 +59,13 @@ files. Review is required before the candidate can contribute to the brief.
 
 ## Use a current authorized view
 
+Start at the authorized garden entry point. Use subjects and open questions in
+the brief to choose one domain or concern. Open only the reviewed references
+needed for that task through scoped search, a bounded context pack, or a graph
+read. Use a separate exact evidence request when the original wording matters.
+Recent and historical questions can use those same tools with their explicit
+selections and current grants. A brief is a reading map for this progression.
+
 From an installed environment, pass explicit local bindings and the current
 session.
 
@@ -118,19 +125,47 @@ updated. The rebuilt brief and fresh request preserve the unchanged note
 body and source revisions. The printed receipt identifies these checks by
 portable checksums. [Vault recovery](source-vault.md#portable-backup-and-relocation) · [Scoped research](scoped-research.md)
 
-## How a future graph format would fit
+## Rehearse the optional linked-data companion
 
 The portable garden records and source vault own the reviewed entries and
-original evidence. RDF models relationships. JSON-LD can serialize that RDF
-graph, and PROV-O describes the lineage of source revisions, transformations,
-and review activities. The brief can later point to the matching authorized
-projection by represented revision. Its exact garden, record, and evidence
-identities would come from the current contracts. A small, locally pinned
-projection is the proposed evaluation in
-[#91](https://github.com/egohygiene/mindgarden/issues/91). The Markdown brief and
-current JSON ledger are usable on their own.
+original evidence. The [#91 evaluation](evaluations/scoped-linked-data.md)
+projects a selected RDF graph as JSON-LD with a pinned inline context and
+PROV-O lineage. The source-only companion takes an exact approved record
+present in the current brief and `llms.txt` ledger, reopens its selected
+citation under current authority, and projects that same record and provenance.
+
+```bash
+fixture_workspace="$(mktemp -d)/willow"
+python -S scripts/garden_brief_demo.py --workspace "$fixture_workspace" --require-source
+PYTHONPATH=src python -B -m experiments.scoped_linked_data.brief_handoff \
+  --workspace "$fixture_workspace"
+```
+
+Open `linked-data-companion/from-brief.md` for the relative graph link and its
+exact byte checksum. The companion identifies the authorized source and record
+revisions. Rebuild or verify it with current graph, context and evidence grants.
+A matching checksum identifies the bytes, while permissions still come from the
+live session. Keep the Markdown brief, versioned entry point, and ordinary JSON
+context pack as available entry points. Production delivery and interoperability
+review stay with [#213](https://github.com/egohygiene/mindgarden/issues/213).
+
+## Review the fictional proposal
+
+The checked-in ChatGPT-attributed first pass contains a proposed procedure and
+two candidate links. The offline rehearsal verifies their evidence and keeps
+the proposal pending. The operator can approve, reject, or defer those items
+individually. After an explicit decision, work from a separate copy of the plan
+and run a fresh preview before any apply. Record both disputed delivery dates
+and the missing agreement. A reviewed copy changes only its designated local
+garden, and its approved records and links drive the rebuilt brief through the
+existing [curation flow](curation-plans.md#human-authority).
+
+The [review rehearsal](../tests/test_garden_brief_review.py) makes that transition
+in a disposable copy with a fictional test reviewer. It reopens three cited
+excerpts, checks both exact link targets, and verifies that the checked-in
+proposal and original evidence retain their original bytes.
 
 This is the fictional first-pass checkpoint for
-[#162](https://github.com/egohygiene/mindgarden/issues/162). Model automation,
-a live provider connection and the private Drive pilot have their own
-roadmap checkpoints. [Roadmap #161](https://github.com/egohygiene/mindgarden/issues/161)
+[#162](https://github.com/egohygiene/mindgarden/issues/162). The operator's
+disposition stays in #213. Model automation, a live provider connection and the
+private Drive pilot have their own roadmap checkpoints. [Roadmap #161](https://github.com/egohygiene/mindgarden/issues/161)

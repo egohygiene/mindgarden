@@ -42,10 +42,11 @@ The checklist ends with the approved legacy pilot and Empathy acceptance from
 
 The [selected workflow closeout](docs/86-workflow-closeout.md) records the local
 checkpoints under #86, #87, #88, #89, and #91 and carries their remaining owner
-and integration acceptance into #213. Review the existing brief proposal under
-#162, then qualify a bounded private indexing and refresh path with explicit
-authority. The #161 Studio pilot and #205 relationship workflow keep their
-existing dependencies. [Datastore roadmap](docs/datastore-resync-roadmap.md)
+and integration acceptance into #213. The [#162 brief checkpoint](docs/garden-brief.md)
+rehearses reviewed use, exact evidence and the optional graph companion.
+The original proposal's operator disposition sits in #213. The #161 Studio
+pilot and #205 relationship workflow keep their existing dependencies.
+[Datastore roadmap](docs/datastore-resync-roadmap.md)
 
 The [incremental replay experiment](docs/evaluations/incremental-garden-replay.md)
 qualifies the proposed #217 event and cursor behavior with fictional writers.
