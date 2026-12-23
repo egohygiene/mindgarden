@@ -531,6 +531,7 @@ export function Studio({ client }: { client: GardenClient }) {
       case "sources": content = <SourcesView connectors={connectors} error={connectorError} />; break;
       case "chat": {
         content = <ChatView garden={garden} chat={chat} onOpenNote={openNote}
+          onOpenContextPacks={garden.capabilities.context ? () => navigate({ name: "context", query: "" }) : undefined}
           onOpenBooklet={canOpen({ name: "booklet" }, garden) ? () => navigate({ name: "booklet" }) : undefined} />;
         break;
       }

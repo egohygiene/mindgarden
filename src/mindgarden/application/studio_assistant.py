@@ -186,6 +186,7 @@ def turn_lines(context: QueryContext, provider: AssistantProvider, prepared: Pre
     done = ndjson({"type": "done"})
     budget = output_limit(context) - len(done) - STREAM_ERROR_RESERVE
     size = len(lines[0])
+    has_response_text = False
     allowed = {
         canonical_json({"type": "citation", "reference": item["reference"], "citation": citation})
         for item in prepared.input.records for citation in item["sources"]
@@ -200,6 +201,8 @@ def turn_lines(context: QueryContext, provider: AssistantProvider, prepared: Pre
         citation = kind == "citation" and canonical_json(event) in allowed
         if not plain_text and not citation:
             raise ContractError("ASSISTANT_UNAVAILABLE: the fixture produced an unsupported event")
+        if plain_text and event["text"].strip():
+            has_response_text = True
         line = ndjson(event)
         size += len(line)
         if len(lines) >= MAX_STREAM_EVENTS - 1 or size > budget:
@@ -209,4 +212,6 @@ def turn_lines(context: QueryContext, provider: AssistantProvider, prepared: Pre
         raise ContractError("QUERY_BUDGET: assistant reply exceeds its total byte budget")
     lines.append(done)
     context.ensure_output(b"".join(lines))
+    if not has_response_text:
+        raise ContractError("ASSISTANT_UNAVAILABLE: the fixture supplied no response text")
     return tuple(lines)

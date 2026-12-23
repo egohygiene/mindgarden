@@ -2,7 +2,7 @@
 
 The pilot connects one reviewed garden view to a context preview, a
 fictional assistant reply, and a cited January 2026 finance booklet.
-Use Willow Garden from the draft checkout to rehearse the flow before
+Use Willow Garden from the source checkout to rehearse the flow before
 selecting real sources. [Workflow #161](https://github.com/egohygiene/mindgarden/issues/161)
 
 ## Start the fictional pilot
@@ -70,13 +70,17 @@ flowchart LR
 - Studio keeps chat state in the tab. The local broker rechecks its
   pinned session, evidence, context limits and approval digest before
   sending the prepared input to the fixture. The browser can stop the
-  stream.
+  stream. Navigating to a citation and back keeps the completed reply for
+  the same turn. Editing the question, lens or focus clears the old reply and
+  preview, so a new selection starts with a fresh review.
 - The local visit uses its existing per-launch capability. Assistant
   and booklet calls use small JSON POSTs with the exact loopback
   origin. Prompt content stays in the request body. Replies and
   downloads inherit the session boundary.
 - The fixture sends text and citations from the approved context. It
-  reports gaps and qualifications. The UI treats its text as data.
+  reports gaps and qualifications. The UI treats its text as data. If a
+  provider returns no usable reply, Studio offers the deterministic Context
+  packs view under the existing session authority.
 - The booklet uses the reviewed January request and the exact scope
   for the corresponding bundled edition. It binds the month, UTC
   timezone, accounts, calculation, source revisions and rendered PDF
@@ -99,13 +103,14 @@ installed axe-core bundle with `--axe` to repeat the accessibility
 check. `--artifacts` saves the fictional downloads and screenshots.
 
 ```bash
-PYTHONPATH=src python -m unittest tests.test_studio_assistant \
+PYTHONPATH=src python -B -m unittest tests.test_studio_assistant \
   tests.test_assistant_provider_contract tests.test_monthly_booklet \
   tests.test_visit_launch tests.test_codex_app_server_probe \
-  tests.test_local_web tests.test_package -q
+  tests.test_local_web tests.test_package tests.test_scope_bundle_outputs -q
 npm --prefix web run build
 npm --prefix web test
 python scripts/check_studio_assistant_browser.py --chromium /usr/bin/chromium
+python scripts/check_studio_scope_browser.py --chromium /usr/bin/chromium
 ```
 
 The browser rehearsal starts in **Connections**, opens the focused note, and
@@ -115,12 +120,13 @@ preview, then opens the exact cited excerpt in the note reader. A note with two
 sources opens the selected second excerpt, and a changed note revision stops
 before requesting evidence. The local reader verifies the authorized note
 revision and exact source excerpt checksum before showing the text.
-**Back to chat** returns to the completed answer. It also checks that the
-two disputed dates and their uncertainty stay visible, an unreviewed note
-looks the same as a missing one, and a question without evidence returns an
-explicit gap. When the rehearsal simulates an unavailable provider, the
-operator can use **Context packs** for the same reviewed citation within the
-pack's byte budget.
+**Back to chat** returns to the completed answer. Changing the lens clears
+its citations, and reloading the tab clears the chat and approval. The
+rehearsal also checks that the two disputed dates and their uncertainty stay
+visible, an unreviewed note looks the same as a missing one, and a question
+without evidence returns an explicit gap. **Open context packs** starts
+with a blank query if the provider is unavailable. A deliberate search can
+reopen the same reviewed citation within the pack's byte budget.
 
 The suites cover stale context and financial inputs, revocation,
 stream interruption, a second offline adapter, and the classic
@@ -132,6 +138,22 @@ and corrected editions both identify the missing account, the partial
 January coverage, the refund, paired transfers, and the unresolved
 movement. Source IDs, represented revisions, locators and SHA-256
 checksums accompany both editions.
+
+## Scoped chat checkpoint
+
+| #164 acceptance | Local evidence |
+| --- | --- |
+| Ask from the note or permitted garden | The fictional browser starts from the focused note, previews under its exact reference, then changes to the permitted garden and Finance lens. Each turn visibly carries its reviewed selection. |
+| Authorize inputs before provider use | The local broker checks the exact live session, approved records, citations, available projections, provider identity and capabilities, and bounded preview digest. Tests exercise stale and revoked scope, conflicting dates, insufficient evidence, untrusted source text, unavailable adapters, and invalid response events. |
+| Reopen the selected source | The note viewer verifies the reviewed note revision, exact locator and checksum. It opens only the chosen excerpt. The booklet uses its own reviewed preview, approval digest and evidence manifest. Durable proposals use the ordinary curation review. |
+| Rehearse interruption, navigation and fallback | The fixture can cancel and rerun the unchanged approved preview. A completed reply can reopen its citation and resume in the same tab. Changes to the composer require another preview. Unusable or disconnected provider replies offer the local context path. |
+
+The local evidence builds on the [fictional assistant](https://github.com/egohygiene/mindgarden/pull/169),
+[browser rehearsal](https://github.com/egohygiene/mindgarden/pull/184),
+[scope refresh](https://github.com/egohygiene/mindgarden/pull/183), and
+[exact citation reader](https://github.com/egohygiene/mindgarden/pull/201).
+The [#213 closeout](https://github.com/egohygiene/mindgarden/issues/213)
+retains qualification of the signed-in #163 adapter in this exact Studio journey.
 
 ## Move from the rehearsal to the real pilot
 

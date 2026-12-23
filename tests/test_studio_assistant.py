@@ -186,6 +186,30 @@ class StudioAssistantTests(unittest.TestCase):
         with patch.object(FixtureAssistant, "events", return_value=iter([{"type": "text", "text": "x" * 20000}])):
             self.rejection(RUN, 422, "QUERY_BUDGET", payload=signed)
 
+    def test_blank_provider_replies_leave_the_reviewed_context_fallback_available(self):
+        self.launch()
+        preview = self.response(PREVIEW, payload=QUESTION)
+        [note] = preview["records"]
+        signed = {**QUESTION, "preview_sha256": preview["preview_sha256"]}
+        citation = {"type": "citation", "reference": note["reference"], "citation": note["sources"][0]}
+        for name, events in (
+            ("empty", []),
+            ("whitespace", [{"type": "text", "text": " \n\t"}]),
+            ("citation-only", [citation]),
+        ):
+            with self.subTest(name=name), patch.object(FixtureAssistant, "events", return_value=iter(events)):
+                self.rejection(RUN, 503, "ASSISTANT_UNAVAILABLE", payload=signed)
+
+        pack = self.response("/api/context?q=accessibility", method="GET")
+        [included] = [item for item in pack["included"] if item["reference"] == note["reference"]]
+        self.assertEqual(included["sources"], note["sources"])
+
+        meaningful = [{"type": "text", "text": "\n "}, {"type": "text", "text": "Reviewed offline reply."}]
+        with patch.object(FixtureAssistant, "events", return_value=iter(meaningful)), self.send(RUN, payload=signed) as response:
+            self.assertEqual(response.status, 200)
+            events = [json.loads(line) for line in response.read().splitlines()]
+        self.assertEqual(events[1:-1], meaningful)
+
     def test_booklet_routes_require_exact_current_review_and_return_verified_bytes(self):
         self.config, self.scope = prepare_demo(self.workspace, assistant=True)
         self.launch()
