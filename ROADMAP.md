@@ -8,7 +8,7 @@ status: provisional
 owners:
   - egohygiene
 created: 2026-08-19
-updated: 2026-12-12
+updated: 2026-12-24
 governed_by:
   - architecture-roadmap
 depends_on:
@@ -39,6 +39,15 @@ and hosted interface gates carried from #40, #42, and #47 are in the same
 checklist, with [local evidence and owner dependencies](docs/40-42-47-closeout.md).
 The checklist ends with the approved legacy pilot and Empathy acceptance from
 #20, followed by the deferred reproducible 1.0 release from #19.
+
+The [local integration qualification](docs/local-main-qualification.md) records
+the clean main checkout, package and Studio proof for #213. The independent
+drafts add a [scripted evaluator](https://github.com/egohygiene/mindgarden/pull/228),
+an [offline activity digest](https://github.com/egohygiene/mindgarden/pull/229),
+and [skills-first onboarding](https://github.com/egohygiene/mindgarden/pull/230).
+The remaining model, verified source bundle, and host tests are tracked under
+the respective issues. The selected Chrome pilot for #48 has its own
+[draft #227](https://github.com/egohygiene/mindgarden/pull/227) and owner walkthrough.
 
 The [selected workflow closeout](docs/86-workflow-closeout.md) records the local
 checkpoints under #86, #87, #88, #89, and #91 and carries their remaining owner

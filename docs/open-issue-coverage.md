@@ -1,4 +1,12 @@
-**Scoped Studio chat, 2026-12-23.** [Draft #226](https://github.com/egohygiene/mindgarden/pull/226) qualifies #164's fictional preview, exact citations, and local fallback. Changing the question, lens, or note clears the earlier answer. Blank replies leave the authorized context pack available. The signed-in Codex proof under #163 remains in [#213](https://github.com/egohygiene/mindgarden/issues/213). [Acceptance map and replay](studio-assistant-pilot.md#scoped-chat-checkpoint)
+**Local integration qualification, 2026-12-24.** [Clean main checks](local-main-qualification.md) record the Linux Python, package, and Studio browser results against `8a1af3d`. Independent drafts reference the same main base and retain their own gates.
+
+| Issue | Bounded checkpoint | Remaining acceptance |
+| --- | --- | --- |
+| [#212](https://github.com/egohygiene/mindgarden/issues/212) | [Draft #228](https://github.com/egohygiene/mindgarden/pull/228) runs 54 scripted curation trials through exact review, write, and retry gates. | Separate approved model and prompt study. |
+| [#216](https://github.com/egohygiene/mindgarden/issues/216) | [Draft #229](https://github.com/egohygiene/mindgarden/pull/229) proves cited fictional activity, independent cursors, replay equality, and restricted view isolation. | Verified Mindcap #33 input and production reader authority. |
+| [#211](https://github.com/egohygiene/mindgarden/issues/211) | [Draft #230](https://github.com/egohygiene/mindgarden/pull/230) stages a workspace skill and verifies five local workflows from source and an installed wheel. | Selected host install, permission and plan proof, and private packaging review. |
+
+**Scoped Studio chat, 2026-12-23.** [Merged #226](https://github.com/egohygiene/mindgarden/pull/226) qualifies #164's fictional preview, exact citations, and local fallback. Changing the question, lens, or note clears the earlier answer. Blank replies leave the authorized context pack available. The signed-in Codex proof under #163 remains in [#213](https://github.com/egohygiene/mindgarden/issues/213). [Acceptance map and replay](studio-assistant-pilot.md#scoped-chat-checkpoint)
 
 **Reviewed Garden brief, 2026-12-22.** [Merged #225](https://github.com/egohygiene/mindgarden/pull/225) links the authorized fictional brief and assistant entry point to an exact optional graph companion. A disposable review rehearsal exercises the current curation path, and the actual proposal's operator disposition remains in [#213](https://github.com/egohygiene/mindgarden/issues/213). [Brief guide and verification](garden-brief.md)
 
