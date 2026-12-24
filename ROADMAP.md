@@ -44,8 +44,9 @@ The [local integration qualification](docs/local-main-qualification.md) records
 the clean main checkout, package and Studio proof for #213. The independent
 drafts add a [scripted evaluator](https://github.com/egohygiene/mindgarden/pull/228),
 an [offline activity digest](https://github.com/egohygiene/mindgarden/pull/229),
-and [skills-first onboarding](https://github.com/egohygiene/mindgarden/pull/230).
-The remaining model, verified source bundle, and host tests are tracked under
+[skills-first onboarding](https://github.com/egohygiene/mindgarden/pull/230),
+and a [return-plan rehearsal](https://github.com/egohygiene/mindgarden/pull/232).
+The remaining model, verified source bundle, host, and human trial are tracked under
 the respective issues. The selected Chrome pilot for #48 has its own
 [draft #227](https://github.com/egohygiene/mindgarden/pull/227) and owner walkthrough.
 

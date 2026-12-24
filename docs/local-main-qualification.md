@@ -91,3 +91,26 @@ for proof in consultation drive_consultation research; do
     --workspace "$proof_root/${proof}-demo" --check-golden --require-source
 done
 ```
+
+## Combined draft checkout
+
+The evaluator #228, digest #229, onboarding #230 and return plan #232 each
+target the same main revision. The scratch checkout below has tree
+`fca8c44c9b872cfa12399da6eb82a1a5613c06fb`. It passed all 17 new focused
+tests on each Python version. [Draft index](open-issue-coverage.md)
+
+```sh
+git fetch origin refs/pull/228/head refs/pull/229/head refs/pull/230/head refs/pull/232/head
+git worktree add --detach "$combined_checkout" 8a1af3d7fa7b7817c4acba2b16f124fa5b4f3e89
+cd "$combined_checkout"
+git cherry-pick \
+  275dd8eade8db464fc55c6226eb011a0fcb04cac \
+  e6c56d660f10a16293602f1edd21830226c3828e \
+  625d855748bdd69c6a1aa1e38ce9ff24dccf7c2d \
+  8a955a78a1d768d6cae05f8ef1cf716462aebba8 \
+  debe78a63871512dda2c42a7486486c708965fbc
+git rev-parse 'HEAD^{tree}'
+PYTHONPATH=src python -B -m unittest -q \
+  experiments.workflow_conformance.test_run experiments.activity_digest.test_model \
+  experiments.resume_checkpoint.test_run tests.test_agent_onboarding
+```
