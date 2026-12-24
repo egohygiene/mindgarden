@@ -7,21 +7,21 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-23T18:39:24+00:00'
+  updated_at: '2026-12-24T08:24:30+00:00'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Qualify the fictional scoped Studio chat and context-pack fallback from issue 164.
+  purpose: Qualify exact main locally and hand off the independent offline review drafts.
   includes:
-  - note and garden chat under reviewed context and current session authority
-  - exact citation navigation, cancellation, and same-tab recovery
-  - response reset on composer changes and a local fallback for unusable provider replies
+  - standalone Python tests, distribution builds and clean installed runtime checks
+  - local Studio build, unit tests, and fictional browser replays
+  - reproducible activity digest, workflow evaluator, onboarding, and return-plan prototypes
   excludes:
-  - supported live Codex account and runtime qualification
-  - actual private Drive capture, refresh, and disclosure
-  - approval of durable proposals outside the ordinary curation workflow
+  - hosted runner and native macOS qualification
+  - live provider, private Chrome and Drive, host installs, and public distribution
+  - changes to release and proposed architecture decisions
   precedence:
   - user-and-runtime-instructions
   - scoped-repository-instructions
@@ -32,100 +32,129 @@ scope:
   - AGENTS.md
   - ROADMAP.md
   - docs/open-issue-coverage.md
-  - docs/studio-assistant-pilot.md
-  - docs/studio-codex.md
-  - docs/curation-plans.md
+  - docs/local-main-qualification.md
+  - docs/bookmark-pilot.md
 work:
-  objective: Verify issue 164's local Studio flow and carry signed-in Codex acceptance through issue 213.
+  objective: Complete the current Linux verification item in issue 213 and provide exact draft review and recovery references.
   success_conditions:
-  - Approve exact context for the fictional Garden and Finance lenses.
-  - Reopen only the authorized cited excerpt and resume the same chat.
-  - Clear previous answers after changing input and offer context packs for an unavailable provider.
-  - Reject stale, expired, or revoked authority and keep the fictional chat in memory.
+  - Compile, run, and document the supported Python test matrix from clean archives.
+  - Build and install both distributions and verify the runtime CLI and registry from a fresh environment.
+  - Verify the Studio build and fake-provider paths through the ordinary local browser.
+  - Keep each draft independent from the owner-dependent bookmark pilot and external integration gates.
   active_issue:
     provider: github
     id: egohygiene/mindgarden#213
     url: https://github.com/egohygiene/mindgarden/issues/213
   next:
     kind: action
-    id: review-scoped-studio-closeout
+    id: review-local-qualification
     readiness: ready
-    description: Review draft 226 and verify its merged tree on approval. Qualify the supported live Codex Studio replay under issue 163 when the owner approves the account, host, and synthetic disclosure.
+    description: Review draft 231 and the linked independent checkpoints. On approval verify merged trees with skip CI. Run the native Chrome pilot from draft 227 separately when the owner is ready.
     references:
-    - https://github.com/egohygiene/mindgarden/pull/226
+    - https://github.com/egohygiene/mindgarden/pull/231
     - https://github.com/egohygiene/mindgarden/issues/213
-    - https://github.com/egohygiene/mindgarden/issues/163
-    - docs/studio-assistant-pilot.md
+    - docs/local-main-qualification.md
+    - docs/bookmark-pilot.md
     depends_on: []
 state:
   base:
     ref: refs/heads/main
-    revision: a817a8afaeca413cdb86c8b5ea308cce66fb728d
-    verified_at: '2026-12-23T18:39:24+00:00'
+    revision: 8a1af3d7fa7b7817c4acba2b16f124fa5b4f3e89
+    verified_at: '2026-12-24T08:24:30+00:00'
   candidate:
-    branch: fix/164-studio-scoped-closeout
-    revision: 61a83ea2f6d8054a5589f3804bad56e3b964976f
+    branch: chore/213-local-qualification
+    revision: 1b0ac9bfa0c1797a16847419cf479d3292594b9d
     handoff_state: ready-for-review
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#226
-      url: https://github.com/egohygiene/mindgarden/pull/226
+      id: egohygiene/mindgarden#231
+      url: https://github.com/egohygiene/mindgarden/pull/231
   live:
     status: verified
-    observed_at: '2026-12-23T18:39:24+00:00'
-    default_branch_revision: a817a8afaeca413cdb86c8b5ea308cce66fb728d
+    observed_at: '2026-12-24T08:24:30+00:00'
+    default_branch_revision: 8a1af3d7fa7b7817c4acba2b16f124fa5b4f3e89
     issue_state: open
     pull_request_state: draft
-    notes: Signed-in Codex acceptance stays under issue 163. GitHub reported zero Actions runs for the candidate branch.
-  parallel_changes: []
+    notes: GitHub reported zero Actions runs for the drafts. Native Chrome and live integration acceptance remain open.
+  parallel_changes:
+  - provider: github
+    id: egohygiene/mindgarden#227
+    url: https://github.com/egohygiene/mindgarden/pull/227
+  - provider: github
+    id: egohygiene/mindgarden#228
+    url: https://github.com/egohygiene/mindgarden/pull/228
+  - provider: github
+    id: egohygiene/mindgarden#229
+    url: https://github.com/egohygiene/mindgarden/pull/229
+  - provider: github
+    id: egohygiene/mindgarden#230
+    url: https://github.com/egohygiene/mindgarden/pull/230
+  - provider: github
+    id: egohygiene/mindgarden#232
+    url: https://github.com/egohygiene/mindgarden/pull/232
 review:
   status: partial
-  reviewed_at: '2026-12-23T18:39:24+00:00'
+  reviewed_at: '2026-12-24T08:24:30+00:00'
   reviewed_by: Codex with independent contributor review
   evidence:
   - command: >-
-      PYTHONPATH=src python -B -m unittest tests.test_studio_assistant tests.test_assistant_provider_contract
-      tests.test_monthly_booklet tests.test_visit_launch tests.test_codex_app_server_probe
-      tests.test_local_web tests.test_package tests.test_scope_bundle_outputs -q
+      python -B -m compileall -q src scripts tests &&
+      python -B -m unittest discover --start-directory tests --verbose
     outcome: passed
-    notes: All 54 tests passed on each of Python 3.12.14 (220.261s) and 3.13.5 (219.501s), with zero skips.
-    observed_at: '2026-12-23T18:39:24+00:00'
-  - command: npm --prefix web ci --offline --no-fund --audit=false
-    outcome: passed
-    notes: The lockfile installed locally with npm 11.9.0.
-    observed_at: '2026-12-23T18:39:24+00:00'
-  - command: npm --prefix web run build
-    outcome: passed
-    notes: TypeScript and Vite 8.3.8 built the locally served Studio package.
-    observed_at: '2026-12-23T18:39:24+00:00'
-  - command: npm --prefix web test
-    outcome: passed
-    notes: All 12 web unit tests passed.
-    observed_at: '2026-12-23T18:39:24+00:00'
+    notes: Clean archives of 8a1af3d each ran 895 cases. Python 3.12.14 took 2572.797s and Python 3.13.5 took 2423.094s. Each passed 893 and skipped two distribution checks in the source-only run. Both skipped cases passed separately against each interpreter's fresh artifacts.
+    observed_at: '2026-12-24T08:24:30+00:00'
   - command: >-
-      python3.12 -B scripts/check_studio_assistant_browser.py --chromium /usr/bin/chromium
-      --axe "$axe_bundle" --artifacts "$fictional_artifacts"
+      python -B -m build --sdist --wheel --no-isolation --outdir ../dist &&
+      python -B -m unittest tests.test_distribution --verbose
     outcome: passed
-    notes: Chromium 151.0.7922.173 with Playwright 1.62.0 and axe-core 4.10.3 passed at 1440 and 390 pixels. The replay covered exact evidence, tab-only history, context fallback, and both synthetic booklet editions.
-    observed_at: '2026-12-23T18:39:24+00:00'
-  - command: python3.12 scripts/check_studio_scope_browser.py --chromium /usr/bin/chromium
-    outcome: passed
-    notes: Verified revoked excerpts, stale context downloads, and expired diagnostics copies.
-    observed_at: '2026-12-23T18:39:24+00:00'
+    notes: Both builds passed and the two distribution inventory checks passed separately for each interpreter with its built artifacts in .cache/dist.
+    observed_at: '2026-12-24T08:24:30+00:00'
   - command: >-
-      ruff check src/mindgarden/application/studio_assistant.py tests/test_studio_assistant.py
-      scripts/check_studio_assistant_browser.py
+      uv pip install --offline --no-index --no-deps --python ../installed/bin/python
+      ../dist/mindgarden-0.1.0-py3-none-any.whl
     outcome: passed
-    notes: Ruff 0.15.22 and git diff --check passed.
-    observed_at: '2026-12-23T18:39:24+00:00'
+    notes: Both fresh installed runtimes passed normal CLI help, version, validation, verify, local publication verification and isolated registry demo. The linked guide lists the commands.
+    observed_at: '2026-12-24T08:24:30+00:00'
+  - command: >-
+      npm --prefix web ci --offline --no-fund --audit=false &&
+      npm --prefix web run build && npm --prefix web test
+    outcome: passed
+    notes: Studio built and all 12 web tests passed on Node 24.19.0.
+    observed_at: '2026-12-24T08:24:30+00:00'
+  - command: >-
+      python3.12 -B scripts/check_studio_browser.py --chromium /usr/bin/chromium --axe "$axe_bundle" --webgl
+    outcome: passed
+    notes: Chromium 151 with Playwright 1.62.0 and axe-core 4.10.3 passed at 1440, 390, and 320 pixels.
+    observed_at: '2026-12-24T08:24:30+00:00'
+  - command: python3.12 -B scripts/check_studio_scope_browser.py --chromium /usr/bin/chromium
+    outcome: passed
+    notes: Revoked excerpts, stale context downloads, and expired diagnostics passed.
+    observed_at: '2026-12-24T08:24:30+00:00'
+  - command: >-
+      python3.12 -B scripts/check_studio_assistant_browser.py --chromium /usr/bin/chromium --axe "$axe_bundle"
+    outcome: passed
+    notes: The fictional chat, exact evidence, fallback and both booklet editions passed at desktop and mobile widths.
+    observed_at: '2026-12-24T08:24:30+00:00'
+  - command: >-
+      python3.12 -S "scripts/${proof}_demo.py" --workspace "$proof_root/${proof}-demo"
+      --check-golden --require-source
+    outcome: passed
+    notes: Consultation, Drive-shaped capture and refresh, and scoped research matched their synthetic receipts with networking blocked.
+    observed_at: '2026-12-24T08:24:30+00:00'
+  - command: >-
+      PYTHONPATH=src python -B -m unittest -q experiments.workflow_conformance.test_run
+      experiments.activity_digest.test_model experiments.resume_checkpoint.test_run tests.test_agent_onboarding
+    outcome: passed
+    notes: The four independent drafts combined in tree fca8c44 and passed all 17 tests on each Python version. The local qualification guide records exact commits and the checkout command.
+    observed_at: '2026-12-24T08:24:30+00:00'
   environment_limitations:
-  - The local browser used the fictional fixture provider. All content and receipts were synthetic.
-  - Signed-in Codex use requires explicit owner permission and supported host and account evidence.
+  - Linux x86_64 local tooling and fixture-only browser sessions.
+  - Native Chrome pilot, hosted CI, real provider, authorized private data, and external consumer acceptance are separate.
 privacy:
   classification: public-repository
   contains_sensitive_data: false
   redactions:
-  - Only authored Willow fixture data and simulated approvals were used.
+  - Only authored fictional fixtures and public verification metadata are recorded.
   excluded:
   - secrets-and-credentials
   - private-conversation-text
@@ -138,20 +167,20 @@ privacy:
 
 # Mindgarden continuity
 
-## Scoped Studio chat
+## Local integration and independent review drafts
 
-[Draft #226](https://github.com/egohygiene/mindgarden/pull/226) builds on
-[merged #225](https://github.com/egohygiene/mindgarden/pull/225).
-The [scoped chat rehearsal](docs/studio-assistant-pilot.md#scoped-chat-checkpoint)
-covers exact context approval, citation navigation, cancellation, and recovery.
-Composer edits clear the previous reply. A blank provider reply opens a choice
-to build a fresh authorized context pack. The query starts blank.
+[Draft #231](https://github.com/egohygiene/mindgarden/pull/231) records
+[exact local qualification](docs/local-main-qualification.md) of main
+8a1af3d. The independent [workflow evaluator](https://github.com/egohygiene/mindgarden/pull/228),
+[activity digest](https://github.com/egohygiene/mindgarden/pull/229),
+[skills onboarding](https://github.com/egohygiene/mindgarden/pull/230), and
+[return plan](https://github.com/egohygiene/mindgarden/pull/232) use
+that same base. Each has a pinned checkpoint and separate owner handoff.
 
 ## Resume
 
-Review the draft, then verify the merged tree on approval. Use
-[#213](https://github.com/egohygiene/mindgarden/issues/213) for the remaining
-[#163](https://github.com/egohygiene/mindgarden/issues/163) browser replay with a
-supported signed-in adapter, isolated runtime, and explicitly approved
-fictional data. Selected private Drive capture remains under
-[#87's follow-up in #213](https://github.com/egohygiene/mindgarden/issues/213).
+Review the drafts and use [#213](https://github.com/egohygiene/mindgarden/issues/213)
+for the remaining verification and integration work. The Mac bookmark pilot
+in [#227](https://github.com/egohygiene/mindgarden/pull/227) is pending its
+owner-run native import. The supported Codex replay remains in
+[#163](https://github.com/egohygiene/mindgarden/issues/163).
