@@ -1,4 +1,4 @@
-**Local integration qualification, 2026-12-24.** [Clean main checks](local-main-qualification.md) record the Linux Python, package, and Studio browser results against `8a1af3d`. Independent drafts reference the same main base and retain their own gates.
+**Local integration qualification, 2026-12-24.** [Draft #231](https://github.com/egohygiene/mindgarden/pull/231) records all 895 local cases per Python version, including two separately run distribution tests, plus the package and Studio browser results against `8a1af3d`. Independent drafts reference the same main base and retain their own gates. [Exact commands and results](local-main-qualification.md)
 
 | Issue | Bounded checkpoint | Remaining acceptance |
 | --- | --- | --- |

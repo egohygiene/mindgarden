@@ -10,8 +10,8 @@ tools. The Studio build and browser checks use a separate clean archive.
 
 | Check | Result |
 | --- | --- |
-| Standalone tests on Python 3.12.14 and 3.13.5 | Full runs in progress. Compile checks passed on both versions. |
-| Source and wheel distributions | Both builds succeeded on both Python versions. The two artifact inventory tests passed in each build checkout. |
+| Standalone tests on Python 3.12.14 and 3.13.5 | Both runs completed 895 cases with 893 passes and two tests skipped for absent distribution artifacts. Python 3.12.14 took 2572.797s and 3.13.5 took 2423.094s. The two distribution cases passed separately against each version's built artifacts. Compile checks passed on both versions. |
+| Source and wheel distributions | Both builds succeeded on both Python versions. The artifact assertions verified the packaged code, fixtures, and dependency-free metadata. |
 | Installed wheel | Both fresh installs passed the CLI commands, dependency-free library validation, and network-disabled registry replay. |
 | Studio | TypeScript and Vite built. All 12 web tests passed. |
 | Chromium | Navigation and axe passed at 1440, 390, and 320 pixels. The scope replay verified revoked excerpts and expired outputs. The fictional assistant replay verified exact citations, cancellation, context fallback, tab-only history, and both booklet editions at desktop and mobile widths. |
