@@ -165,39 +165,74 @@ def _record(observation: Observation) -> dict:
     return row
 
 
+def _valid_identity(row: Observation) -> bool:
+    return (
+        _id(row.id)
+        and isinstance(row.kind, str)
+        and row.kind in STATES
+        and (row.kind != "repository" or row.repository == row.id)
+    )
+
+
+def _declared_visibility(row: Observation) -> str:
+    if isinstance(row.visibility, str) and row.visibility in LOCAL_VISIBILITIES:
+        return row.visibility
+    return "restricted"
+
+
+def _effective_visibility(labels: set[str]) -> str:
+    return inherit_scope([_output_scope(label) for label in sorted(labels)])[
+        "visibility"
+    ]
+
+
 def _selected_rows(captures: tuple[tuple[Observation, ...], ...], grant: Grant):
     requirements = {}
+    selected = []
     for capture in captures:
-        seen = set()
+        selected_capture = []
         for row in capture:
-            if (
-                not isinstance(row, Observation)
-                or not _id(row.repository)
-                or not _id(row.id)
-                or row.kind not in STATES
-                or (row.kind == "repository" and row.repository != row.id)
-                or row.key in seen
-            ):
+            if not isinstance(row, Observation):
                 raise ValueError("Invalid fictional capture identity.")
-            seen.add(row.key)
-            if row.repository in grant.repositories:
-                requirements.setdefault(row.key, set()).add(
-                    row.visibility
-                    if row.visibility in LOCAL_VISIBILITIES
-                    else "restricted"
-                )
+            if (
+                not isinstance(row.repository, str)
+                or row.repository not in grant.repositories
+            ):
+                continue
+            selected_capture.append(row)
+            if _valid_identity(row):
+                requirements.setdefault(row.key, set()).add(_declared_visibility(row))
+        selected.append(selected_capture)
+
+    def repository_labels(repository: str) -> set[str]:
+        return requirements.get(f"{repository}/repository/{repository}", {"restricted"})
+
+    allowed = {"public", grant.visibility}
     permitted = {}
     for key, labels in requirements.items():
         repository = key.split("/", 1)[0]
-        repository_labels = requirements.get(
-            f"{repository}/repository/{repository}", {"restricted"}
-        )
-        policy = inherit_scope(
-            [_output_scope(label) for label in sorted(labels | repository_labels)]
-        )
-        if policy["visibility"] in {"public", grant.visibility}:
-            permitted[key] = policy["visibility"]
-    return permitted
+        visibility = _effective_visibility(labels | repository_labels(repository))
+        if visibility in allowed:
+            permitted[key] = visibility
+    scoped = []
+    for capture in selected:
+        rows = {}
+        for row in capture:
+            if not _valid_identity(row):
+                if (
+                    _effective_visibility(
+                        {_declared_visibility(row)} | repository_labels(row.repository)
+                    )
+                    in allowed
+                ):
+                    raise ValueError("Invalid fictional capture identity.")
+                continue
+            if row.key in permitted:
+                if row.key in rows:
+                    raise ValueError("Invalid fictional capture identity.")
+                rows[row.key] = row
+        scoped.append(sorted(rows.values(), key=lambda row: row.key))
+    return permitted, scoped
 
 
 def read_activity(
@@ -209,14 +244,12 @@ def read_activity(
     if not isinstance(grant, Grant):
         raise PermissionError("Current digest grant is unavailable.")
     scope = grant.binding()
-    permitted = _selected_rows(captures, grant)
+    permitted, scoped_captures = _selected_rows(captures, grant)
     writer = Writer("fictional-activity-projection", scope, frozenset(permitted))
     store = Store(scope, (writer,))
     latest = {}
-    for capture in captures:
-        for observation in sorted(capture, key=lambda row: row.key):
-            if observation.key not in permitted:
-                continue
+    for capture in scoped_captures:
+        for observation in capture:
             row = _record(observation)
             row["visibility"] = permitted[observation.key]
             value = canonical_json(row).decode("utf-8")

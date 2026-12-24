@@ -39,7 +39,9 @@ The comparison measures the bytes supplied to a reader.
 
 A grant identifies the reader, explicit repository selection, and local
 output visibility. Repository and record labels inherit the existing local
-policy before the experiment ranks, counts, or hashes any visible activity.
+policy. The experiment validates, ranks, counts, and hashes the selected
+observations after authorization. Malformed or duplicate rows outside that
+selection do not change a reader's baseline or cursor.
 A new restriction removes affected observations from the current scoped
 journal. The grant, exact cursor revision, and position must all match for
 incremental continuation. A missing or invalid cursor returns a fresh

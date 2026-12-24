@@ -59,6 +59,27 @@ class ActivityDigestTest(unittest.TestCase):
         self.assertEqual(updated.batch.cursor, initial.batch.cursor)
         self.assertEqual(apply_read(initial, updated), initial)
 
+    def test_excluded_bad_rows_do_not_change_the_visible_baseline_or_cursor(self):
+        normal = read_activity((self.initial,), self.public)
+        hidden_repository = self.initial[1]
+        hidden_activity = self.initial[4]
+        malformed = replace(hidden_repository, id="incompatible ID", kind="unknown")
+        polluted = (*self.initial, hidden_repository, hidden_activity, malformed)
+        read = read_activity((polluted,), self.public)
+        self.assertEqual(
+            canonical_json(read.document()), canonical_json(normal.document())
+        )
+        no_op = read_activity((polluted,), self.public, normal.batch.cursor)
+        self.assertEqual(no_op.document()["changes"], [])
+        self.assertEqual(no_op.batch.cursor, normal.batch.cursor)
+        narrower = replace(self.public, repositories=frozenset({SELECTED}))
+        self.assertEqual(
+            read_activity((polluted,), narrower),
+            read_activity((self.initial,), narrower),
+        )
+        with self.assertRaisesRegex(ValueError, "Invalid fictional capture identity"):
+            read_activity((polluted,), replace(self.public, visibility="personal"))
+
     def test_partial_and_unavailable_coverage_preserve_older_evidence(self):
         partial = read_activity((self.initial, self.later), self.public).document()
         self.assertEqual(partial["repositories"][0]["label"], "Renamed example project")
