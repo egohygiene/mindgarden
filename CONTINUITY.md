@@ -7,21 +7,20 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-23T18:39:24+00:00'
+  updated_at: '2026-12-26T04:40:45+00:00'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Qualify the fictional scoped Studio chat and context-pack fallback from issue 164.
+  purpose: Give the locally authorized Studio session a clear overview, branch navigation, and one next action.
   includes:
-  - note and garden chat under reviewed context and current session authority
-  - exact citation navigation, cancellation, and same-tab recovery
-  - response reset on composer changes and a local fallback for unusable provider replies
+  - illustrated overview with branches derived from authorized notes
+  - branch-filtered maps and exact note and evidence navigation
+  - one tab-local next action and existing reviewed packet entry points
   excludes:
-  - supported live Codex account and runtime qualification
-  - actual private Drive capture, refresh, and disclosure
-  - approval of durable proposals outside the ordinary curation workflow
+  - durable tasks, nested garden storage contracts, and cognitive outcomes
+  - approved private Drive capture and signed-in provider qualification
   precedence:
   - user-and-runtime-instructions
   - scoped-repository-instructions
@@ -30,102 +29,104 @@ scope:
   - continuity-checkpoint
   canonical_sources:
   - AGENTS.md
+  - ARCHITECTURE.md
   - ROADMAP.md
   - docs/open-issue-coverage.md
-  - docs/studio-assistant-pilot.md
-  - docs/studio-codex.md
-  - docs/curation-plans.md
+  - docs/mindgarden-studio.md
+  - docs/studio-workspace.md
 work:
-  objective: Verify issue 164's local Studio flow and carry signed-in Codex acceptance through issue 213.
+  objective: Review a focused Studio workspace using fictional records before opening an authorized private garden.
   success_conditions:
-  - Approve exact context for the fictional Garden and Finance lenses.
-  - Reopen only the authorized cited excerpt and resume the same chat.
-  - Clear previous answers after changing input and offer context packs for an unavailable provider.
-  - Reject stale, expired, or revoked authority and keep the fictional chat in memory.
+  - Navigate from a garden branch through its filtered map, note and exact evidence.
+  - Save, resume, edit and clear one next action in the tab under current authority.
+  - Build a cited context pack and reach the existing reviewable booklet and source views.
   active_issue:
     provider: github
     id: egohygiene/mindgarden#213
     url: https://github.com/egohygiene/mindgarden/issues/213
   next:
     kind: action
-    id: review-scoped-studio-closeout
+    id: review-studio-workspace
     readiness: ready
-    description: Review draft 226 and verify its merged tree on approval. Qualify the supported live Codex Studio replay under issue 163 when the owner approves the account, host, and synthetic disclosure.
+    description: Check out draft 233, follow the fictional workspace walkthrough, and collect owner feedback on the branch and resume flow.
     references:
-    - https://github.com/egohygiene/mindgarden/pull/226
+    - https://github.com/egohygiene/mindgarden/pull/233
     - https://github.com/egohygiene/mindgarden/issues/213
-    - https://github.com/egohygiene/mindgarden/issues/163
-    - docs/studio-assistant-pilot.md
+    - https://github.com/egohygiene/mindgarden/issues/208
+    - docs/studio-workspace.md
     depends_on: []
 state:
   base:
     ref: refs/heads/main
-    revision: a817a8afaeca413cdb86c8b5ea308cce66fb728d
-    verified_at: '2026-12-23T18:39:24+00:00'
+    revision: 8a1af3d7fa7b7817c4acba2b16f124fa5b4f3e89
+    verified_at: '2026-12-26T04:39:45+00:00'
   candidate:
-    branch: fix/164-studio-scoped-closeout
-    revision: 61a83ea2f6d8054a5589f3804bad56e3b964976f
+    branch: feature/studio-garden-workspace
+    revision: 102bad47bb7e641efde8121ada841d89b8618e7e
     handoff_state: ready-for-review
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#226
-      url: https://github.com/egohygiene/mindgarden/pull/226
+      id: egohygiene/mindgarden#233
+      url: https://github.com/egohygiene/mindgarden/pull/233
   live:
     status: verified
-    observed_at: '2026-12-23T18:39:24+00:00'
-    default_branch_revision: a817a8afaeca413cdb86c8b5ea308cce66fb728d
+    observed_at: '2026-12-26T04:39:45+00:00'
+    default_branch_revision: 8a1af3d7fa7b7817c4acba2b16f124fa5b4f3e89
     issue_state: open
     pull_request_state: draft
-    notes: Signed-in Codex acceptance stays under issue 163. GitHub reported zero Actions runs for the candidate branch.
+    notes: Draft 233 targets main directly. Drafts 227 and 231 also edit handoff documents. GitHub reported zero Actions runs for the candidate branch.
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-23T18:39:24+00:00'
-  reviewed_by: Codex with independent contributor review
+  reviewed_at: '2026-12-26T04:40:45+00:00'
+  reviewed_by: Codex with independent browser verification
   evidence:
-  - command: >-
-      PYTHONPATH=src python -B -m unittest tests.test_studio_assistant tests.test_assistant_provider_contract
-      tests.test_monthly_booklet tests.test_visit_launch tests.test_codex_app_server_probe
-      tests.test_local_web tests.test_package tests.test_scope_bundle_outputs -q
-    outcome: passed
-    notes: All 54 tests passed on each of Python 3.12.14 (220.261s) and 3.13.5 (219.501s), with zero skips.
-    observed_at: '2026-12-23T18:39:24+00:00'
   - command: npm --prefix web ci --offline --no-fund --audit=false
     outcome: passed
-    notes: The lockfile installed locally with npm 11.9.0.
-    observed_at: '2026-12-23T18:39:24+00:00'
+    notes: The lockfile installed 114 packages with npm 11.9.0.
+    observed_at: '2026-12-26T04:39:45+00:00'
   - command: npm --prefix web run build
     outcome: passed
-    notes: TypeScript and Vite 8.3.8 built the locally served Studio package.
-    observed_at: '2026-12-23T18:39:24+00:00'
+    notes: TypeScript and Vite 8.3.8 produced the Studio build and its local canopy asset with Node 24.19.0.
+    observed_at: '2026-12-26T04:39:45+00:00'
   - command: npm --prefix web test
     outcome: passed
     notes: All 12 web unit tests passed.
-    observed_at: '2026-12-23T18:39:24+00:00'
+    observed_at: '2026-12-26T04:39:45+00:00'
+  - command: PYTHONPATH=src python3.12 -B -m unittest tests.test_package tests.test_local_web tests.test_visit_launch -q
+    outcome: passed
+    notes: All 25 tests passed with Python 3.12.14.
+    observed_at: '2026-12-26T04:39:45+00:00'
+  - command: >-
+      python3.12 -B scripts/check_studio_browser.py --chromium /usr/bin/chromium
+      --axe "$axe_bundle" --webgl --screenshots "$fictional_artifacts"
+    outcome: passed
+    notes: Chromium 151.0.7922.173, Playwright 1.62.0 and axe-core 4.10.3 passed at 1440, 390 and 320 pixels. The replay exercised branch isolation, exact evidence, next-action lifecycle, 2D and 3D navigation, and context download.
+    observed_at: '2026-12-26T04:39:45+00:00'
+  - command: python3.12 -B scripts/check_studio_scope_browser.py --chromium /usr/bin/chromium
+    outcome: passed
+    notes: The replay verified clearing a visible next action and exact excerpt after revocation, a stale context download, and an expired diagnostics copy.
+    observed_at: '2026-12-26T04:39:45+00:00'
   - command: >-
       python3.12 -B scripts/check_studio_assistant_browser.py --chromium /usr/bin/chromium
       --axe "$axe_bundle" --artifacts "$fictional_artifacts"
     outcome: passed
-    notes: Chromium 151.0.7922.173 with Playwright 1.62.0 and axe-core 4.10.3 passed at 1440 and 390 pixels. The replay covered exact evidence, tab-only history, context fallback, and both synthetic booklet editions.
-    observed_at: '2026-12-23T18:39:24+00:00'
-  - command: python3.12 scripts/check_studio_scope_browser.py --chromium /usr/bin/chromium
-    outcome: passed
-    notes: Verified revoked excerpts, stale context downloads, and expired diagnostics copies.
-    observed_at: '2026-12-23T18:39:24+00:00'
+    notes: The desktop and mobile replay covered the booklet overview entry, authorized note selection, graph-to-chat, context fallback, and original and corrected booklet downloads.
+    observed_at: '2026-12-26T04:40:45+00:00'
   - command: >-
-      ruff check src/mindgarden/application/studio_assistant.py tests/test_studio_assistant.py
+      ruff check scripts/check_studio_browser.py scripts/check_studio_scope_browser.py
       scripts/check_studio_assistant_browser.py
     outcome: passed
     notes: Ruff 0.15.22 and git diff --check passed.
-    observed_at: '2026-12-23T18:39:24+00:00'
+    observed_at: '2026-12-26T04:39:45+00:00'
   environment_limitations:
-  - The local browser used the fictional fixture provider. All content and receipts were synthetic.
-  - Signed-in Codex use requires explicit owner permission and supported host and account evidence.
+  - The walkthrough used fictional records and the fixture provider. Owner review, the private Drive journey, and live model acceptance remain open.
+  - The browser checks cover keyboard interactions and automated accessibility. Manual assistive-technology review remains under issue 213.
 privacy:
   classification: public-repository
   contains_sensitive_data: false
   redactions:
-  - Only authored Willow fixture data and simulated approvals were used.
+  - Only authored Willow records and fictional approvals appear in the rehearsal.
   excluded:
   - secrets-and-credentials
   - private-conversation-text
@@ -138,20 +139,20 @@ privacy:
 
 # Mindgarden continuity
 
-## Scoped Studio chat
+## Studio workspace
 
-[Draft #226](https://github.com/egohygiene/mindgarden/pull/226) builds on
-[merged #225](https://github.com/egohygiene/mindgarden/pull/225).
-The [scoped chat rehearsal](docs/studio-assistant-pilot.md#scoped-chat-checkpoint)
-covers exact context approval, citation navigation, cancellation, and recovery.
-Composer edits clear the previous reply. A blank provider reply opens a choice
-to build a fresh authorized context pack. The query starts blank.
+[Draft #233](https://github.com/egohygiene/mindgarden/pull/233) adds the
+[Studio workspace](docs/studio-workspace.md) on main `8a1af3d`. Its branch
+and map views use existing authorized projections. The next action clears
+when the session is lost and stays in the tab. The physical artwork loads
+from Studio’s local Vite build.
 
 ## Resume
 
-Review the draft, then verify the merged tree on approval. Use
-[#213](https://github.com/egohygiene/mindgarden/issues/213) for the remaining
-[#163](https://github.com/egohygiene/mindgarden/issues/163) browser replay with a
-supported signed-in adapter, isolated runtime, and explicitly approved
-fictional data. Selected private Drive capture remains under
-[#87's follow-up in #213](https://github.com/egohygiene/mindgarden/issues/213).
+Run the fictional walkthrough from the draft and review the overview,
+branch map, exact evidence and next action together. Capture observations
+in [#208](https://github.com/egohygiene/mindgarden/issues/208) without drawing
+conclusions about cognitive outcomes from the synthetic replay. Proof for
+owner-approved private sources and signed-in models remains on
+[#213](https://github.com/egohygiene/mindgarden/issues/213) and
+[#163](https://github.com/egohygiene/mindgarden/issues/163).
