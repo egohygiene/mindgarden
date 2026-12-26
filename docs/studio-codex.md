@@ -39,6 +39,42 @@ The release label is alpha. The result is `protocol-verified`, with
 handshake is a compatibility observation for this one binary and environment.
 Additional binaries and macOS isolation need their own qualification.
 
+## Check the turn protocol offline
+
+Run the version-pinned preflight with the same Linux isolation boundary.
+
+```sh
+python -B -S scripts/check_codex_app_server.py \
+  --expected-version 0.159.0-alpha.3 --turn-preflight
+```
+
+This checks the generated thread, turn, interruption, and delta schemas. The
+native runtime opens one empty ephemeral thread with read-only permissions,
+networking disabled, and approval set to never. It checks the thread receipt,
+including that there is no stored thread path or preloaded instruction source.
+The preflight reports `account_checked: false`, `connected: false`, and zero
+model calls. The original handshake remains available without the flag.
+
+The tested version's read-only policy has a network field and lacks the
+explicit read-root field described by the current App Server documentation.
+On this Linux probe, Bubblewrap supplies the separate boundary. A signed-in
+Studio runtime needs a qualified host boundary and a supported account path
+before any reviewed notes are dispatched. [Sandbox read access](https://developers.openai.com/codex/app-server#sandbox-read-access-readonlyaccess)
+
+The related protocol rehearsal sends a freshly approved fictional question
+and the selected reviewed note text to a scripted child over stdio. The
+child exercises ordering, deltas, a correlated interrupt and a new process
+after interruption. Local citations come from the reviewed preview. The
+wire excludes source locators, other Garden records, and reviewer metadata.
+Tests cover invalid frames, unexpected tool or credential requests, wrong
+thread identity, revocation, timeouts and excessive output. The rehearsal
+stays outside Studio's model connection and uses no signed-in account.
+
+```sh
+PYTHONPATH=src python -B -m unittest \
+  experiments.codex_turn.test_protocol tests.test_codex_app_server_probe
+```
+
 ## Before a live synthetic turn
 
 1. Review the runtime permissions and egress on the actual target Mac or Linux

@@ -7,21 +7,22 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-26T14:06:59+00:00'
+  updated_at: '2026-12-26T14:12:23+00:00'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Connect mapped fictional capture and refresh with Studio citations and a reviewed
-    booklet.
+  purpose: Qualify the local Codex turn protocol and record the remaining Studio and bookmark
+    acceptance.
   includes:
-  - reviewed connector status and exact source evidence
-  - eight matched citations across local note, context and booklet
-  - stale booklet and revoked session denial
+  - isolated native version, schema, handshake, and ephemeral thread preflight
+  - freshly approved fictional disclosure, bounded stdio stream, interruption, and recovery
+  - independent bookmark import and reviewed Drive Studio proofs
   excludes:
-  - live Google account capture and owner-selected private records
-  - signed-in Codex and second-provider qualification
+  - signed-in Codex account, live model submission, and host credential handling
+  - private Google or Chrome sources and Akashic publication
+  - new production provider enablement or ratification of proposed decisions
   precedence:
   - user-and-runtime-instructions
   - scoped-repository-instructions
@@ -32,91 +33,96 @@ scope:
   - AGENTS.md
   - ROADMAP.md
   - docs/open-issue-coverage.md
+  - docs/studio-codex.md
   - docs/studio-assistant-pilot.md
+  - docs/bookmark-pilot.md
 work:
-  objective: Connect mapped fictional capture and refresh with Studio citations and a reviewed
-    booklet.
+  objective: Verify the supported protocol shape and the isolated fictional execution boundary
+    before a live Studio qualification.
   success_conditions:
-  - Retain exact reviewed evidence across the fictional capture refresh.
-  - Match the note, context package and reviewed booklet citations.
-  - Deny stale booklet outputs and revoked connector or evidence access.
+  - Check the pinned native runtime without exposing a real account or introducing model egress.
+  - Bind the fictional payload to fresh review, correlate text and terminal events, and replay
+    cancellation.
+  - Keep exact citations local and stop after revocation, unsupported requests, or exceeded
+    limits.
   active_issue:
     provider: github
-    id: egohygiene/mindgarden#161
-    url: https://github.com/egohygiene/mindgarden/issues/161
+    id: egohygiene/mindgarden#163
+    url: https://github.com/egohygiene/mindgarden/issues/163
   next:
     kind: action
-    id: review-checkpoint-236
-    readiness: ready
-    description: Review draft 236. Use the scoped fictional replay alongside the isolated
-      Codex preflight, then qualify the separately authorized selected Drive capture and signed-in
-      Studio turn.
+    id: qualify-signed-in-codex-host
+    readiness: blocked
+    description: Select a supported and isolated signed-in host, confirm eligible account
+      and billing, and approve exact fictional disclosure. Integrate the qualified turn runner
+      and browser cancellation, then exercise live stream, citation, interruption and recovery.
     references:
-    - https://github.com/egohygiene/mindgarden/pull/236
+    - https://github.com/egohygiene/mindgarden/pull/237
+    - https://github.com/egohygiene/mindgarden/issues/163
     - https://github.com/egohygiene/mindgarden/issues/213
-    - docs/studio-assistant-pilot.md
+    - docs/studio-codex.md
     depends_on: []
 state:
   base:
     ref: refs/heads/main
-    revision: d78238578bc09f59b4e39f313ed4b5eeb9e86c70
-    verified_at: '2026-12-26T14:06:59+00:00'
+    revision: 11aa6fbe2c62268208cd9cdaeb2385fc2f574526
+    verified_at: '2026-12-26T14:12:23+00:00'
   candidate:
-    branch: feature/161-mapped-studio-journey
-    revision: 8b2bda5c1289dd58b221613edb9b0a169d140b7c
+    branch: feature/163-codex-runtime-preflight
+    revision: 1778eb54eeb31b097b184a6e39436a9727db6052
     handoff_state: ready-for-review
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#236
-      url: https://github.com/egohygiene/mindgarden/pull/236
+      id: egohygiene/mindgarden#237
+      url: https://github.com/egohygiene/mindgarden/pull/237
   live:
     status: verified
-    observed_at: '2026-12-26T14:06:59+00:00'
-    default_branch_revision: d78238578bc09f59b4e39f313ed4b5eeb9e86c70
+    observed_at: '2026-12-26T14:12:23+00:00'
+    default_branch_revision: 11aa6fbe2c62268208cd9cdaeb2385fc2f574526
     issue_state: open
     pull_request_state: draft
-    notes: 'Reconciled with main after #235. This draft retains its original scoped verification
+    notes: 'Reconciled with main after #236. This draft retains its original scoped verification
       evidence. Issue #213 tracks live acceptance.'
   parallel_changes:
-  - provider: github
-    id: egohygiene/mindgarden#237
-    url: https://github.com/egohygiene/mindgarden/pull/237
   - provider: github
     id: egohygiene/mindgarden#238
     url: https://github.com/egohygiene/mindgarden/pull/238
 review:
   status: partial
-  reviewed_at: '2026-12-26T10:17:56+00:00'
-  reviewed_by: Codex with independent local verification
+  reviewed_at: '2026-12-26T10:19:54+00:00'
+  reviewed_by: Codex with independent native replay verification
   evidence:
-  - command: npm --prefix web ci --offline --no-fund --audit=false && npm --prefix web run
-      build
+  - command: PYTHONPATH=src python -B -m unittest -q experiments.codex_turn.test_protocol
+      tests.test_codex_app_server_probe tests.test_studio_codex tests.test_assistant_provider_contract
+      tests.test_studio_assistant
     outcome: passed
-    notes: Rebuilt Studio from the locked npm dependencies.
-    observed_at: '2026-12-26T10:17:56+00:00'
-  - command: python3.12 -B scripts/check_mapped_drive_studio_booklet.py --chromium /usr/bin/chromium
+    notes: All 35 focused cases passed on Python 3.12.14 (241.101s) and Python 3.13.5 (230.271s).
+      An initial wire-budget replay exceeded a short test deadline. The final run separated
+      timeout from size-limit checks.
+    observed_at: '2026-12-26T10:19:54+00:00'
+  - command: python -B -S scripts/check_codex_app_server.py --codex /opt/codex/bin/codex --expected-version
+      0.159.0-alpha.3 --turn-preflight
     outcome: passed
-    notes: The synthetic capture and refresh passed the local Studio API and Chromium source
-      status, exact excerpt and booklet journey.
-    observed_at: '2026-12-26T10:17:56+00:00'
-  - command: python3.13 -B scripts/check_mapped_drive_studio_booklet.py
+    notes: Both interpreters produced the same native proof, with the schema SHA-256 d862dc8a6fdcda2f386c43d246b05c5007f3bbfc16400ff3cac3780300833041,
+      empty ephemeral thread, no account check, no connection, and zero model calls.
+    observed_at: '2026-12-26T10:19:54+00:00'
+  - command: ruff check experiments/codex_turn scripts/check_codex_app_server.py tests/test_codex_app_server_probe.py
+      && git diff --check
     outcome: passed
-    notes: The ordinary loopback CLI/API path passed without Chromium on Python 3.13.
-    observed_at: '2026-12-26T10:17:56+00:00'
-  - command: PYTHONPATH=src python3.12 -B -m unittest tests.test_local_web.LocalWebTests.test_connector_status_replays_synthetic_drive_lineage_within_overview_budget
-      tests.test_local_web.LocalWebTests.test_authorized_search_detail_context_graph_and_exact_evidence
-      tests.test_local_web.LocalWebTests.test_scope_changes_and_revocation_fail_closed -q
-    outcome: passed
-    notes: Three local connector, provenance and revocation regressions passed in 10.763 seconds.
-    observed_at: '2026-12-26T10:17:56+00:00'
+    notes: Ruff 0.15.22 and diff checks passed locally.
+    observed_at: '2026-12-26T10:19:54+00:00'
   environment_limitations:
-  - The fresh capture and rename use an offline fixture provider. Connector status reflects
-    the represented cited capture. Owner-approved Google and Codex acceptance remains separate.
+  - The native probe used a network-disabled Linux namespace. The pinned read-only schema
+    has no explicit restricted read-root field. The tool stream uses a scripted child and
+    fictional content.
+  - Studio still requires a qualified signed-in runtime and an approved exact source disclosure.
+    Private Drive and Chrome profile selection and accepted Akashic contracts have separate
+    owners.
 privacy:
   classification: public-repository
   contains_sensitive_data: false
   redactions:
-  - Only authored fictional fixtures and public verification metadata.
+  - Only authored fictional records, synthetic process frames, and public verification metadata.
   excluded:
   - secrets-and-credentials
   - private-conversation-text
@@ -129,14 +135,24 @@ privacy:
 
 # Mindgarden continuity
 
-## Reviewed Drive evidence through Studio
+## Codex turn protocol and Studio acceptance
 
-[Draft #236](https://github.com/egohygiene/mindgarden/pull/236) proves the fictional mapped Drive capture, refresh, exact Studio citation, bounded context and reviewed booklet with AI off. The selected private capture and the signed-in Codex turn remain #161 acceptance gates.
+[Draft #237](https://github.com/egohygiene/mindgarden/pull/237) checks the
+pinned native Linux runtime without credentials and rehearses bounded text
+and interruption over a fictional stdio process. The runtime's read-only
+schema lacks the explicit read-root field used by the newer documentation.
+
+[Draft #236](https://github.com/egohygiene/mindgarden/pull/236) verifies
+the selected fictional Drive capture and refresh through Studio's reviewed
+evidence, context and PDF. [Merged #235](https://github.com/egohygiene/mindgarden/pull/235)
+tightens private bookmark import screening after [merged #234](https://github.com/egohygiene/mindgarden/pull/234).
+Each draft can be reviewed against main independently.
 
 ## Resume
 
-Review draft 236. Use the scoped fictional replay alongside the isolated Codex preflight, then qualify the separately authorized selected Drive capture and signed-in Studio turn.
+Review the three local proofs through [#213](https://github.com/egohygiene/mindgarden/issues/213).
+The [Codex guide](docs/studio-codex.md) records host and account qualification
+for the live turn. The actual selected Drive and native Chrome gates stay
+in the owner workspace. Akashic owns the accepted public handoff.
 
-[Operator guide](docs/studio-assistant-pilot.md) · [Acceptance checklist](https://github.com/egohygiene/mindgarden/issues/213) · [Merged bookmark prefill proof](https://github.com/egohygiene/mindgarden/blob/2c7b1adfd1ccb935e164c5191011ec9b35026017/CONTINUITY.md)
-
-The integrated base includes [the private import boundary (#235)](https://github.com/egohygiene/mindgarden/pull/235). See [issue coverage](docs/open-issue-coverage.md) for remaining live checks. No account access or publication is implied.
+The integrated base includes [the private import boundary (#235)](https://github.com/egohygiene/mindgarden/pull/235), [the mapped Drive and Studio replay (#236)](https://github.com/egohygiene/mindgarden/pull/236). See [issue coverage](docs/open-issue-coverage.md) for remaining live checks. No account access or publication is implied.

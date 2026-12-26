@@ -1,3 +1,5 @@
+**Codex turn protocol, 2026-12-26.** [Draft #237](https://github.com/egohygiene/mindgarden/pull/237) adds a credential-free native preflight and a bounded scripted stream, approval and interruption proof. Live account qualification and Studio integration remain in #163 and #213. [Protocol guide](studio-codex.md#check-the-turn-protocol-offline)
+
 **Repeat bookmark prefill, 2026-12-26.** [Draft #234](https://github.com/egohygiene/mindgarden/pull/234) suggests only unchanged private keep decisions using two verified captures and a finalized earlier export. A fresh plan and explicit approval still govern the new import. The selected profile, native browser import, and Akashic public intake remain open. [Local walkthrough](bookmark-pilot.md#prefill-unchanged-keep-decisions)
 
 **Private bookmark import boundary, 2026-12-26.** [Draft #235](https://github.com/egohygiene/mindgarden/pull/235) qualifies private host admission for the cleaned import and repeated keep suggestions. The selected Chrome profile, native import, and accepted Akashic publication path remain under #48 and #213.
