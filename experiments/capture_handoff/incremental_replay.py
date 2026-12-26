@@ -141,7 +141,9 @@ def cli(arguments, *, error=None):
     return json.loads(output.getvalue())
 
 
-def reviewed_export(root, bundle, catalog, *, prior_request=None):
+def reviewed_export(
+    root, bundle, catalog, *, prior_request=None, suggested_decisions=()
+):
     command = [
         "bookmarks",
         "--classification",
@@ -164,8 +166,12 @@ def reviewed_export(root, bundle, catalog, *, prior_request=None):
             error="BOOKMARK_STALE",
         )
         assert not plan_file.exists()
+    suggestions = {decision["id"]: decision for decision in suggested_decisions}
     decisions = []
     for record in inventory["records"]:
+        if record["id"] in suggestions:
+            decisions.append(suggestions[record["id"]])
+            continue
         is_edit = record["url"] == "https://example.org/edited"
         decisions.append(
             {
@@ -264,6 +270,43 @@ def verify_change_queue(root, prior, current, catalog, old, new):
     return queue["totals"]
 
 
+def verify_keep_suggestions(root, prior, current, catalog, prior_receipt):
+    page_file = root / "prefill.json"
+    receipt_digest = digest_bytes(prior_receipt.read_bytes())
+    command = [
+        "bookmarks",
+        "--classification",
+        "personal",
+        "--input-format",
+        "captured-source-bundle",
+        "--input",
+        str(current),
+        "--compare-to",
+        str(prior),
+        "--catalog",
+        str(catalog),
+        "--inspect",
+        "--prefill-unchanged",
+        "--previous-receipt",
+        str(prior_receipt),
+        "--plan-file",
+        str(page_file),
+        "--prior-receipt-digest",
+        receipt_digest,
+    ]
+    first = cli(command)
+    prefill_bytes = page_file.read_bytes()
+    assert cli(command) == first and page_file.read_bytes() == prefill_bytes
+    prefill = json.loads(prefill_bytes)
+    assert first["status"] == "private-bookmark-prefill-written"
+    assert prefill["schema"] == "mindgarden.bookmark-keep-suggestions/v1"
+    assert prefill["inputs"]["prior_receipt_sha256"] == receipt_digest
+    assert prefill["review"]["state"] == "unreviewed"
+    assert not prefill["review"]["reviewers"]
+    assert prefill["publication"] == "never-exportable"
+    return prefill
+
+
 def compare(root):
     from mindcap.contracts.source_bundle import handoff_schema
     from mindcap.plugins.chrome_bookmarks.incremental import compare_bookmark_bundles
@@ -299,8 +342,15 @@ def compare(root):
     old_inventory, old_request, old_export = reviewed_export(
         prior.parent, prior, catalog
     )
+    prefill = verify_keep_suggestions(
+        root, prior, current, catalog, old_export / "review-receipt.json"
+    )
     new_inventory, _, new_export = reviewed_export(
-        current.parent, current, catalog, prior_request=old_request
+        current.parent,
+        current,
+        catalog,
+        prior_request=old_request,
+        suggested_decisions=prefill["suggested_decisions"],
     )
     assert (
         new_inventory["capture"]["previous_bundle_sha256"]
@@ -329,6 +379,14 @@ def compare(root):
             for entry in delta.changes
         )
     assert old["stable"]["id"] == new["stable"]["id"]
+    (suggestion,) = prefill["suggested_decisions"]
+    assert suggestion["id"] == new["stable"]["id"]
+    assert suggestion["action"] == "keep" and suggestion["public_approval"] is False
+    assert set(prefill["needs_decision"]) == {
+        record["id"]
+        for record in new_inventory["records"]
+        if record["id"] != suggestion["id"]
+    }
     assert old["edited"]["id"] == new["edited"]["id"]
     assert old["edited"]["evidence"]["sha256"] != new["edited"]["evidence"]["sha256"]
     queue_totals = verify_change_queue(root, prior, current, catalog, old, new)
@@ -338,7 +396,15 @@ def compare(root):
         == old_bytes
     )
     assert current.read_bytes() == new_bytes
-    return new_export, queue_totals
+    return (
+        new_export,
+        queue_totals,
+        {
+            "suggested_private_keeps": len(prefill["suggested_decisions"]),
+            "requires_decision": len(prefill["needs_decision"]),
+            "review_state": prefill["review"]["state"],
+        },
+    )
 
 
 def run(mindcap, akashic):
@@ -347,7 +413,7 @@ def run(mindcap, akashic):
     sys.path.insert(0, str(mindcap / "src"))
     with TemporaryDirectory(dir=Path(gettempdir()).resolve()) as directory:
         with patch("socket.socket", side_effect=AssertionError("Unexpected network")):
-            export, queue_totals = compare(Path(directory))
+            export, queue_totals, prefill = compare(Path(directory))
         result = subprocess.run(
             [
                 "node",
@@ -367,6 +433,7 @@ def run(mindcap, akashic):
         "akashic_revision": AKASHIC,
         "delta": "separate-private-artifact-qualified-against-both-snapshot-records",
         "change_queue": queue_totals,
+        "prefill": prefill,
         "zip_v1_delta_capability": False,
         "review": "changed-snapshot-requires-new-approval",
         "source_retention": "both-originals-unchanged",

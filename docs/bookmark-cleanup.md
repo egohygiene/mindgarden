@@ -102,6 +102,15 @@ member observation produces a new queue digest even when normalized records
 stay the same. A missing row carries only prior evidence. It changes neither a
 source nor a review decision. [Repeat-capture command and recovery](bookmark-pilot.md#review-a-repeat-capture)
 
+Add `--prefill-unchanged` and select a finalized prior `--previous-receipt` with
+its exact `--prior-receipt-digest` to inspect suggested private `keep` decisions.
+This page follows the current record order and has its own digest. Suggestions
+depend on the verified earlier export and identical normalized bookmark
+evidence. Prior reviewer identity, rationale, and publication approvals stay
+with the earlier export. Adopt any suggestions in a fresh request for the
+current capture and use the existing preview and approval steps. [Prefill
+commands and review](bookmark-pilot.md#prefill-unchanged-keep-decisions)
+
 `akashic-handoff-status.json` contains a fixed unavailable/denied contract state
 and no candidate identities, URLs, folders, profiles, counts or source hashes.
 Per-item approval is recorded privately; it cannot manufacture an accepted public

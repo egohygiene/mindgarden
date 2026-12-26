@@ -141,6 +141,111 @@ class BookmarkChangesTests(unittest.TestCase):
         self.assertFalse(destination.exists())
         return diagnostics
 
+    def inspect_capture(self, source, filename):
+        destination = self.root / filename
+        self.invoke([*self.args(source, destination), "--inspect"])
+        inventory = json.loads(destination.read_bytes())
+        self.assertEqual(
+            inventory["schema"], "mindgarden.bookmark-private-inventory/v1"
+        )
+        return inventory
+
+    def decision(self, record_id, action="keep", **details):
+        return {
+            "id": record_id,
+            "action": action,
+            "rationale": "Authored fictional disposition.",
+            "public_approval": False,
+            "new_title": None,
+            "new_folders": None,
+            "merge_into": None,
+            **details,
+        }
+
+    def write_request(self, filename, inventory, decisions, *, reviewed_at):
+        path = self.root / filename
+        path.write_bytes(
+            canonical_json(
+                {
+                    "schema": "mindgarden.bookmark-review-request/v1",
+                    "source_sha256": inventory["source_sha256"],
+                    "catalog_sha256": inventory["catalog_sha256"],
+                    "prior_receipt_sha256": None,
+                    "policy": POLICY_REFERENCE,
+                    "review": {
+                        "state": "approved",
+                        "reviewers": ["synthetic-reviewer"],
+                        "reviewed_at": reviewed_at,
+                        "rationale": "Authored fictional private cleanup.",
+                    },
+                    "review_authority": {"kind": "human", "id": "synthetic-reviewer"},
+                    "offset": 0,
+                    "limit": len(decisions),
+                    "decisions": decisions,
+                }
+            )
+        )
+        return path
+
+    def preview(self, source, request, filename):
+        destination = self.root / filename
+        arguments = [*self.args(source, destination), "--request", str(request)]
+        self.invoke(arguments)
+        return arguments, json.loads(destination.read_bytes())["plan_sha256"]
+
+    def apply_review(self, source, request, filename):
+        arguments, digest = self.preview(source, request, filename + "-plan.json")
+        output = self.root / filename
+        self.invoke(
+            [
+                *arguments,
+                "--apply",
+                "--plan-digest",
+                digest,
+                "--output-directory",
+                str(output),
+            ]
+        )
+        return output
+
+    def apply_prior_review(self, *, limit=None, revise=None):
+        inventory = self.inspect_capture(self.prior, "original-inventory.json")
+        decisions = [self.decision(record["id"]) for record in inventory["records"]]
+        if revise is not None:
+            revise(decisions)
+        request = self.write_request(
+            "original-request.json",
+            inventory,
+            decisions[:limit],
+            reviewed_at=PRIOR_TIME,
+        )
+        output = self.apply_review(self.prior, request, "original-export")
+        return inventory, output / "review-receipt.json"
+
+    def prefill_args(self, destination, receipt, *, receipt_digest=None):
+        if receipt_digest is None:
+            receipt_digest = digest_bytes(receipt.read_bytes())
+        return [
+            *self.args(self.current, destination),
+            "--inspect",
+            "--compare-to",
+            str(self.prior),
+            "--prefill-unchanged",
+            "--previous-receipt",
+            str(receipt),
+            "--prior-receipt-digest",
+            receipt_digest,
+        ]
+
+    def prefill(self, receipt, filename="prefill.json", *, extra=()):
+        destination = self.root / filename
+        self.invoke([*self.prefill_args(destination, receipt), *extra])
+        self.assertEqual(destination.stat().st_mode & 0o777, 0o600)
+        suggestions = json.loads(destination.read_bytes())
+        page_digest = suggestions.pop("page_sha256")
+        self.assertEqual(digest_bytes(canonical_json(suggestions)), page_digest)
+        return {**suggestions, "page_sha256": page_digest}
+
     def test_mixed_changes_keep_exact_evidence_in_a_private_queue(self):
         page = self.compare()
         self.assertEqual(page["schema"], "mindgarden.bookmark-change-queue/v1")
@@ -348,48 +453,15 @@ class BookmarkChangesTests(unittest.TestCase):
         self.assertFalse(output.exists())
 
     def test_existing_inventory_does_not_compare_and_old_review_cannot_apply(self):
-        inventory_file = self.root / "original-inventory.json"
-        prior_args = self.args(self.prior, inventory_file)
-        self.invoke([*prior_args, "--inspect"])
-        inventory = json.loads(inventory_file.read_bytes())
-        self.assertEqual(
-            inventory["schema"], "mindgarden.bookmark-private-inventory/v1"
-        )
-        request = self.root / "request.json"
-        request.write_bytes(
-            canonical_json(
-                {
-                    "schema": "mindgarden.bookmark-review-request/v1",
-                    "source_sha256": inventory["source_sha256"],
-                    "catalog_sha256": inventory["catalog_sha256"],
-                    "prior_receipt_sha256": None,
-                    "policy": POLICY_REFERENCE,
-                    "review": {
-                        "state": "approved",
-                        "reviewers": ["synthetic-reviewer"],
-                        "reviewed_at": PRIOR_TIME,
-                        "rationale": "Authored fictional private cleanup.",
-                    },
-                    "review_authority": {"kind": "human", "id": "synthetic-reviewer"},
-                    "offset": 0,
-                    "limit": 1,
-                    "decisions": [
-                        {
-                            "id": inventory["records"][0]["id"],
-                            "action": "keep",
-                            "rationale": "Keep the fictional reference.",
-                            "public_approval": False,
-                            "new_title": None,
-                            "new_folders": None,
-                            "merge_into": None,
-                        }
-                    ],
-                }
-            )
+        inventory = self.inspect_capture(self.prior, "original-inventory.json")
+        request = self.write_request(
+            "request.json",
+            inventory,
+            [self.decision(inventory["records"][0]["id"])],
+            reviewed_at=PRIOR_TIME,
         )
         plan_file = self.root / "original-plan.json"
-        self.invoke([*self.args(self.prior, plan_file), "--request", str(request)])
-        plan_digest = json.loads(plan_file.read_bytes())["plan_sha256"]
+        _, plan_digest = self.preview(self.prior, request, plan_file.name)
         self.compare()
         output = self.root / "unapproved-export"
         diagnostics = self.invoke(
@@ -407,3 +479,160 @@ class BookmarkChangesTests(unittest.TestCase):
         )
         self.assertIn("BOOKMARK_STALE", diagnostics)
         self.assertFalse(output.exists())
+
+    def test_prefill_suggests_only_unchanged_private_keeps_and_requires_new_review(
+        self,
+    ):
+        prior, receipt = self.apply_prior_review()
+        current = self.inspect_capture(self.current, "current-inventory.json")
+        receipt_bytes = receipt.read_bytes()
+        page = self.prefill(receipt)
+        self.assertEqual(page["schema"], "mindgarden.bookmark-keep-suggestions/v1")
+        self.assertEqual(
+            page["inputs"],
+            {
+                "previous_sha256": prior["source_sha256"],
+                "current_sha256": current["source_sha256"],
+                "catalog_sha256": current["catalog_sha256"],
+                "policy": POLICY_REFERENCE,
+                "prior_receipt_sha256": digest_bytes(receipt_bytes),
+            },
+        )
+        self.assertEqual(
+            page["review"],
+            {
+                "state": "unreviewed",
+                "reviewers": [],
+                "reviewed_at": None,
+                "rationale": None,
+            },
+        )
+        self.assertNotIn("review_authority", page)
+        self.assertEqual(page["publication"], "never-exportable")
+        stable = prior["records"][0]["id"]
+        moved, unchanged, added = [record["id"] for record in current["records"]]
+        self.assertEqual(unchanged, stable)
+        self.assertEqual(page["needs_decision"], [moved, added])
+        [suggestion] = page["suggested_decisions"]
+        self.assertEqual(suggestion["id"], stable)
+        self.assertEqual(suggestion["action"], "keep")
+        self.assertFalse(suggestion["public_approval"])
+        self.assertIsNone(page["next_offset"])
+
+        raw_plan = self.root / "unreviewed-plan.json"
+        self.invoke(
+            [
+                *self.args(self.current, raw_plan),
+                "--request",
+                str(self.root / "prefill.json"),
+            ],
+            expected=ExitCode.CONTRACT,
+        )
+        self.assertFalse(raw_plan.exists())
+        changed = self.decision(
+            moved, "rename", new_title="Synthetic newly reviewed title"
+        )
+        new = self.decision(added, "quarantine")
+        assisted_request = self.write_request(
+            "assisted-request.json",
+            current,
+            [changed, suggestion, new],
+            reviewed_at=CURRENT_TIME,
+        )
+        authored_request = self.write_request(
+            "authored-request.json",
+            current,
+            [changed, self.decision(stable), new],
+            reviewed_at=CURRENT_TIME,
+        )
+        assisted = self.apply_review(self.current, assisted_request, "assisted-export")
+        authored = self.apply_review(self.current, authored_request, "authored-export")
+        for filename in (
+            "cleaned-bookmarks.json",
+            "cleaned-bookmarks.html",
+            "quarantine.json",
+        ):
+            self.assertEqual(
+                (assisted / filename).read_bytes(), (authored / filename).read_bytes()
+            )
+        self.assertTrue(
+            json.loads((assisted / "cleaned-bookmarks.json").read_bytes())[
+                "complete_review"
+            ]
+        )
+        self.assertEqual(
+            (assisted / "captured-source.zip").read_bytes(), self.current_bytes
+        )
+        self.assertEqual(
+            (receipt.parent / "captured-source.zip").read_bytes(), self.prior_bytes
+        )
+        self.assertEqual(self.prior.read_bytes(), self.prior_bytes)
+        self.assertEqual(self.current.read_bytes(), self.current_bytes)
+        self.assertEqual(receipt.read_bytes(), receipt_bytes)
+
+    def test_prefill_paging_is_bound_to_exact_receipt_catalog_and_order(self):
+        _, receipt = self.apply_prior_review()
+        whole = self.prefill(receipt)
+        first = self.prefill(
+            receipt, "first-prefill.json", extra=("--change-limit", "1")
+        )
+        self.assertEqual(first["next_offset"], 1)
+        continuation = ("--change-offset", "1", "--queue-digest", first["queue_sha256"])
+        rest = self.prefill(receipt, "rest-prefill.json", extra=continuation)
+        self.assertEqual(first["queue_sha256"], whole["queue_sha256"])
+        self.assertEqual(rest["queue_sha256"], whole["queue_sha256"])
+        self.assertIsNone(rest["next_offset"])
+        for field in ("suggested_decisions", "needs_decision"):
+            self.assertEqual(first[field] + rest[field], whole[field])
+
+        destination = self.root / "stale-prefill.json"
+        args = self.prefill_args(destination, receipt)
+        receipt_bytes = receipt.read_bytes()
+        receipt.write_bytes(receipt_bytes + b"\n")
+        diagnostics = self.invoke([*args, *continuation], expected=ExitCode.CONTRACT)
+        self.assertIn("BOOKMARK_PREFILL_STALE", diagnostics)
+        self.assertFalse(destination.exists())
+        receipt.write_bytes(receipt_bytes)
+        self.catalog.write_bytes(self.catalog.read_bytes() + b"\n")
+        self.invoke([*args, *continuation], expected=ExitCode.CONTRACT)
+        self.assertFalse(destination.exists())
+
+    def test_prefill_rejects_an_incomplete_or_unpaired_review_receipt(self):
+        _, receipt = self.apply_prior_review(limit=1)
+        destination = self.root / "unavailable-prefill.json"
+        diagnostics = self.invoke(
+            self.prefill_args(destination, receipt), expected=ExitCode.CONTRACT
+        )
+        self.assertIn("BOOKMARK_PREFILL_RECEIPT", diagnostics)
+        self.assertFalse(destination.exists())
+        other = self.root / "unrelated-export"
+        other.mkdir(mode=0o700)
+        detached = other / receipt.name
+        detached.write_bytes(receipt.read_bytes())
+        detached.chmod(0o600)
+        self.invoke(
+            self.prefill_args(destination, detached), expected=ExitCode.CONTRACT
+        )
+        self.assertFalse(destination.exists())
+
+    def test_prefill_leaves_prior_public_approval_in_the_manual_queue(
+        self,
+    ):
+        def public_flag(decisions):
+            decisions[0]["public_approval"] = True
+
+        _, receipt = self.apply_prior_review(revise=public_flag)
+        page = self.prefill(receipt)
+        self.assertEqual(page["suggested_decisions"], [])
+        self.assertEqual(len(page["needs_decision"]), len(self.current_records))
+
+    def test_new_exact_duplicate_requires_a_fresh_disposition_for_the_old_bookmark(
+        self,
+    ):
+        _, receipt = self.apply_prior_review()
+        current = deepcopy(self.current_records)
+        current[-1]["url"] = current[1]["url"]
+        self.write_capture(self.current, current)
+        page = self.prefill(receipt)
+        self.assertEqual(page["suggested_decisions"], [])
+        self.assertEqual(len(page["needs_decision"]), len(current))
