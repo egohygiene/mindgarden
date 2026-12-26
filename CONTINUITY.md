@@ -7,7 +7,7 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-26T04:40:45+00:00'
+  updated_at: '2026-12-26T04:47:00+00:00'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
@@ -62,7 +62,7 @@ state:
     verified_at: '2026-12-26T04:39:45+00:00'
   candidate:
     branch: feature/studio-garden-workspace
-    revision: 102bad47bb7e641efde8121ada841d89b8618e7e
+    revision: ecd8f5ed5d137f513f28dfecbf4d8b76dd7539d1
     handoff_state: ready-for-review
     pull_request:
       provider: github
@@ -78,7 +78,7 @@ state:
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-26T04:40:45+00:00'
+  reviewed_at: '2026-12-26T04:47:00+00:00'
   reviewed_by: Codex with independent browser verification
   evidence:
   - command: npm --prefix web ci --offline --no-fund --audit=false
@@ -87,12 +87,12 @@ review:
     observed_at: '2026-12-26T04:39:45+00:00'
   - command: npm --prefix web run build
     outcome: passed
-    notes: TypeScript and Vite 8.3.8 produced the Studio build and its local canopy asset with Node 24.19.0.
-    observed_at: '2026-12-26T04:39:45+00:00'
+    notes: TypeScript and Vite 8.3.8 produced the Studio build and its local canopy asset with Node 24.19.0. The build and 12 unit tests passed again after the mobile navigation refinement.
+    observed_at: '2026-12-26T04:47:00+00:00'
   - command: npm --prefix web test
     outcome: passed
     notes: All 12 web unit tests passed.
-    observed_at: '2026-12-26T04:39:45+00:00'
+    observed_at: '2026-12-26T04:47:00+00:00'
   - command: PYTHONPATH=src python3.12 -B -m unittest tests.test_package tests.test_local_web tests.test_visit_launch -q
     outcome: passed
     notes: All 25 tests passed with Python 3.12.14.
@@ -102,17 +102,17 @@ review:
       --axe "$axe_bundle" --webgl --screenshots "$fictional_artifacts"
     outcome: passed
     notes: Chromium 151.0.7922.173, Playwright 1.62.0 and axe-core 4.10.3 passed at 1440, 390 and 320 pixels. The replay exercised branch isolation, exact evidence, next-action lifecycle, 2D and 3D navigation, and context download.
-    observed_at: '2026-12-26T04:39:45+00:00'
+    observed_at: '2026-12-26T04:47:00+00:00'
   - command: python3.12 -B scripts/check_studio_scope_browser.py --chromium /usr/bin/chromium
     outcome: passed
     notes: The replay verified clearing a visible next action and exact excerpt after revocation, a stale context download, and an expired diagnostics copy.
-    observed_at: '2026-12-26T04:39:45+00:00'
+    observed_at: '2026-12-26T04:47:00+00:00'
   - command: >-
       python3.12 -B scripts/check_studio_assistant_browser.py --chromium /usr/bin/chromium
       --axe "$axe_bundle" --artifacts "$fictional_artifacts"
     outcome: passed
     notes: The desktop and mobile replay covered the booklet overview entry, authorized note selection, graph-to-chat, context fallback, and original and corrected booklet downloads.
-    observed_at: '2026-12-26T04:40:45+00:00'
+    observed_at: '2026-12-26T04:47:00+00:00'
   - command: >-
       ruff check scripts/check_studio_browser.py scripts/check_studio_scope_browser.py
       scripts/check_studio_assistant_browser.py
