@@ -3,7 +3,7 @@
 from html import escape
 import ipaddress
 import re
-from urllib.parse import urlsplit, parse_qsl
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 from ..adapters.captured_source import CapturedSourceAdapter
 from ..adapters.generated_files import apply_generated, inventory
@@ -200,11 +200,32 @@ def unsafe_url(value):
             r"(?:token|password|session|access_token)=", parsed.fragment, re.I
         ):
             return "session-or-credential-fragment"
+        if ":" not in host:
+            # Browsers decode domain names and accept an optional DNS root dot.
+            # Use that form for admission while preserving the captured URL.
+            host = (
+                unquote(host, errors="strict")
+                .encode("idna")
+                .decode("ascii")
+                .lower()
+                .removesuffix(".")
+            )
+            if any(
+                char <= " " or char == "\x7f" or char in "#%/:<>?@[\\]^|"
+                for char in host
+            ):
+                return "invalid-url"
         try:
             if not ipaddress.ip_address(host).is_global:
                 return "private-url"
         except ValueError:
-            if "." not in host or host.endswith((".local", ".internal", ".localhost")):
+            # A numeric final label can make a browser interpret a nonstandard
+            # spelling as IPv4. Quarantine it if ipaddress did not accept it.
+            if (
+                "." not in host
+                or host.endswith((".local", ".internal", ".localhost"))
+                or re.fullmatch(r"[0-9]+|0x[0-9a-f]*", host.rsplit(".", 1)[-1])
+            ):
                 return "private-url"
         return None
     except ValueError:
