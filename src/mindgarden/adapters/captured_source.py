@@ -98,16 +98,18 @@ class CapturedSourceAdapter:
                 },
             ),
             {
-                key: manifest[key]
-                for key in (
-                    "source_id",
-                    "source_type",
-                    "producer",
-                    "captured_at",
-                    "status",
-                    "warnings",
-                    "capabilities",
-                    "previous_bundle_sha256",
-                )
+                **{
+                    key: manifest[key]
+                    for key in (
+                        "source_id",
+                        "source_type",
+                        "producer",
+                        "captured_at",
+                        "status",
+                        "capabilities",
+                    )
+                },
+                "warnings": manifest.get("warnings", []),
+                "previous_bundle_sha256": manifest.get("previous_bundle_sha256"),
             },
         )

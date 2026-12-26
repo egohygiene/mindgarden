@@ -29,7 +29,7 @@ support. Real personal execution still waits for the owning accepted contracts.
 | Interface | Verified state |
 | --- | --- |
 | Mindcap normalized Chrome bookmark metadata v0.1 | Tested bounded fields: schema, provider, profile/provider identity, title, URL, folder list, source JSON locator; preserve complete input bytes |
-| Mindcap v1 provider-neutral bundle / #35 deltas | The rehearsal verified exact ZIP and metadata evidence and a separate Chrome delta. The production queue update remains open. |
+| Mindcap v1 provider-neutral bundle / #35 deltas | The rehearsal verifies exact ZIP and metadata evidence and compares the local change queue with a separate Chrome delta. Mindgarden reads the two ZIPs through its existing adapter. |
 | Mindcap draft #37 at `d568285c3089f690b345029ed88eeda749327b99` | Separate capture/manual-review helper inspected; it explicitly leaves #35 handoff/incremental work open. No code copied |
 | Local comparison catalog | Explicit `mindgarden.local-bookmark-catalog/v1` URL selection; exact-string comparison only, not an Akashic canonicalization contract |
 | Akashic #173 freshness observations | Akashic's merged private freshness join reads the synthetic export in the rehearsal. The Mindgarden cleanup's observed-redirect proposals remain deferred |
@@ -92,6 +92,15 @@ the same bytes used to compare URLs and resume earlier decisions. If a file is
 replaced during a read, the digest still represents the bytes read from the
 opened file. A request with the replacement's digest fails as stale until a
 planning pass actually reads that revision.
+
+Use `--inspect --compare-to` to read a repeat capture in private pages of at most
+50 changed rows. Each row has the observed ID, change fields, and the exact
+available prior and current selectors. Unchanged entries appear only in the
+totals. The queue digest identifies the exact pair, catalog, and policy, while
+the page digest identifies the exact page. A changed top-level package or raw
+member observation produces a new queue digest even when normalized records
+stay the same. A missing row carries only prior evidence. It changes neither a
+source nor a review decision. [Repeat-capture command and recovery](bookmark-pilot.md#review-a-repeat-capture)
 
 `akashic-handoff-status.json` contains a fixed unavailable/denied contract state
 and no candidate identities, URLs, folders, profiles, counts or source hashes.

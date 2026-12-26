@@ -1,5 +1,11 @@
 {
   "akashic_revision": "37c05735a6b0bd05e2064dcb8fae1553777412ac",
+  "change_queue": {
+    "added": 1,
+    "changed": 1,
+    "missing": 1,
+    "unchanged": 2
+  },
   "delta": "separate-private-artifact-qualified-against-both-snapshot-records",
   "mindcap_revision": "4c1b3e7436723fb87ca185a04e6c97855ef04725",
   "publication": "denied",

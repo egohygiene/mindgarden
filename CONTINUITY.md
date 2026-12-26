@@ -7,7 +7,7 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-26T04:47:00+00:00'
+  updated_at: '2026-12-26T06:32:10+00:00'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
@@ -34,6 +34,8 @@ scope:
   - docs/open-issue-coverage.md
   - docs/mindgarden-studio.md
   - docs/studio-workspace.md
+  - docs/local-main-qualification.md
+  - docs/bookmark-pilot.md
 work:
   objective: Review a focused Studio workspace using fictional records before opening an authorized private garden.
   success_conditions:
@@ -46,20 +48,22 @@ work:
     url: https://github.com/egohygiene/mindgarden/issues/213
   next:
     kind: action
-    id: review-studio-workspace
+    id: prefill-unchanged-bookmark-decisions
     readiness: ready
-    description: Check out draft 233, follow the fictional workspace walkthrough, and collect owner feedback on the branch and resume flow.
+    description: For issue 48, use linked verified fictional captures to prefill unchanged keep decisions in a new private review. Bind the prior receipt and require fresh approval for the current capture.
     references:
     - https://github.com/egohygiene/mindgarden/pull/233
     - https://github.com/egohygiene/mindgarden/issues/213
     - https://github.com/egohygiene/mindgarden/issues/208
+    - https://github.com/egohygiene/mindgarden/issues/48
     - docs/studio-workspace.md
+    - docs/bookmark-pilot.md
     depends_on: []
 state:
   base:
     ref: refs/heads/main
-    revision: 8a1af3d7fa7b7817c4acba2b16f124fa5b4f3e89
-    verified_at: '2026-12-26T04:39:45+00:00'
+    revision: 562d415f1ccad4ed9b9ecdc227db4417a190bcb6
+    verified_at: '2026-12-26T06:32:10+00:00'
   candidate:
     branch: feature/studio-garden-workspace
     revision: ecd8f5ed5d137f513f28dfecbf4d8b76dd7539d1
@@ -70,15 +74,15 @@ state:
       url: https://github.com/egohygiene/mindgarden/pull/233
   live:
     status: verified
-    observed_at: '2026-12-26T04:39:45+00:00'
-    default_branch_revision: 8a1af3d7fa7b7817c4acba2b16f124fa5b4f3e89
+    observed_at: '2026-12-26T06:32:10+00:00'
+    default_branch_revision: 562d415f1ccad4ed9b9ecdc227db4417a190bcb6
     issue_state: open
     pull_request_state: draft
-    notes: Draft 233 targets main directly. Drafts 227 and 231 also edit handoff documents. GitHub reported zero Actions runs for the candidate branch.
+    notes: PR 233 combines the merged bookmark, offline experiment, and local qualification checkpoints. Issue 213 records the resulting main revision and remaining acceptance.
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-26T04:47:00+00:00'
+  reviewed_at: '2026-12-26T06:32:10+00:00'
   reviewed_by: Codex with independent browser verification
   evidence:
   - command: npm --prefix web ci --offline --no-fund --audit=false
@@ -119,6 +123,22 @@ review:
     outcome: passed
     notes: Ruff 0.15.22 and git diff --check passed.
     observed_at: '2026-12-26T04:39:45+00:00'
+  - command: >-
+      PYTHONPATH=src python -B -m unittest -q tests.test_bookmarks
+      tests.test_captured_bookmarks tests.test_captured_source tests.test_bookmark_changes
+      tests.test_agent_onboarding experiments.workflow_conformance.test_run
+      experiments.activity_digest.test_model experiments.resume_checkpoint.test_run
+      tests.test_package tests.test_local_web tests.test_visit_launch
+    outcome: passed
+    notes: The combined merge candidate passed all 72 cases on Python 3.12.14 (81.375s) and 3.13.5 (79.661s). This is the focused merge suite.
+    observed_at: '2026-12-26T06:32:10+00:00'
+  - command: >-
+      npm --prefix web ci --offline --no-fund --audit=false &&
+      npm --prefix web run build && npm --prefix web test &&
+      python3.12 -B scripts/check_studio_scope_browser.py --chromium /usr/bin/chromium
+    outcome: passed
+    notes: The combined candidate built the same hashed Studio assets. The 12 web tests and the scope browser replay passed.
+    observed_at: '2026-12-26T06:32:10+00:00'
   environment_limitations:
   - The walkthrough used fictional records and the fixture provider. Owner review, the private Drive journey, and live model acceptance remain open.
   - The browser checks cover keyboard interactions and automated accessibility. Manual assistive-technology review remains under issue 213.
@@ -141,16 +161,22 @@ privacy:
 
 ## Studio workspace
 
-[Draft #233](https://github.com/egohygiene/mindgarden/pull/233) adds the
-[Studio workspace](docs/studio-workspace.md) on main `8a1af3d`. Its branch
+[#233](https://github.com/egohygiene/mindgarden/pull/233) adds the
+[Studio workspace](docs/studio-workspace.md) to the merged offline checkpoints. Its branch
 and map views use existing authorized projections. The next action clears
 when the session is lost and stays in the tab. The physical artwork loads
 from Studio’s local Vite build.
 
+The [local qualification](docs/local-main-qualification.md) retains the exact
+Linux baseline and four-experiment checkout. The [bookmark pilot](docs/bookmark-pilot.md)
+retains repeat-capture evidence and owner acceptance.
+
 ## Resume
 
-Run the fictional walkthrough from the draft and review the overview,
-branch map, exact evidence and next action together. Capture observations
+The next independent slice is an unreviewed carry-forward of unchanged private
+bookmark decisions under [#48](https://github.com/egohygiene/mindgarden/issues/48).
+For Studio review, run the fictional walkthrough and try a branch, exact
+evidence and one next action together. Capture observations
 in [#208](https://github.com/egohygiene/mindgarden/issues/208) without drawing
 conclusions about cognitive outcomes from the synthetic replay. Proof for
 owner-approved private sources and signed-in models remains on
