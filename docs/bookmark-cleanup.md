@@ -77,9 +77,12 @@ replay verifies output; existing different output and unknown files are retained
 Exports preserve the exact normalized input, reviewed decisions, source JSON
 locators, quarantine/defer reasons and cleaned JSON/Netscape HTML for **manual**
 browser import. Private/internal, credential/session and executable URLs remain
-in private quarantine instead of the importable HTML. Moves/renames affect only
-this export. Exact duplicates require explicit merge into one retained home.
-Catalog membership is comparison evidence, not publication authority.
+in private quarantine instead of the importable HTML. Host screening accounts for
+DNS root dots, domain encoding, and alternate numeric address spellings. It keeps
+original URLs in the private evidence and never resolves a hostname. Moves and
+renames affect only this export. Exact duplicates require explicit merge into
+one retained home. Catalog membership supplies comparison evidence. Publication
+requires independent per-item approval.
 
 Resume using the emitted `review-receipt.json`, its exact digest in the next
 request, `next_offset`, and `--previous-receipt`. The next human-reviewed digest

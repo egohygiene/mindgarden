@@ -155,6 +155,26 @@ The local evidence builds on the [fictional assistant](https://github.com/egohyg
 The [#213 closeout](https://github.com/egohygiene/mindgarden/issues/213)
 retains qualification of the signed-in #163 adapter in this exact Studio journey.
 
+### Rehearse reviewed Drive evidence through the private Studio visit
+
+From a source checkout with Studio already built, run the mapped Drive
+rehearsal. The optional flag uses a local Playwright installation and verifies
+the **Captured evidence** badge and exact source excerpt in Chromium.
+
+```bash
+python scripts/check_mapped_drive_studio_booklet.py
+python scripts/check_mapped_drive_studio_booklet.py --chromium /usr/bin/chromium
+```
+
+The selected fictional folder is captured, renamed, and refreshed with a
+fixture provider. The reviewed note, bounded context pack, and approved booklet
+carry the same eight exact citations. Studio's connector reports their reviewed
+capture evidence. The unchanged row keeps its original captured revision across
+the refresh. A stale booklet request blocks downloads and excerpt reads under
+that request. Revoking the session blocks connector status, note evidence, and
+context at the loopback boundary. The regular private Studio launch uses no
+model, and the rehearsal uses no Google account.
+
 ## Move from the rehearsal to the real pilot
 
 Select one folder and complete the existing owner-side capture and
