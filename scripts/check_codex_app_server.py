@@ -29,6 +29,25 @@ INITIALIZE = {
     },
 }
 INITIALIZED = {"method": "initialized", "params": {}}
+THREAD_START = {
+    "id": 2,
+    "method": "thread/start",
+    "params": {
+        "cwd": "/work",
+        "ephemeral": True,
+        "sandbox": "read-only",
+        "approvalPolicy": "never",
+    },
+}
+THREAD_NOTIFICATIONS = frozenset(
+    {
+        "thread/started",
+        "thread/status/changed",
+        "warning",
+        "configWarning",
+        "deprecationNotice",
+    }
+)
 
 
 class ProbeBlocked(Exception):
@@ -149,7 +168,7 @@ def command_stdout(command, environment, deadline, diagnostic):
         return output
 
 
-def schema_check(workspace):
+def schema_check(workspace, *, turn_preflight=False):
     directory = workspace / "schema"
     path = directory / SCHEMA_BUNDLE
     try:
@@ -181,10 +200,173 @@ def schema_check(workspace):
         raise ProbeBlocked("schema-unavailable") from error
     except (ValueError, AttributeError, KeyError, TypeError, RecursionError) as error:
         raise ProbeBlocked("schema-incompatible") from error
-    return hashlib.sha256(raw).hexdigest(), required
+    schema_sha256 = hashlib.sha256(raw).hexdigest()
+    if turn_preflight:
+        return schema_sha256, required, check_turn_schema(definitions)
+    return schema_sha256, required
 
 
-def handshake(command, environment, deadline, required_fields):
+def check_turn_schema(definitions):
+    """Check the version-specific shapes this preflight and the turn plan rely on."""
+    try:
+        expected = {
+            "ClientRequest": {
+                "thread/start": "ThreadStartParams",
+                "turn/start": "TurnStartParams",
+                "turn/interrupt": "TurnInterruptParams",
+            },
+            "ServerNotification": {
+                "turn/started": "TurnStartedNotification",
+                "turn/completed": "TurnCompletedNotification",
+                "item/agentMessage/delta": "AgentMessageDeltaNotification",
+            },
+        }
+        for group, methods in expected.items():
+            for method, shape in methods.items():
+                if not any(
+                    option["properties"]["method"].get("enum") == [method]
+                    and option["properties"]["params"].get("$ref")
+                    == "#/definitions/v2/" + shape
+                    for option in definitions[group]["oneOf"]
+                ):
+                    raise ValueError
+        schemas = definitions["v2"]
+        thread_start = schemas["ThreadStartParams"]
+        properties = thread_start["properties"]
+        if (
+            not set(thread_start.get("required", ())) <= THREAD_START["params"].keys()
+            or properties["ephemeral"]["type"] not in ("boolean", ["boolean", "null"])
+            or properties["cwd"]["type"] not in ("string", ["string", "null"])
+            or {"$ref": "#/definitions/v2/SandboxMode"}
+            not in properties["sandbox"]["anyOf"]
+            or {"$ref": "#/definitions/v2/AskForApproval"}
+            not in properties["approvalPolicy"]["anyOf"]
+            or "read-only" not in schemas["SandboxMode"]["enum"]
+            or not any(
+                "never" in option.get("enum", ())
+                for option in schemas["AskForApproval"]["oneOf"]
+            )
+        ):
+            raise ValueError
+        required = {
+            "ThreadStartResponse": {"thread", "cwd", "approvalPolicy", "sandbox"},
+            "Thread": {"id", "ephemeral", "turns"},
+            "TurnStartParams": {"threadId", "input"},
+            "TurnInterruptParams": {"threadId", "turnId"},
+            "TurnStartedNotification": {"threadId", "turn"},
+            "TurnCompletedNotification": {"threadId", "turn"},
+            "AgentMessageDeltaNotification": {"threadId", "turnId", "itemId", "delta"},
+        }
+        for shape, fields in required.items():
+            if (
+                not fields
+                <= set(schemas[shape]["required"])
+                <= schemas[shape]["properties"].keys()
+            ):
+                raise ValueError
+        for shape, field, expected_type in (
+            ("Thread", "ephemeral", "boolean"),
+            ("Thread", "turns", "array"),
+            ("TurnStartParams", "threadId", "string"),
+            ("TurnStartParams", "input", "array"),
+            ("TurnInterruptParams", "threadId", "string"),
+            ("TurnInterruptParams", "turnId", "string"),
+            ("AgentMessageDeltaNotification", "delta", "string"),
+        ):
+            if schemas[shape]["properties"][field].get("type") != expected_type:
+                raise ValueError
+        if not {"completed", "failed", "interrupted"} <= set(
+            schemas["TurnStatus"]["enum"]
+        ):
+            raise ValueError
+        read_only = next(
+            option["properties"]
+            for option in schemas["SandboxPolicy"]["oneOf"]
+            if option["properties"]["type"].get("enum") == ["readOnly"]
+        )
+        return "access" in read_only
+    except (ValueError, AttributeError, KeyError, TypeError, StopIteration) as error:
+        raise ProbeBlocked("turn-schema-incompatible") from error
+
+
+def unique_fields(pairs):
+    value = dict(pairs)
+    if len(value) != len(pairs):
+        raise ValueError
+    return value
+
+
+def thread_frame(line):
+    try:
+        frame = json.loads(line, object_pairs_hook=unique_fields)
+        if not isinstance(frame, dict):
+            raise ValueError
+        if "id" in frame:
+            if (
+                type(frame["id"]) is not int
+                or frame["id"] != THREAD_START["id"]
+                or "error" in frame
+                or "method" in frame
+                or not isinstance(frame.get("result"), dict)
+            ):
+                raise ValueError
+        else:
+            method = frame.get("method")
+            if method == "remoteControl/status/changed":
+                params = frame.get("params")
+                if not isinstance(params, dict) or params.get("status") != "disabled":
+                    raise ValueError
+            elif method not in THREAD_NOTIFICATIONS:
+                raise ValueError
+        return frame
+    except (ValueError, RecursionError, TypeError) as error:
+        raise ProbeBlocked("thread-preflight-incompatible") from error
+
+
+def verify_thread_response(result):
+    thread = result.get("thread")
+    sandbox = result.get("sandbox")
+    if (
+        not isinstance(thread, dict)
+        or not isinstance(thread.get("id"), str)
+        or not thread["id"]
+        or thread.get("ephemeral") is not True
+        or thread.get("turns") != []
+        or thread.get("path") is not None
+        or result.get("cwd") != THREAD_START["params"]["cwd"]
+        or result.get("approvalPolicy") != "never"
+        or not isinstance(sandbox, dict)
+        or sandbox != {"type": "readOnly", "networkAccess": False}
+        or sandbox["networkAccess"] is not False
+        or result.get("instructionSources") != []
+    ):
+        raise ProbeBlocked("thread-preflight-incompatible")
+
+
+def start_ephemeral_thread(process, deadline, raw):
+    process.stdin.write(
+        json.dumps(THREAD_START, separators=(",", ":")).encode() + b"\n"
+    )
+    pending = raw.partition(b"\n")[2]
+    maximum = MAX_STDOUT_BYTES - len(raw)
+    while True:
+        if b"\n" not in pending:
+            more = read_stdout(process, deadline, line=True, maximum=maximum)
+            maximum -= len(more)
+            pending += more
+        line, _, pending = pending.partition(b"\n")
+        frame = thread_frame(line)
+        if "id" in frame:
+            verify_thread_response(frame["result"])
+            break
+    process.stdin.close()
+    pending += read_stdout(process, deadline, maximum=maximum)
+    for line in pending.splitlines():
+        if "id" in thread_frame(line):
+            raise ProbeBlocked("thread-preflight-incompatible")
+
+
+def handshake(command, environment, deadline, required_fields, *, turn_preflight=False):
     with child(command, environment, writable=True) as process:
         try:
             process.stdin.write(
@@ -212,14 +394,19 @@ def handshake(command, environment, deadline, required_fields):
             process.stdin.write(
                 json.dumps(INITIALIZED, separators=(",", ":")).encode() + b"\n"
             )
-            process.stdin.close()
+            if turn_preflight:
+                start_ephemeral_thread(process, deadline, raw)
+            else:
+                process.stdin.close()
+                read_stdout(process, deadline, maximum=MAX_STDOUT_BYTES - len(raw))
         except OSError as error:
             raise ProbeBlocked("handshake-incomplete") from error
-        read_stdout(process, deadline, maximum=MAX_STDOUT_BYTES - len(raw))
         successful_exit(process, deadline, "handshake-incomplete")
 
 
-def probe(codex_name, expected_version=None):
+def probe(codex_name, expected_version=None, *, turn_preflight=False):
+    if turn_preflight and expected_version is None:
+        raise ProbeBlocked("version-pin-required")
     if sys.platform != "linux" or not (bwrap := shutil.which("bwrap")):
         raise ProbeBlocked("isolation-unavailable")
     if not (codex_path := shutil.which(codex_name)):
@@ -248,7 +435,9 @@ def probe(codex_name, expected_version=None):
             deadline,
             "schema-unavailable",
         )
-        schema_sha256, fields = schema_check(workspace)
+        schema_sha256, fields, *turn_fields = schema_check(
+            workspace, turn_preflight=turn_preflight
+        )
         handshake(
             [
                 *command,
@@ -265,12 +454,20 @@ def probe(codex_name, expected_version=None):
             environment,
             deadline,
             fields,
+            turn_preflight=turn_preflight,
         )
-    return {
+    report = {
         "status": "protocol-verified",
         "version": version,
         "schema_sha256": schema_sha256,
     }
+    if turn_preflight:
+        report["turn_preflight"] = {
+            "schema_verified": True,
+            "ephemeral_thread_started": True,
+            "read_only_access_field_present": turn_fields[0],
+        }
+    return report
 
 
 def main():
@@ -281,9 +478,18 @@ def main():
     parser.add_argument(
         "--expected-version", help="Require this exact Codex CLI version"
     )
+    parser.add_argument(
+        "--turn-preflight",
+        action="store_true",
+        help="Check exact turn schemas and start one isolated ephemeral thread",
+    )
     arguments = parser.parse_args()
     try:
-        result = probe(arguments.codex, arguments.expected_version)
+        result = probe(
+            arguments.codex,
+            arguments.expected_version,
+            turn_preflight=arguments.turn_preflight,
+        )
     except ProbeBlocked as error:
         result = {"status": "blocked", "reason": str(error)}
     except (OSError, RuntimeError, ValueError):
