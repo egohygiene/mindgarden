@@ -33,6 +33,9 @@ edited, new and removed rows to Mindgarden's exact bookmark evidence. The first
 approval is stale against the second capture. A fresh reviewed plan produces
 the second HTML export, which the pinned Akashic offline importer reads back
 with identical titles, URLs and folders, including escaped characters.
+The CLI change queue contains the addition, title change, and missing row with
+exact before/after evidence. It counts the two unchanged bookmarks without
+including their metadata, and writes the same bytes when replayed.
 
 ```sh
 "$MINDCAP_PYTHON" experiments/capture_handoff/incremental_replay.py \
@@ -83,17 +86,25 @@ mindcap verify "$CAPTURE"
 The producer exposes packaging as a Python API. For one selected profile, the
 following snippet maps its observed capture ID to a logical alias you choose.
 Use the same logical alias and source ID across future captures of that same
-profile. The alias belongs in the private workspace. [Mindcap's pinned handoff](https://github.com/egohygiene/mindcap/blob/7ee766c1c34adad239fc602499f624979a2d9cac/docs/source-bundle-handoff.md)
+profile. The alias belongs in the private workspace. Set `PRIOR_BUNDLE` to the
+exact earlier ZIP for a repeat capture, and choose a fresh destination so the
+earlier ZIP stays intact. Leave it unset for the first capture.
+[Mindcap's pinned handoff](https://github.com/egohygiene/mindcap/blob/4c1b3e7436723fb87ca185a04e6c97855ef04725/docs/source-bundle-handoff.md)
 
 ```sh
-"$MINDCAP_PYTHON" - "$CAPTURE" "$PILOT/bookmarks.zip" <<'PY'
+"$MINDCAP_PYTHON" - "$CAPTURE" "$PILOT/bookmarks.zip" "${PRIOR_BUNDLE:-}" <<'PY'
+from hashlib import file_digest
 import json
 from pathlib import Path
 import sys
 
 from mindcap.plugins.chrome_bookmarks.handoff import bookmark_source_bundle
 
-capture, destination = map(Path, sys.argv[1:])
+capture, destination = map(Path, sys.argv[1:3])
+previous_digest = None
+if sys.argv[3]:
+    with Path(sys.argv[3]).open("rb") as earlier:
+        previous_digest = file_digest(earlier, "sha256").hexdigest()
 manifest = json.loads((capture / "manifest.json").read_bytes())
 normalized = json.loads((capture / manifest["normalized_path"]).read_bytes())
 if len(normalized["profiles"]) != 1:
@@ -102,8 +113,9 @@ profile = normalized["profiles"][0]
 payload = bookmark_source_bundle(
     capture,
     source_id="private-browser-source",
-    producer_revision="7ee766c1c34adad239fc602499f624979a2d9cac",
+    producer_revision="4c1b3e7436723fb87ca185a04e6c97855ef04725",
     profile_identities={profile["profile_id"]: "browser-profile-1"},
+    previous_bundle_sha256=previous_digest,
 )
 with destination.open("xb") as output:
     output.write(payload)
@@ -160,14 +172,45 @@ separate folder to review and keep the existing bookmarks in place until you
 are satisfied. The original capture and previous exports remain available to
 reproduce the cleanup or start another import.
 
+## Review a repeat capture
+
+Keep both verified ZIPs and the catalog in the private workspace. The later ZIP
+must link to the exact earlier ZIP digest and represent the same nonempty
+profile selection. With the two ZIP paths assigned to `PRIOR_BUNDLE` and
+`CURRENT_BUNDLE`, inspect the differences.
+
+```sh
+mindgarden bookmarks --classification personal --input-format captured-source-bundle \
+  --input "$CURRENT_BUNDLE" --compare-to "$PRIOR_BUNDLE" \
+  --catalog "$PILOT/catalog.json" --inspect --change-limit 25 \
+  --plan-file "$PILOT/changes-01.json"
+```
+
+Open the page locally. Each added or changed row includes its current evidence.
+Changed or missing rows include the prior evidence. A missing row means the
+bookmark was absent from the selected capture. A changed normalized field
+can be a title, URL, folder, root, or other metadata. Changed raw bytes alone
+leave matching normalized bookmarks out of the queue.
+
+When `next_offset` is present, rerun with that value in `--change-offset`, pass
+the page's `queue_sha256` in `--queue-digest`, and choose a fresh page filename.
+The digest binds the two ZIPs, the catalog and the local policy. A changed input
+requires starting the inspection again. A partial capture, different
+represented profiles, or ambiguous identities calls for a fresh inventory.
+
+Use the change queue to prioritize what you inspect. For a new import file,
+review the current capture through the ordinary plan/apply flow above. Each
+export has its own explicit review and prior approvals stay bound to the
+original capture.
+
 ## Remaining integration contracts
 
 - Mindcap #35 is closed and #46 provides verified comparisons and cursors at
   `4c1b3e7`. The Chrome delta stays a separate, private artifact. The neutral
   ZIP still advertises `delta: false`. Mindgarden uses its verified full
-  snapshots. Incrementally updating the private review queue without replaying
-  unchanged records still needs a compatible consumer contract and approval
-  semantics. [Mindcap #35](https://github.com/egohygiene/mindcap/issues/35) · [Pinned delta contract](https://github.com/egohygiene/mindcap/blob/4c1b3e7436723fb87ca185a04e6c97855ef04725/docs/chrome-bookmarks-incremental.md)
+  snapshots for the private change queue. Reusing unchanged cleanup decisions
+  in a fresh exported import needs an explicit, reviewed approval contract.
+  [Mindcap #35](https://github.com/egohygiene/mindcap/issues/35) · [Pinned delta contract](https://github.com/egohygiene/mindcap/blob/4c1b3e7436723fb87ca185a04e6c97855ef04725/docs/chrome-bookmarks-incremental.md)
 - Akashic #173 is closed at `37c0573`. Its importer can add offline freshness to
   its private report. The rehearsal binds a synthetic redirect, a failure and
   a missing observation to the original re-imported candidates and rejects
