@@ -58,6 +58,16 @@ permissions. Review your app usage and manage credits in ChatGPT.
 [Plan models and inference](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference) ·
 [ChatGPT usage settings](https://chatgpt.com/settings/usage)
 
+Studio uses the official Sign in with ChatGPT flow with PKCE and verified
+identity. The delegated token authorizes the model catalog and Responses
+requests. The adapter requests `store: false` and collects a completed text
+stream. The eligible plan and its usage limits govern this path. Select
+**Sign out of ChatGPT** to clear the local session and attempt remote
+revocation. Review OpenAI’s data settings and the app’s plan access before
+running the fixture. [Consent and disconnect](studio-chatgpt-consent.md) ·
+[Session and plan limits](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations) ·
+[Data controls](https://help.openai.com/en/articles/7730893-data-controls-faq)
+
 ## Gemini
 
 Create a Gemini Developer API key in your Google AI Studio project.
@@ -75,9 +85,21 @@ export GEMINI_API_KEY
 Click **Check connection**, select Gemini and a model from the checked
 inventory, and choose **Preview fixture**. Review the exact bundled text
 before choosing **Authorize cloud run**. The key stays with the Python
-process. Gemini quota and billing depend on the configured project.
+process. Studio uses the stable Gemini Developer API model catalog and
+`generateContent` over HTTPS, with the key in the `x-goog-api-key` header.
+Gemini quota and billing depend on the AI Studio project and tier.
+Use an active project key accepted by Google’s current key policy. To remove
+the local connection, unset `GEMINI_API_KEY` and restart Studio. Manage key
+revocation in the owning Google project.
 [Create an API key](https://ai.google.dev/gemini-api/docs/api-key) ·
-[Project rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
+[Project rate limits](https://ai.google.dev/gemini-api/docs/rate-limits) ·
+[Stable REST schema](https://generativelanguage.googleapis.com/$discovery/rest?version=v1)
+
+Gemini’s `store: false` applies the request-level logging setting. Google’s
+terms for the selected tier govern provider processing and retention. Review
+the project’s logging and data-use settings before sending material.
+[Gemini data logging](https://ai.google.dev/gemini-api/docs/data-logging) ·
+[Gemini API terms](https://ai.google.dev/gemini-api/terms)
 
 ## Ollama
 
@@ -138,7 +160,9 @@ Model checks and inference are explicit loopback requests. Studio
 offers an approval for the selected provider and model once, with a
 five-minute lifetime, and keeps the status in memory for the visit.
 **Stop waiting** ends the browser wait. The provider may finish its
-ongoing request. Downloads use an explicit allowlisted model and
+ongoing request. A connection reset invalidates that provider’s pending
+approvals and discards its in-flight reply. Checks and approvals for other
+providers stay available. Downloads use an explicit allowlisted model and
 separate one-use, model-bound approval with the same five-minute lifetime.
 
 The model broker uses the bundled fictional prompt as its sole
@@ -153,6 +177,14 @@ and response parsing. The broker owns the approved prompt, model
 selection and one-use consent. Review its reported capabilities and
 account metadata before adding that provider to the model picker.
 
+Each cloud request starts from the same fictional text with a fresh model
+approval. Credentials stay with the selected adapter. The text-only request
+carries no tools or prior turn ID. Gemini returns a finished JSON response,
+and ChatGPT plan returns text after its provider stream completes. The
+approved fixture labels `[S1]`, `[S2]`, and `[S3]` are shared across these
+tests. The local Assistant and reviewed booklet use exact Garden citations
+through their existing separate review path.
+
 ## Reproduce the checks
 
 With the production Studio build, a local Chromium and Playwright,
@@ -162,7 +194,8 @@ the accessibility checks.
 ```sh
 PYTHONPATH=src python -m unittest tests.test_model_lab \
   tests.test_studio_model_routes tests.test_studio_model_http \
-  tests.test_studio_codex -q
+  tests.test_studio_chatgpt tests.test_studio_provider_conformance \
+  tests.test_assistant_provider_contract tests.test_studio_private_booklet -q
 python scripts/check_studio_model_browser.py --chromium /usr/bin/chromium
 ```
 
@@ -178,7 +211,8 @@ misstated account coverage and used the word balance. Open
 input. The native install test registered the same model from an empty
 inventory using verified cached blobs and a single approved pull.
 
-The Codex protocol and simulated authenticated response tests completed
-with no local account credentials. Live account usage on the target Mac
-and the first authorized ChatGPT and Gemini responses are the next
-checks.
+The offline connector checkpoint covers both cloud adapters with synthetic
+credentials and loopback HTTP, alongside provider-free retrieval and the
+reviewed booklet. The account-specific Gemini and ChatGPT plan checks, and
+the composed live switch after the signed-in Codex pilot, are tracked in the
+[rolling acceptance checklist](https://github.com/egohygiene/mindgarden/issues/213#selected-source-and-context-workflow).

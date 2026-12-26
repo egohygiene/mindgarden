@@ -180,3 +180,40 @@ class ModelLabTests(unittest.TestCase):
             worker.join(timeout=5)
         self.assertEqual(snapshots[0]["providers"][1]["status"], "unchecked")
         self.assertEqual(snapshots[0]["providers"][1]["models"], [])
+
+    def test_reset_discards_inflight_reply_and_stale_reauthentication_state(self):
+        for should_fail in (False, True):
+            with self.subTest(should_fail=should_fail):
+                self.lab.check({"provider": "gemini"})
+                approved = self.approve()
+
+                def finish_after_reset(_model, _prompt):
+                    self.lab.reset_connection("gemini")
+                    if should_fail:
+                        raise ContractError("MODEL_REAUTH: previous connection expired")
+                    return "Reply for the previous connection [S1]."
+
+                self.gemini.run.side_effect = finish_after_reset
+                with self.assertRaisesRegex(ContractError, "MODEL_REAUTH"):
+                    self.lab.run(approved)
+                state = self.lab.snapshot()["providers"][1]
+                self.assertEqual(state["status"], "unchecked")
+                self.assertFalse(state["can_run"])
+                self.assertEqual(state["models"], [])
+                self.lab.check({"provider": "gemini"})
+                with self.assertRaisesRegex(ContractError, "MODEL_REVIEW"):
+                    self.lab.run(approved)
+
+    def test_reset_of_other_provider_preserves_approved_reply_and_pending_approval(self):
+        for provider in ("gemini", "ollama"):
+            self.lab.check({"provider": provider})
+        approved, pending = self.approve(), self.approve()
+
+        def finish_after_unrelated_reset(_model, _prompt):
+            self.lab.reset_connection("ollama")
+            return "Current fictional reply [S1]."
+
+        self.gemini.run.side_effect = finish_after_unrelated_reset
+        for review in (approved, pending):
+            self.assertEqual(self.lab.run(review)["text"], "Current fictional reply [S1].")
+        self.assertEqual(self.lab.snapshot()["providers"][2]["status"], "unchecked")
