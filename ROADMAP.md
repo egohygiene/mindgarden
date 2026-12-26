@@ -80,6 +80,11 @@ private queue with the pinned Mindcap producer. A subsequent export retains
 its own human approval. The native browser pilot and the Akashic intake and
 public projection gates remain in #48 and #213.
 
+The [repeat-review prefill](docs/bookmark-pilot.md#prefill-unchanged-keep-decisions)
+uses the earlier finalized receipt and exact current evidence to suggest
+private keep decisions. The draft checkpoint covers the fictional workflow.
+The selected private profile and native import retain their owner review.
+
 The [incremental replay experiment](docs/evaluations/incremental-garden-replay.md)
 qualifies the proposed #217 event and cursor behavior with fictional writers.
 The #216 activity digest awaits the verified Mindcap work-history export. Its

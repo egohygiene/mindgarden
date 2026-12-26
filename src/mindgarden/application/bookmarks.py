@@ -23,6 +23,7 @@ from ..domain.contracts import (
 from ..domain.scope import POLICY_REFERENCE, local_scope
 from ..domain.sources import normalize_source
 from ..domain.validation import ContractError
+from .bookmark_carry_forward import suggest_bookmark_keeps
 from .bookmark_changes import compare_snapshots
 from .curation import require_review_authority
 
@@ -500,7 +501,7 @@ def private_write(path, content):
         output.write(content)
 
 
-def _write_change_queue(arguments):
+def _write_repeat_review(arguments):
     if (
         not arguments.inspect
         or arguments.input_format != "captured-source-bundle"
@@ -508,7 +509,6 @@ def _write_change_queue(arguments):
             value is not None
             for value in (
                 arguments.request,
-                arguments.previous_receipt,
                 arguments.plan_digest,
                 arguments.output_directory,
             )
@@ -516,6 +516,18 @@ def _write_change_queue(arguments):
     ):
         raise ContractError(
             "BOOKMARK_COMPARE_MODE: compare two captured-source bundles with inspect, apart from plan or apply"
+        )
+    if arguments.prefill_unchanged:
+        if arguments.previous_receipt is None or arguments.prior_receipt_digest is None:
+            raise ContractError(
+                "BOOKMARK_PREFILL_RECEIPT: select the finalized prior export receipt and its exact digest"
+            )
+    elif (
+        arguments.previous_receipt is not None
+        or arguments.prior_receipt_digest is not None
+    ):
+        raise ContractError(
+            "BOOKMARK_COMPARE_MODE: use prefill-unchanged to select a prior review for repeat capture inspection"
         )
     offset = 0 if arguments.change_offset is None else arguments.change_offset
     limit = 25 if arguments.change_limit is None else arguments.change_limit
@@ -534,17 +546,32 @@ def _write_change_queue(arguments):
     current = _bookmark_input(
         arguments.input, arguments.classification, arguments.input_format
     )
-    page = compare_snapshots(
-        previous,
-        current,
-        catalog_sha256,
-        offset=offset,
-        limit=limit,
-        queue_digest=arguments.queue_digest,
-    )
+    if arguments.prefill_unchanged:
+        page = suggest_bookmark_keeps(
+            previous,
+            current,
+            catalog_sha256,
+            arguments.previous_receipt,
+            expected_receipt_sha256=arguments.prior_receipt_digest,
+            offset=offset,
+            limit=limit,
+            queue_digest=arguments.queue_digest,
+            url_is_unsafe=unsafe_url,
+        )
+        status = "private-bookmark-prefill-written"
+    else:
+        page = compare_snapshots(
+            previous,
+            current,
+            catalog_sha256,
+            offset=offset,
+            limit=limit,
+            queue_digest=arguments.queue_digest,
+        )
+        status = "private-change-queue-written"
     create_control(arguments.plan_file, canonical_json(page))
     return {
-        "status": "private-change-queue-written",
+        "status": status,
         "queue_sha256": page["queue_sha256"],
         "page_sha256": page["page_sha256"],
     }
@@ -553,8 +580,12 @@ def _write_change_queue(arguments):
 def _run_bookmarks(arguments):
     require_personal(arguments.classification)
     if arguments.compare_to is not None:
-        print(canonical_json(_write_change_queue(arguments)).decode(), end="")
+        print(canonical_json(_write_repeat_review(arguments)).decode(), end="")
         return 0
+    if arguments.prefill_unchanged or arguments.prior_receipt_digest is not None:
+        raise ContractError(
+            "BOOKMARK_PREFILL_MODE: inspect two linked captured-source bundles to prefill a new private review"
+        )
     if any(
         value is not None
         for value in (

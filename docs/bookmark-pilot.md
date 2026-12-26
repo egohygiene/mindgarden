@@ -35,7 +35,9 @@ the second HTML export, which the pinned Akashic offline importer reads back
 with identical titles, URLs and folders, including escaped characters.
 The CLI change queue contains the addition, title change, and missing row with
 exact before/after evidence. It counts the two unchanged bookmarks without
-including their metadata, and writes the same bytes when replayed.
+including their metadata, and writes the same bytes when replayed. The prefill
+suggests one private keep and leaves three current bookmarks for a decision.
+The replay adopts that suggestion in the fresh reviewed plan.
 
 ```sh
 "$MINDCAP_PYTHON" experiments/capture_handoff/incremental_replay.py \
@@ -203,13 +205,53 @@ review the current capture through the ordinary plan/apply flow above. Each
 export has its own explicit review and prior approvals stay bound to the
 original capture.
 
+### Prefill unchanged keep decisions
+
+Select the original `review-receipt.json` inside the finalized earlier
+export directory. Use the exact SHA-256 of that receipt. Run the following
+with the same private catalog and the two linked captures.
+
+```sh
+PRIOR_RECEIPT="$PILOT/export-01/review-receipt.json"
+PRIOR_RECEIPT_SHA256="$(shasum -a 256 "$PRIOR_RECEIPT" | awk '{print $1}')"
+mindgarden bookmarks --classification personal --input-format captured-source-bundle \
+  --input "$CURRENT_BUNDLE" --compare-to "$PRIOR_BUNDLE" \
+  --catalog "$PILOT/catalog.json" --inspect --prefill-unchanged \
+  --previous-receipt "$PRIOR_RECEIPT" --prior-receipt-digest "$PRIOR_RECEIPT_SHA256" \
+  --change-limit 25 --plan-file "$PILOT/prefill-01.json"
+```
+
+The page follows the current inventory order and uses the same offsets as the
+cleanup request. It suggests private `keep` decisions for unchanged bookmark
+records whose earlier approved decision was a plain `keep`. New and changed
+bookmarks, unsafe links, and items with other prior decisions need review. A
+current duplicate URL also needs review. A missing bookmark is absent from the
+current inventory and remains visible in the change queue with its earlier
+evidence.
+
+Inspect the suggested decisions against the current inventory. Copy any you
+want into a new review request for the current capture and fill in the other
+dispositions for that batch. Use the current source and catalog digests. Leave
+`prior_receipt_sha256` null for the first batch and use only a receipt from the
+current capture to resume later cleanup batches. Preview the plan, explicitly
+approve the current request, and apply its exact reviewed digest through the
+[ordinary review flow](#review-and-inspect-the-cleaned-import). The prefill
+file is unreviewed and carries neither a reviewer identity nor publication
+approval.
+
+To read the next prefill page, use `next_offset` as `--change-offset`, use the
+prefill page's `queue_sha256` as `--queue-digest`, and choose a fresh private
+file. The digest binds both captures, the finalized prior receipt, the catalog,
+and the policy. A changed input calls for a fresh inspection. Keep both captures
+and the earlier export available for comparison and recovery.
+
 ## Remaining integration contracts
 
 - Mindcap #35 is closed and #46 provides verified comparisons and cursors at
   `4c1b3e7`. The Chrome delta stays a separate, private artifact. The neutral
   ZIP still advertises `delta: false`. Mindgarden uses its verified full
-  snapshots for the private change queue. Reusing unchanged cleanup decisions
-  in a fresh exported import needs an explicit, reviewed approval contract.
+  snapshots for the private change queue and unreviewed private keep
+  suggestions. A new export requires review for the current capture.
   [Mindcap #35](https://github.com/egohygiene/mindcap/issues/35) · [Pinned delta contract](https://github.com/egohygiene/mindcap/blob/4c1b3e7436723fb87ca185a04e6c97855ef04725/docs/chrome-bookmarks-incremental.md)
 - Akashic #173 is closed at `37c0573`. Its importer can add offline freshness to
   its private report. The rehearsal binds a synthetic redirect, a failure and
