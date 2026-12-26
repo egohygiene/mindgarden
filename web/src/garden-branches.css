@@ -1,0 +1,188 @@
+.garden-branches {
+  min-width: 0;
+  align-self: start;
+  padding: clamp(16px, 2.1vw, 26px);
+  border: 1px solid #ddd4c3;
+  border-radius: 16px;
+  background: #fffaf2;
+  color: #243d34;
+}
+
+.garden-branches-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  margin-bottom: 12px;
+}
+
+.garden-branches-header h2 {
+  margin: 0;
+  font-size: clamp(1.55rem, 2.35vw, 1.95rem);
+  line-height: 1.12;
+}
+
+.garden-branches-map {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.garden-branches-grid,
+.garden-domain-notes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.garden-branches-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+  gap: 10px;
+}
+
+.garden-branch-button {
+  display: grid;
+  width: 100%;
+  min-height: 70px;
+  height: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid #e3d9c8;
+  border-radius: 12px;
+  background: #fffcf7;
+  color: #243d34;
+  text-align: left;
+}
+
+.garden-branch-button:hover {
+  border-color: #aaab86;
+  background: #f8f3e5;
+}
+
+.garden-branch-symbol,
+.garden-domain-note-icon {
+  display: grid;
+  width: 39px;
+  height: 39px;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 10px;
+}
+
+.garden-branch-symbol--green,
+.garden-domain-note-icon {
+  background: #e6ebdc;
+  color: #375843;
+}
+
+.garden-branch-symbol--blue { background: #e5eceb; color: #315d65; }
+.garden-branch-symbol--gold { background: #f4e8cd; color: #735321; }
+.garden-branch-symbol--plum { background: #eee5ee; color: #694870; }
+.garden-branch-symbol--rose { background: #f4e4e4; color: #814b58; }
+
+.garden-branch-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+
+.garden-branch-copy strong {
+  font-size: .91rem;
+  font-weight: 790;
+  line-height: 1.32;
+}
+
+.garden-branch-copy small,
+.garden-branch-empty,
+.garden-domain-heading p,
+.garden-domain-budget {
+  color: #54675d;
+  font-size: .77rem;
+  line-height: 1.45;
+}
+
+.garden-branch-arrow { color: #647766; }
+
+.garden-domain {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+}
+
+.garden-domain-back {
+  justify-self: start;
+  min-height: 44px;
+}
+
+.garden-domain-heading {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: clamp(18px, 3vw, 34px);
+  border: 1px solid #ddd4c3;
+  border-radius: 16px;
+  background: #f8f1e2;
+  color: #243d34;
+  flex-wrap: wrap;
+}
+
+.garden-domain-map { margin-left: auto; }
+
+.garden-domain-heading .garden-branch-symbol {
+  width: 50px;
+  height: 50px;
+}
+
+.garden-domain-heading h1 {
+  margin: 0 0 5px;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.garden-domain-note {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  border-top: 1px solid #e3d9c8;
+}
+
+.garden-domain-open-note {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  min-height: 70px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 7px;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.garden-domain-open-note:hover,
+.garden-domain-map-note:hover { background: #f6efdf; }
+
+.garden-domain-map-note {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 7px;
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  padding: 8px;
+  border-radius: 10px;
+  color: #375843;
+  font-size: .77rem;
+  font-weight: 740;
+}
+
+@media (max-width: 560px) {
+  .garden-domain-map-note span { display: none; }
+  .garden-domain-open-note { gap: 8px; }
+}

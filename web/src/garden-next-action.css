@@ -1,0 +1,117 @@
+.panel.studio-next {
+  color: var(--ink);
+  background: linear-gradient(145deg, #fffaf0, #fcf7eb);
+  border-color: #ded0b5;
+}
+
+.studio-next__heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+
+.studio-next__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  background: #f2e6cd;
+  color: #755323;
+  border-radius: 11px;
+}
+
+.studio-next__heading h2 {
+  font-size: clamp(1.32rem, 2.5vw, 1.62rem);
+  line-height: 1.1;
+}
+
+.studio-next__heading p,
+.studio-next__reference {
+  overflow-wrap: anywhere;
+  color: #635a45;
+  font-size: .75rem;
+  line-height: 1.5;
+}
+
+.studio-next__help {
+  margin-bottom: 12px;
+  color: #524b3d;
+  font-size: .86rem;
+  line-height: 1.45;
+}
+
+.studio-next .studio-next__primary {
+  background: #f3e3be;
+  border-color: #94794a;
+  color: #3f3020;
+}
+
+.studio-next .studio-next__primary:hover:not(:disabled) {
+  background: #eed9ad;
+  border-color: #917543;
+}
+
+.studio-next .studio-next__primary:disabled {
+  cursor: not-allowed;
+}
+
+.studio-next__action {
+  margin-bottom: 4px;
+  font-size: .94rem;
+  font-weight: 750;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.studio-next__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+}
+
+.studio-next__saved .studio-next__controls {
+  margin-top: 12px;
+}
+
+.studio-next .studio-next__clear {
+  color: #675746;
+}
+
+.studio-next__form {
+  display: grid;
+  gap: 5px;
+}
+
+.studio-next__form label {
+  font-size: .77rem;
+  font-weight: 800;
+}
+
+.studio-next__form input,
+.studio-next__form select {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 4px;
+  padding: 8px 11px;
+  background: #fffdf8;
+  color: var(--ink);
+  border: 1px solid #94794a;
+  border-radius: 8px;
+  font: inherit;
+  font-size: .85rem;
+}
+
+.studio-next__form input::placeholder {
+  color: #6e6758;
+}
+
+@media (max-width: 760px) {
+  .studio-next__form input,
+  .studio-next__form select {
+    font-size: 1rem;
+  }
+}

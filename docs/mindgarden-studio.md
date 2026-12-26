@@ -41,6 +41,10 @@ so the server pins the new hashed asset manifest.
 
 ## Take the tour
 
+The [workspace walkthrough](studio-workspace.md) starts with a garden branch,
+one next action, and a cited packet. The following tour explores the same
+garden through the Library and relationship map.
+
 1. On the dashboard, browse the **Library** or press **Command-K** on Mac
    or **Control-K** elsewhere. Search for `accessibility` and expand the
    matching explanation.

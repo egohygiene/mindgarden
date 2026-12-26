@@ -3,6 +3,7 @@ import type { ConnectorSummary } from "./api";
 import "./connectors.css";
 
 const driveGuide = "https://github.com/egohygiene/mindgarden/blob/main/docs/drive-capture.md";
+const localGuide = "https://github.com/egohygiene/mindgarden/blob/main/docs/source-adapters.md#first-adapter-and-cli";
 
 const driveStates = {
   demo: {
@@ -101,6 +102,22 @@ function SetupGuide() {
   );
 }
 
+function LocalCaptureGuide() {
+  return (
+    <section className="panel connector-guide connector-local-guide" aria-labelledby="connector-local-title">
+      <header className="studio-panel-header">
+        <div>
+          <h2 id="connector-local-title">Start with one local file</h2>
+          <p>Preview a text or Markdown import in the CLI. Apply the reviewed plan to preserve the original, then review the knowledge before it appears here.</p>
+        </div>
+      </header>
+      <a className="button connector-guide-link" href={localGuide} rel="noreferrer">
+        Read the local import guide <ArrowUpRight size={15} aria-hidden="true" />
+      </a>
+    </section>
+  );
+}
+
 export function SourcesView({ connectors, error }: {
   connectors: ConnectorSummary | undefined;
   error?: string;
@@ -125,6 +142,7 @@ export function SourcesView({ connectors, error }: {
             </article>
           ))}
         </div> : <p className="panel connector-feedback" role="status">Checking evidence in this session…</p>}
+      <LocalCaptureGuide />
       <SetupGuide />
     </div>
   );

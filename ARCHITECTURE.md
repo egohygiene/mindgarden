@@ -292,6 +292,12 @@ authorized projection. Connector counts use the reviewed evidence view
 and immutable source lineage. The separate Next.js lab compares
 rendering modes using the fictional fixture.
 
+The [Studio workspace](docs/studio-workspace.md) derives branch navigation and
+branch maps from the authorized overview and graph projections. Notes keep
+their exact revision identity when opened from a branch, graph, or next
+action. The single next action lives in browser memory. It can refer to an
+authorized revision and clears when its authority or revision is lost.
+
 The [local browser visit](docs/local-garden-visit.md) is a read-only
 interface checkpoint. The loopback adapter pins an explicit query session
 and calls the existing index, retrieval and exact-evidence services.
