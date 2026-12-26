@@ -13,6 +13,9 @@ reproducible.
 For the current v1 private workflow, use the [Codex workspace profile](codex.md)
 and the repository's `docs/scoped-research.md` / `docs/private-pilot.md` guides.
 They require explicit local bindings, exact scoped authority and bounded requests.
+The optional [onboarding skill](mindgarden-onboarding/SKILL.md) and
+[fictional rehearsal](../../docs/agent-onboarding.md) cover the five local
+workflows with the same CLI.
 The commands and YAML layouts below preserve the v0 compatibility baseline;
 v1 source/package/ledger adapters and JSON context profiles have separate contracts.
 

@@ -41,14 +41,14 @@ The checklist ends with the approved legacy pilot and Empathy acceptance from
 #20, followed by the deferred reproducible 1.0 release from #19.
 
 The [local integration qualification](docs/local-main-qualification.md) records
-the clean main checkout, package and Studio proof for #213. The independent
-drafts add a [scripted evaluator](https://github.com/egohygiene/mindgarden/pull/228),
+the clean main checkout, package and Studio proof for #213. The merged
+checkpoints add a [scripted evaluator](https://github.com/egohygiene/mindgarden/pull/228),
 an [offline activity digest](https://github.com/egohygiene/mindgarden/pull/229),
 [skills-first onboarding](https://github.com/egohygiene/mindgarden/pull/230),
 and a [return-plan rehearsal](https://github.com/egohygiene/mindgarden/pull/232).
 The remaining model, verified source bundle, host, and human trial are tracked under
 the respective issues. The selected Chrome pilot for #48 has its own
-[draft #227](https://github.com/egohygiene/mindgarden/pull/227) and owner walkthrough.
+[merged #227](https://github.com/egohygiene/mindgarden/pull/227) and owner walkthrough.
 
 The [selected workflow closeout](docs/86-workflow-closeout.md) records the local
 checkpoints under #86, #87, #88, #89, and #91 and carries their remaining owner
@@ -60,10 +60,17 @@ pilot and #205 relationship workflow keep their existing dependencies.
 
 The [#164 scoped chat checkpoint](docs/studio-assistant-pilot.md#scoped-chat-checkpoint)
 replays preview, approval, exact citation, cancellation, and context-pack
-recovery in a fictional browser workspace. [Draft #226](https://github.com/egohygiene/mindgarden/pull/226)
+recovery in a fictional browser workspace. [Merged #226](https://github.com/egohygiene/mindgarden/pull/226)
 clears earlier answers when the question or scope changes and handles blank
 provider replies. #163 owns supported signed-in Codex qualification, tracked
 in [#213](https://github.com/egohygiene/mindgarden/issues/213) under the #161 pilot.
+
+The [#48 repeat-capture checkpoint](docs/bookmark-pilot.md#review-a-repeat-capture)
+compares two linked, verified snapshots and pages changed bookmark evidence.
+[Merged #227](https://github.com/egohygiene/mindgarden/pull/227) qualifies the
+private queue with the pinned Mindcap producer. A subsequent export retains
+its own human approval. The native browser pilot and the Akashic intake and
+public projection gates remain in #48 and #213.
 
 The [incremental replay experiment](docs/evaluations/incremental-garden-replay.md)
 qualifies the proposed #217 event and cursor behavior with fictional writers.

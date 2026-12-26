@@ -49,7 +49,7 @@ work:
     kind: action
     id: review-local-qualification
     readiness: ready
-    description: Review draft 231 and the linked independent checkpoints. On approval verify merged trees with skip CI. Run the native Chrome pilot from draft 227 separately when the owner is ready.
+    description: Finish the authorized merge of 231 and 233. Review an offline carry-forward for unchanged bookmark decisions before the separate owner-run Chrome pilot.
     references:
     - https://github.com/egohygiene/mindgarden/pull/231
     - https://github.com/egohygiene/mindgarden/issues/213
@@ -167,20 +167,21 @@ privacy:
 
 # Mindgarden continuity
 
-## Local integration and independent review drafts
+## Local integration and offline checkpoints
 
 [Draft #231](https://github.com/egohygiene/mindgarden/pull/231) records
 [exact local qualification](docs/local-main-qualification.md) of main
 8a1af3d. The independent [workflow evaluator](https://github.com/egohygiene/mindgarden/pull/228),
 [activity digest](https://github.com/egohygiene/mindgarden/pull/229),
 [skills onboarding](https://github.com/egohygiene/mindgarden/pull/230), and
-[return plan](https://github.com/egohygiene/mindgarden/pull/232) use
-that same base. Each has a pinned checkpoint and separate owner handoff.
+[return plan](https://github.com/egohygiene/mindgarden/pull/232) were rehearsed against
+that same base and have merged. Each has a pinned checkpoint and separate owner handoff.
 
 ## Resume
 
-Review the drafts and use [#213](https://github.com/egohygiene/mindgarden/issues/213)
-for the remaining verification and integration work. The Mac bookmark pilot
-in [#227](https://github.com/egohygiene/mindgarden/pull/227) is pending its
-owner-run native import. The supported Codex replay remains in
+Use [#213](https://github.com/egohygiene/mindgarden/issues/213)
+for the remaining verification and integration work. Merged
+[#227](https://github.com/egohygiene/mindgarden/pull/227) adds repeat bookmark
+review. Its [pinned acceptance](https://github.com/egohygiene/mindgarden/blob/3a27b12e5b0f797a8e8d7bafdf15d4a6e807f7df/CONTINUITY.md)
+keeps the owner-run Mac import and publication gates open. The supported Codex replay remains in
 [#163](https://github.com/egohygiene/mindgarden/issues/163).

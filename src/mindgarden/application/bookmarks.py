@@ -7,7 +7,12 @@ from urllib.parse import urlsplit, parse_qsl
 
 from ..adapters.captured_source import CapturedSourceAdapter
 from ..adapters.generated_files import apply_generated, inventory
-from ..adapters.registry_files import MAX_CONTROL_BYTES, control_path, private_parent
+from ..adapters.registry_files import (
+    MAX_CONTROL_BYTES,
+    control_path,
+    create_control,
+    private_parent,
+)
 from ..domain.contracts import (
     ContractRegistry,
     canonical_json,
@@ -18,6 +23,7 @@ from ..domain.contracts import (
 from ..domain.scope import POLICY_REFERENCE, local_scope
 from ..domain.sources import normalize_source
 from ..domain.validation import ContractError
+from .bookmark_changes import compare_snapshots
 from .curation import require_review_authority
 
 SOURCE_PROFILE = "mindcap.chrome-bookmarks.normalized/v0.1"
@@ -251,6 +257,20 @@ def _review_input_snapshot(path):
     return value, digest_bytes(content)
 
 
+def _review_catalog(path):
+    catalog, sha256 = _review_input_snapshot(path)
+    if (
+        catalog.get("schema") != "mindgarden.local-bookmark-catalog/v1"
+        or set(catalog) != {"schema", "urls"}
+        or not isinstance(catalog["urls"], list)
+        or not all(isinstance(u, str) for u in catalog["urls"])
+    ):
+        raise ContractError(
+            "BOOKMARK_CATALOG: require an explicit local exact-URL comparison selection"
+        )
+    return catalog, sha256
+
+
 def plan_bookmarks(
     source_path,
     catalog_path,
@@ -272,16 +292,7 @@ def plan_bookmarks(
     source, records, captured = _bookmark_input(
         source_path, classification, input_format
     )
-    catalog, catalog_sha256 = _review_input_snapshot(catalog_path)
-    if (
-        catalog.get("schema") != "mindgarden.local-bookmark-catalog/v1"
-        or set(catalog) != {"schema", "urls"}
-        or not isinstance(catalog["urls"], list)
-        or not all(isinstance(u, str) for u in catalog["urls"])
-    ):
-        raise ContractError(
-            "BOOKMARK_CATALOG: require an explicit local exact-URL comparison selection"
-        )
+    catalog, catalog_sha256 = _review_catalog(catalog_path)
     inputs = {
         "source_sha256": digest_bytes(captured),
         "catalog_sha256": catalog_sha256,
@@ -489,8 +500,72 @@ def private_write(path, content):
         output.write(content)
 
 
+def _write_change_queue(arguments):
+    if (
+        not arguments.inspect
+        or arguments.input_format != "captured-source-bundle"
+        or any(
+            value is not None
+            for value in (
+                arguments.request,
+                arguments.previous_receipt,
+                arguments.plan_digest,
+                arguments.output_directory,
+            )
+        )
+    ):
+        raise ContractError(
+            "BOOKMARK_COMPARE_MODE: compare two captured-source bundles with inspect, apart from plan or apply"
+        )
+    offset = 0 if arguments.change_offset is None else arguments.change_offset
+    limit = 25 if arguments.change_limit is None else arguments.change_limit
+    if offset < 0 or not 1 <= limit <= 50:
+        raise ContractError(
+            "BOOKMARK_COMPARE_RANGE: use a nonnegative offset and change limit from 1 through 50"
+        )
+    if offset and arguments.queue_digest is None:
+        raise ContractError(
+            "BOOKMARK_COMPARE_STALE: supply the inspected queue digest to continue"
+        )
+    _catalog, catalog_sha256 = _review_catalog(arguments.catalog)
+    previous = _bookmark_input(
+        arguments.compare_to, arguments.classification, arguments.input_format
+    )
+    current = _bookmark_input(
+        arguments.input, arguments.classification, arguments.input_format
+    )
+    page = compare_snapshots(
+        previous,
+        current,
+        catalog_sha256,
+        offset=offset,
+        limit=limit,
+        queue_digest=arguments.queue_digest,
+    )
+    create_control(arguments.plan_file, canonical_json(page))
+    return {
+        "status": "private-change-queue-written",
+        "queue_sha256": page["queue_sha256"],
+        "page_sha256": page["page_sha256"],
+    }
+
+
 def _run_bookmarks(arguments):
     require_personal(arguments.classification)
+    if arguments.compare_to is not None:
+        print(canonical_json(_write_change_queue(arguments)).decode(), end="")
+        return 0
+    if any(
+        value is not None
+        for value in (
+            arguments.change_offset,
+            arguments.change_limit,
+            arguments.queue_digest,
+        )
+    ):
+        raise ContractError(
+            "BOOKMARK_COMPARE_MODE: change paging requires a prior captured-source bundle"
+        )
     if arguments.inspect:
         _source, records, captured = _bookmark_input(
             arguments.input, arguments.classification, arguments.input_format
