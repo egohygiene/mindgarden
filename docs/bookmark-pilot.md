@@ -266,7 +266,8 @@ and the earlier export available for comparison and recovery.
 
 The pinned parser verifies the file format through re-import. The isolated
 Chromium 151.0.7922.173 profile showed “browser is managed” and disabled Import
-bookmarks in the Bookmark Manager. Manual browser import, the private pilot,
-per-item public approval and the Akashic draft PR still need their own proof.
+bookmarks in the Bookmark Manager. The host sets `EditBookmarksEnabled` to
+`false`. Manual browser import, the private pilot, per-item public approval and
+the Akashic draft PR still need their own proof.
 The local output is a cleaned bookmark import and private evidence. A separate
 reviewed curation plan turns selected bookmarks into searchable knowledge.

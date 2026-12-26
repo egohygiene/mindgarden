@@ -104,6 +104,86 @@ class BookmarkTests(unittest.TestCase):
         self.assertEqual(len(json.loads(files["cleaned-bookmarks.json"])["records"]), 3)
         self.assertFalse(preview["capabilities"]["browser_mutation"])
 
+    def test_reviewed_import_quarantines_browser_spellings_of_private_hosts(self):
+        private_urls = [
+            "https://localhost./",
+            "https://service.internal./",
+            "http://127.1/",
+            "http://0x7f.0.0.1/",
+            "http://%31%32%37.0.0.1/",
+            "http://１２７.０.０.１/",
+        ]
+        ordinary_urls = [
+            "https://docs.example.test./guide",
+            "https://café.example.test/guide",
+        ]
+        urls = private_urls + ordinary_urls
+        source = json.loads(self.source.read_bytes())
+        source["bookmark_records"] = source["bookmark_records"][: len(urls)]
+        for record, url in zip(source["bookmark_records"], urls, strict=True):
+            record["url"] = url
+        original = canonical_json(source)
+        self.source.write_bytes(original)
+        self.request["source_sha256"] = digest_bytes(original)
+        self.request["decisions"] = self.request["decisions"][: len(urls)]
+        for decision in self.request["decisions"]:
+            decision.update(
+                action="keep", merge_into=None, new_folders=None, new_title=None
+            )
+        request = self.root / "host-review.json"
+        request.write_bytes(canonical_json(self.request))
+        plan = self.root / "host-plan.json"
+        export = self.root / "host-export"
+        arguments = [
+            "bookmarks",
+            "--classification",
+            "personal",
+            "--input",
+            str(self.source),
+            "--catalog",
+            str(self.catalog),
+            "--request",
+            str(request),
+            "--plan-file",
+            str(plan),
+        ]
+        with (
+            patch("socket.socket", side_effect=AssertionError("Network attempted")),
+            redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(main(arguments), 0)
+            digest = json.loads(plan.read_bytes())["plan_sha256"]
+            self.assertEqual(
+                main(
+                    arguments
+                    + [
+                        "--apply",
+                        "--output-directory",
+                        str(export),
+                        "--plan-digest",
+                        digest,
+                    ]
+                ),
+                0,
+            )
+
+        cleaned = json.loads((export / "cleaned-bookmarks.json").read_bytes())
+        self.assertEqual(
+            {item["url"] for item in cleaned["records"]}, set(ordinary_urls)
+        )
+        quarantine = json.loads((export / "quarantine.json").read_bytes())["items"]
+        self.assertEqual(
+            {item["record"]["url"]: item["reason"] for item in quarantine},
+            dict.fromkeys(private_urls, "private-url"),
+        )
+        html = (export / "cleaned-bookmarks.html").read_text(encoding="utf-8")
+        for url in ordinary_urls:
+            self.assertIn(url, html)
+        for url in private_urls:
+            self.assertNotIn(url, html)
+        self.assertEqual((export / "captured-normalized.json").read_bytes(), original)
+        self.assertEqual(self.source.read_bytes(), original)
+
     def test_public_approval_does_not_invent_an_akashic_packet_or_include_private_metadata(
         self,
     ):
