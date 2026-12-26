@@ -1,4 +1,6 @@
-**Local integration qualification, 2026-12-24.** [Draft #231](https://github.com/egohygiene/mindgarden/pull/231) records all 895 local cases per Python version, including two separately run distribution tests, plus the package and Studio browser results against `8a1af3d`. Independent drafts reference the same main base and retain their own gates. [Exact commands and results](local-main-qualification.md)
+**Studio workspace, 2026-12-26.** [#233](https://github.com/egohygiene/mindgarden/pull/233) covers garden branches, exact note and evidence navigation, one tab-local next action, and reviewed packet entry points. Local browser checks passed for workspace, authority, assistant and booklet workflows. This prototype supports the #161 Studio pilot and the #208 resume study. Human outcomes and private source and provider acceptance remain open. [Local walkthrough](studio-workspace.md)
+
+**Local integration qualification, 2026-12-24.** [Merged #231](https://github.com/egohygiene/mindgarden/pull/231) records all 895 local cases per Python version, including two separately run distribution tests, plus the package and Studio browser results against `8a1af3d`. Independent drafts reference the same main base and retain their own gates. [Exact commands and results](local-main-qualification.md)
 
 | Issue | Bounded checkpoint | Remaining acceptance |
 | --- | --- | --- |

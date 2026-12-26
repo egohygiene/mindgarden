@@ -188,6 +188,7 @@ def check_studio(url, chromium, axe, artifacts):
             def audit():
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 if axe:
+                    expect(page.locator("#main > div")).to_have_css("opacity", "1")
                     page.evaluate(axe)
                     issues = page.evaluate("async () => (await axe.run()).violations")
                     assert not issues, [issue["id"] for issue in issues]
@@ -200,7 +201,17 @@ def check_studio(url, chromium, axe, artifacts):
             page.route("http*://**/*", route_local)
             page.set_default_timeout(45_000)
             page.goto(url)
-            expect(page.get_by_role("heading", level=1)).to_contain_text("knowledge connects")
+            main = page.get_by_role("main")
+            expect(main.get_by_role("heading", name="Willow Garden", level=1)).to_be_visible()
+            action = main.get_by_role("region", name="Next action", exact=True)
+            action.get_by_role("button", name="Set next action", exact=True).click()
+            related = action.get_by_label("Related note", exact=True)
+            expect(related).to_be_visible()
+            assert DENIED_ID not in related.inner_html()
+            action.get_by_role("button", name="Cancel", exact=True).click()
+            main.get_by_role("button", name="Open booklet", exact=True).click()
+            expect(main.get_by_role("heading", name="Consultation booklet", level=1)).to_be_visible()
+            expect(main.get_by_role("button", name="Preview booklet", exact=True)).to_be_disabled()
             nav = page.get_by_role("navigation", name="Garden", exact=True)
             nav.get_by_role("button", name="Connections", exact=True).click()
             page.get_by_role("region", name="Visible notes").get_by_role("button", name=f"Focus {CAREER}").click()

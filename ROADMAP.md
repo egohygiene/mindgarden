@@ -26,6 +26,14 @@ supersedes: []
 
 # Mindgarden Roadmap
 
+## Studio workspace checkpoint
+
+The [Studio workspace](docs/studio-workspace.md) gives the fictional garden
+branch navigation, scoped maps, one tab-local next action, and direct entry
+points for reviewed packets. This checkpoint supports the #161 pilot.
+The #208 study and private provider and source acceptance retain their own
+criteria.
+
 ## Oldest issue closeout
 
 The [remaining acceptance checklist](https://github.com/egohygiene/mindgarden/issues/213)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from argparse import ArgumentParser
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,81 @@ from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+CAREER = "Fictional career and accessibility learning"
+FINANCE = "Synthetic consultation preparation overview"
+NEXT_ACTION = "Check the keyboard portfolio draft (tabonlynextactionproof)."
+
+
+def check_workspace(page, nav, expect, audit):
+    main = page.get_by_role("main")
+    branches = main.get_by_role("region", name="Branches", exact=True)
+    branches.get_by_role("button", name="Financial records", exact=True).click()
+    expect(main.get_by_role("heading", name="Financial records", level=1)).to_be_visible()
+    expect(main.get_by_role("button", name=CAREER, exact=True)).to_have_count(0)
+    notes = main.get_by_role("region", name="Notes in this branch", exact=True)
+    expect(notes.get_by_role("listitem")).to_have_count(1)
+    assert "financial-records" not in page.url
+    audit(page)
+
+    main.get_by_role("button", name="View branch map", exact=True).click()
+    expect(main.get_by_role("heading", name="Knowledge explorer", level=1)).to_be_visible()
+    map_notes = main.get_by_role("region", name="Visible notes", exact=True)
+    expect(map_notes.get_by_role("button", name=f"Focus {FINANCE}", exact=True)).to_be_visible()
+    expect(map_notes.get_by_role("button", name=f"Focus {CAREER}", exact=True)).to_have_count(0)
+    main.get_by_role("button", name="Back to branch", exact=True).click()
+    expect(main.get_by_role("heading", name="Financial records", level=1)).to_be_visible()
+
+    with page.expect_response("**/api/note?*") as reviewed:
+        notes.get_by_role("button", name=FINANCE, exact=True).click()
+    note = reviewed.value.json()["note"]
+    assert note["reference"]["id"] == "synthetic-financial-summary"
+    expect(main.get_by_role("heading", name=FINANCE, level=1)).to_be_visible()
+    with page.expect_response("**/api/evidence?*") as reopened:
+        main.get_by_role("button", name="Open source excerpt", exact=False).first.click()
+    expected = note["sources"][0]
+    evidence = reopened.value.json()
+    assert {key: evidence[key] for key in expected} == expected
+    assert sha256(evidence["text"].encode("utf8")).hexdigest() == expected["content_sha256"]
+    expect(main.get_by_role("blockquote")).to_contain_text(evidence["text"].strip())
+    main.get_by_role("button", name="Back to branch", exact=True).click()
+    expect(main.get_by_role("heading", name="Financial records", level=1)).to_be_visible()
+    main.get_by_role("button", name="Back to garden", exact=True).click()
+
+    action = main.get_by_role("region", name="Next action", exact=True)
+    action.get_by_role("button", name="Set next action", exact=True).click()
+    expect(action.get_by_label("Action", exact=True)).to_be_focused()
+    action.get_by_label("Action", exact=True).fill(NEXT_ACTION)
+    action.get_by_label("Related note", exact=True).select_option(label=CAREER)
+    audit(page)
+    action.get_by_role("button", name="Save next action", exact=True).click()
+    expect(action.get_by_text(NEXT_ACTION, exact=True)).to_be_visible()
+    expect(action.get_by_role("button", name="Resume note", exact=True)).to_be_focused()
+    nav.get_by_role("button", name="Library", exact=True).click()
+    expect(main.get_by_role("heading", name="All visible notes")).to_be_visible()
+    nav.get_by_role("button", name="Overview", exact=True).click()
+    expect(action.get_by_text(NEXT_ACTION, exact=True)).to_be_visible()
+    assert "tabonlynextactionproof" not in page.evaluate("JSON.stringify([localStorage, sessionStorage])")
+    action.get_by_role("button", name="Resume note", exact=True).click()
+    expect(main.get_by_role("heading", name=CAREER, level=1)).to_be_visible()
+    main.get_by_role("button", name="Back to overview", exact=True).click()
+    action.get_by_role("button", name="Edit next action", exact=True).click()
+    expect(action.get_by_label("Action", exact=True)).to_have_value(NEXT_ACTION)
+    action.get_by_label("Action", exact=True).fill(NEXT_ACTION + " Edited.")
+    action.get_by_role("button", name="Save next action", exact=True).click()
+    expect(action.get_by_text(NEXT_ACTION + " Edited.", exact=True)).to_be_visible()
+    action.get_by_role("button", name="Clear next action", exact=True).click()
+    expect(action.get_by_text(NEXT_ACTION + " Edited.", exact=True)).to_have_count(0)
+    expect(action.get_by_role("button", name="Set next action", exact=True)).to_be_focused()
+
+    action.get_by_role("button", name="Set next action", exact=True).click()
+    action.get_by_label("Action", exact=True).fill(NEXT_ACTION)
+    action.get_by_label("Related note", exact=True).select_option(label=CAREER)
+    action.get_by_role("button", name="Save next action", exact=True).click()
+    expect(action.get_by_text(NEXT_ACTION, exact=True)).to_be_visible()
+    page.reload()
+    expect(main.get_by_role("heading", name="Willow Garden", level=1)).to_be_visible()
+    expect(action.get_by_text(NEXT_ACTION, exact=True)).to_have_count(0)
+    expect(action.get_by_role("button", name="Set next action", exact=True)).to_be_visible()
 
 
 def visit(url, chromium, axe, screenshots, webgl):
@@ -52,6 +128,8 @@ def visit(url, chromium, axe, screenshots, webgl):
             def route_local(route):
                 address = route.request.url
                 requests.append(address)
+                if any("tabonlynextactionproof" in value for value in (address, route.request.post_data or "")):
+                    failures.append("A tab-only next action was sent over HTTP")
                 if urlsplit(address).netloc == urlsplit(url).netloc:
                     route.continue_()
                 else:
@@ -61,15 +139,19 @@ def visit(url, chromium, axe, screenshots, webgl):
             page.on("pageerror", lambda error: failures.append(str(error)))
             page.route("http*://**/*", route_local)
             page.goto(url)
-            expect(page.get_by_role("heading", level=1)).to_contain_text("knowledge connects")
+            expect(page.get_by_role("heading", name="Willow Garden", level=1)).to_be_visible()
+            expect(page.get_by_role("heading", name="Branches", exact=True)).to_be_visible()
             expect(page.get_by_text("Visible notes", exact=True)).to_be_visible()
             expect(page.get_by_text("Google Drive", exact=True)).to_be_visible()
             expect(page.get_by_text("Fictional example · 8 reviewed citations", exact=True)).to_be_visible()
+            expect(page.get_by_role("button", name="Open booklet", exact=True)).to_have_count(0)
             assert not any("graph-scene-" in address for address in requests)
             assert "access=" not in page.url
             audit(page)
+            nav = page.get_by_role("navigation", name="Garden", exact=True)
             if width != 320:
                 screenshot(page, "desktop" if width == 1440 else "mobile")
+                check_workspace(page, nav, expect, audit)
 
             page.get_by_role("link", name="Skip to content").focus()
             page.keyboard.press("Enter")
@@ -95,7 +177,6 @@ def visit(url, chromium, axe, screenshots, webgl):
             if width == 1440:
                 screenshot(page, "source")
 
-            nav = page.get_by_role("navigation", name="Garden", exact=True)
             page.get_by_role("button", name="Find on map").click()
             expect(page.get_by_role("heading", name="Knowledge explorer", exact=True)).to_be_visible()
             career = "Fictional career and accessibility learning"
@@ -134,8 +215,11 @@ def visit(url, chromium, axe, screenshots, webgl):
             expect(page.get_by_role("group", name="Interactive map of visible notes")).to_be_visible()
             audit(page)
 
+            nav.get_by_role("button", name="Overview", exact=True).click()
+            expect(page.get_by_role("heading", name="Willow Garden", level=1)).to_be_visible()
+            expect(page.get_by_text("Fictional example · 8 reviewed citations", exact=True)).to_be_visible()
             with page.expect_response("**/api/connectors") as source_summary:
-                nav.get_by_role("button", name="Sources", exact=True).click()
+                page.get_by_role("main").get_by_role("button", name="View sources", exact=True).click()
             expect(page.get_by_role("heading", name="Sources", level=1)).to_be_visible()
             expect(page.get_by_text("Fictional example", exact=True)).to_be_visible()
             connectors = source_summary.value.json()
@@ -146,7 +230,8 @@ def visit(url, chromium, axe, screenshots, webgl):
                 screenshot(page, "sources")
             audit(page)
 
-            nav.get_by_role("button", name="Context packs", exact=True).click()
+            nav.get_by_role("button", name="Overview", exact=True).click()
+            page.get_by_role("main").get_by_role("button", name="Open context packs", exact=True).click()
             page.get_by_role("searchbox", name="Topic or keywords").fill("consultation")
             with page.expect_response("**/api/context?*") as response:
                 page.get_by_role("button", name="Build context pack").click()

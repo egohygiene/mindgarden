@@ -2,15 +2,14 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
+  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   BookOpen,
-  BriefcaseBusiness,
   CircleDot,
   Compass,
   Database,
   GitFork,
-  House,
   Layers3,
   Link2,
   MessageSquare,
@@ -18,7 +17,6 @@ import {
   Search,
   Server,
   Sprout,
-  Wallet,
   X,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
@@ -39,19 +37,23 @@ import {
   type GardenOverview,
   type NoteSummary,
   referenceKey,
+  sameReference,
 } from "./api";
+import canopy from "./assets/canopy.webp";
 import { BookletView, ChatView, useStudioBooklet, useStudioChat } from "./assistant";
 import { ConnectorPreview, SourcesView } from "./connectors";
 import { DiagnosticsPanel, useBrowserDiagnostics } from "./diagnostics-session";
 import { KnowledgeExplorer } from "./explorer";
 import { ContextView, NotesView, NoteView } from "./features";
-import { GardenGraph } from "./graph";
+import { DomainView, GardenBranches, domainLabel, notesInBranch } from "./garden-branches";
+import { GardenNextActionCard, type GardenNextAction } from "./garden-next-action";
 import { ModelsView } from "./models";
 
 type Route =
   | { name: "overview" }
+  | { name: "branch"; domain: string }
   | { name: "notes"; query: string }
-  | { name: "connections"; focus?: string }
+  | { name: "connections"; domain?: string; focus?: string }
   | { name: "context"; query: string }
   | { name: "sources" }
   | { name: "chat" }
@@ -63,12 +65,15 @@ type Route =
 const sessionRefreshInterval = 5_000;
 const sessionRequestTimeout = 4_000;
 
-const sections = [
+const gardenSections = [
   { label: "Overview", route: { name: "overview" }, icon: Compass },
   { label: "Library", route: { name: "notes", query: "" }, icon: BookOpen },
   { label: "Connections", route: { name: "connections" }, icon: GitFork },
   { label: "Context packs", route: { name: "context", query: "" }, icon: Layers3 },
   { label: "Sources", route: { name: "sources" }, icon: Database },
+] satisfies Array<{ label: string; route: Route; icon: typeof Compass }>;
+
+const toolSections = [
   { label: "Chat", route: { name: "chat" }, icon: MessageSquare },
   { label: "Consultation booklet", route: { name: "booklet" }, icon: ScrollText },
   { label: "Models", route: { name: "models" }, icon: Server },
@@ -91,7 +96,7 @@ function canOpen(route: Route, garden?: GardenOverview) {
 }
 
 function accessDescription(garden: GardenOverview) {
-  return garden.demo ? "Fictional demo" : "Scoped local session";
+  return garden.demo ? "Fictional garden" : "Local session";
 }
 
 function Ecosystem() {
@@ -116,7 +121,11 @@ function Sidebar({
   garden?: GardenOverview;
   navigate: (route: Route) => void;
 }) {
-  const current = route.name === "note" ? "notes" : route.name;
+  const current = route.name === "note" ? "notes" : route.name === "branch" ? "overview" : route.name;
+  const groups = [
+    { label: "Garden views", items: gardenSections.filter((item) => canOpen(item.route, garden)) },
+    { label: "Tools", items: toolSections.filter((item) => canOpen(item.route, garden)) },
+  ];
   return (
     <aside className="studio-sidebar">
       <button
@@ -125,21 +134,26 @@ function Sidebar({
         aria-label="Mindgarden overview"
         onClick={() => navigate({ name: "overview" })}
       >
-        <img src="/garden-icon.svg" width="38" height="38" alt="" />
-        <span>Mindgarden</span>
+        <span className="studio-brand-mark"><Sprout size={24} strokeWidth={1.55} aria-hidden="true" /></span>
+        <span className="studio-brand-name">Mindgarden<span>Studio</span></span>
       </button>
-      <nav aria-label="Garden" className={`studio-nav${canOpen({ name: "models" }, garden) ? " studio-nav--models" : ""}`}>
-        {sections.filter((item) => canOpen(item.route, garden)).map((item) => (
-          <button
-            type="button"
-            key={item.route.name}
-            className="studio-nav-item"
-            aria-current={item.route.name === current ? "page" : undefined}
-            onClick={() => navigate(item.route)}
-          >
-            <item.icon size={19} strokeWidth={1.7} aria-hidden="true" />
-            <span>{item.label}</span>
-          </button>
+      <nav aria-label="Garden" className="studio-nav">
+        {groups.filter((group) => group.items.length).map(({ label, items }) => (
+          <div className="studio-nav-group" key={label}>
+            <p className="studio-nav-label">{label}</p>
+            {items.map((item) => (
+              <button
+                type="button"
+                key={item.route.name}
+                className="studio-nav-item"
+                aria-current={item.route.name === current ? "page" : undefined}
+                onClick={() => navigate(item.route)}
+              >
+                <item.icon size={18} strokeWidth={1.7} aria-hidden="true" />
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </div>
         ))}
       </nav>
       <div className="studio-sidebar-end">
@@ -224,13 +238,6 @@ function Metrics({ garden }: { garden: GardenOverview }) {
   );
 }
 
-const domainStyles: Record<string, { icon: typeof BookOpen; color: string }> = {
-  career: { icon: Sprout, color: "moss" },
-  business: { icon: BriefcaseBusiness, color: "leaf" },
-  household: { icon: House, color: "sand" },
-  "financial-records": { icon: Wallet, color: "sky" },
-};
-
 function FeaturedNotes({
   notes,
   onNote,
@@ -244,8 +251,7 @@ function FeaturedNotes({
     <section className="panel studio-featured">
       <header className="studio-panel-header">
         <div>
-          <h2>From the library</h2>
-          <p>Reviewed knowledge in this session</p>
+          <h2>Reviewed notes</h2>
         </div>
         <button type="button" className="studio-text-button" onClick={goToLibrary}>All notes <ArrowRight size={15} aria-hidden="true" /></button>
       </header>
@@ -253,15 +259,14 @@ function FeaturedNotes({
         <ul className="studio-featured-list">
           {notes.slice(0, 5).map((note) => {
             const domain = note.domains[0];
-            const { color, icon: Icon } = domainStyles[domain?.replaceAll(" ", "-")] || { color: "leaf", icon: BookOpen };
             const citationLabel = note.source_count === 1 ? "citation" : "citations";
             return (
               <li key={referenceKey(note.reference)}>
                 <button type="button" className="studio-note-preview" onClick={() => onNote(referenceKey(note.reference))}>
-                  <span className={`studio-stat-symbol studio-tone-${color}`}><Icon size={18} strokeWidth={1.7} aria-hidden="true" /></span>
+                  <span className="studio-stat-symbol studio-tone-leaf"><BookOpen size={18} strokeWidth={1.7} aria-hidden="true" /></span>
                   <span className="studio-preview-text">
                     <strong>{note.title}</strong>
-                    <small>{domain?.replaceAll("-", " ") || note.kind}{` · ${note.source_count} ${citationLabel}`}</small>
+                    <small>{domain ? domainLabel(domain) : note.kind}{` · ${note.source_count} ${citationLabel}`}</small>
                   </span>
                   <ArrowUpRight className="studio-preview-arrow" size={16} aria-hidden="true" />
                 </button>
@@ -274,20 +279,63 @@ function FeaturedNotes({
   );
 }
 
-function Overview({ garden, navigate, onNote, connectors, connectorError }: {
+function Packets({ garden, navigate }: { garden: GardenOverview; navigate: (route: Route) => void }) {
+  if (!garden.capabilities.context && !garden.capabilities.booklet) return null;
+  return (
+    <section className="panel studio-packets" aria-labelledby="studio-packets-title">
+      <header className="studio-panel-header">
+        <h2 id="studio-packets-title">Packets</h2>
+      </header>
+      <ul className="studio-packet-list">
+        {garden.capabilities.context && (
+          <li>
+            <button type="button" className="studio-note-preview" aria-label="Open context packs"
+              onClick={() => navigate({ name: "context", query: "" })}>
+              <span className="studio-stat-symbol studio-tone-sky"><Layers3 size={18} aria-hidden="true" /></span>
+              <span className="studio-preview-text">
+                <strong>Context pack</strong>
+                <small>Gather reviewed notes for one task</small>
+              </span>
+              <ArrowRight className="studio-preview-arrow" size={16} aria-hidden="true" />
+            </button>
+          </li>
+        )}
+        {garden.capabilities.booklet && (
+          <li>
+            <button type="button" className="studio-note-preview" aria-label="Open booklet"
+              onClick={() => navigate({ name: "booklet" })}>
+              <span className="studio-stat-symbol studio-tone-sand"><ScrollText size={18} aria-hidden="true" /></span>
+              <span className="studio-preview-text">
+                <strong>Consultation booklet</strong>
+                <small>{garden.demo ? "Fictional monthly report" : "Review and export a monthly report"}</small>
+              </span>
+              <ArrowRight className="studio-preview-arrow" size={16} aria-hidden="true" />
+            </button>
+          </li>
+        )}
+      </ul>
+    </section>
+  );
+}
+
+function Overview({ garden, navigate, onNote, connectors, connectorError, nextAction, onSaveAction, onClearAction }: {
   garden: GardenOverview;
   navigate: (route: Route) => void;
   onNote: (reference: string) => void;
   connectors?: ConnectorSummary;
   connectorError?: string;
+  nextAction: GardenNextAction | null;
+  onSaveAction: (action: GardenNextAction) => void;
+  onClearAction: () => void;
 }) {
   return (
     <>
       <section className="studio-hero">
+        <img className="studio-canopy" src={canopy} width={1440} height={960} alt="" fetchPriority="high" />
         <div className="studio-hero-content">
-          <p className="studio-workspace-label"><Sprout size={16} aria-hidden="true" /> {accessDescription(garden)}</p>
-          <h1>See how your<br className="hero-break" /> knowledge connects.</h1>
-          <p className="studio-hero-summary">Explore reviewed notes, trace how ideas connect, and open the sources behind them.</p>
+          <p className="studio-workspace-label"><CircleDot size={12} aria-hidden="true" /> {accessDescription(garden)}</p>
+          <h1>{garden.title}</h1>
+          <p className="studio-hero-summary">Open a branch to see what you know, follow the evidence, and choose what comes next.</p>
           <div className="studio-hero-actions">
             {garden.capabilities.graph && (
               <button className="button primary" type="button" onClick={() => navigate({ name: "connections" })}>
@@ -301,43 +349,63 @@ function Overview({ garden, navigate, onNote, connectors, connectorError }: {
         </div>
       </section>
       <Metrics garden={garden} />
-      <ConnectorPreview connectors={connectors} error={connectorError} onOpen={() => navigate({ name: "sources" })} />
-      <div className={`studio-overview-grid${garden.capabilities.graph ? "" : " studio-single-column"}`}>
+      <div className="studio-overview-grid">
+        <GardenBranches garden={garden} onOpenDomain={(domain) => navigate({ name: "branch", domain })}
+          onOpenConnections={garden.capabilities.graph ? () => navigate({ name: "connections" }) : undefined} />
+        <div className="studio-overview-column">
+          <GardenNextActionCard garden={garden} action={nextAction}
+            onSave={onSaveAction} onClear={onClearAction} onOpenNote={onNote} />
+          <Packets garden={garden} navigate={navigate} />
+        </div>
         <FeaturedNotes notes={garden.notes} onNote={onNote} goToLibrary={() => navigate({ name: "notes", query: "" })} />
-        {garden.capabilities.graph && (
-          <section className="panel studio-graph-preview">
-            <header className="studio-panel-header">
-              <div><h2>Garden map</h2><p>Relationships between visible notes</p></div>
-              <button type="button" className="studio-text-button" onClick={() => navigate({ name: "connections" })}>Open map <ArrowRight size={15} aria-hidden="true" /></button>
-            </header>
-            <GardenGraph garden={garden} onNote={onNote} compact />
-          </section>
-        )}
+        <ConnectorPreview connectors={connectors} error={connectorError} onOpen={() => navigate({ name: "sources" })} />
       </div>
       {garden.limited && <p className="subdued studio-budget-note">The active session limits how many records this view can show.</p>}
     </>
   );
 }
 
-function Connections({ garden, onNote, focus }: {
+function Connections({ garden, onNote, focus, domain, navigate }: {
   garden: GardenOverview;
   onNote: (reference: string) => void;
   focus?: string;
+  domain?: string;
+  navigate: (route: Route) => void;
 }) {
+  const selected = domain === undefined ? null
+    : new Set(notesInBranch(garden.notes, domain).map((note) => referenceKey(note.reference)));
+  const graph = selected ? {
+    nodes: garden.graph.nodes.filter((node) => selected.has(referenceKey(node.reference))),
+    edges: garden.graph.edges.filter((edge) => selected.has(edge.source) && selected.has(edge.target)),
+  } : garden.graph;
+  const branchVisible = domain !== undefined && graph.nodes.length > 0;
   return (
     <>
       <header className="studio-page-heading">
+        {branchVisible && <div className="studio-map-scope">
+          <button type="button" className="studio-text-button" onClick={() => navigate({ name: "branch", domain })}>
+            <ArrowLeft size={16} aria-hidden="true" /> Back to branch
+          </button>
+          <button type="button" className="studio-text-button" onClick={() => navigate({ name: "connections" })}>
+            View all connections <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        </div>}
         <h1>Knowledge explorer</h1>
-        <p>Pick a note or topic to see its place in the garden, then follow its connections.</p>
+        <p>{branchVisible ? `${domainLabel(domain)} connections`
+          : selected ? "There are no visible connections in this branch."
+            : "Pick a note or topic to follow its connections."}</p>
       </header>
-      <KnowledgeExplorer garden={garden} onNote={onNote} initialFocus={focus} />
+      <KnowledgeExplorer garden={{ ...garden, graph }} onNote={onNote} initialFocus={focus} />
     </>
   );
 }
 
-function currentSection(route: Route) {
+function currentSection(route: Route, garden?: GardenOverview) {
+  if (route.name === "branch") {
+    return garden && notesInBranch(garden.notes, route.domain).length ? domainLabel(route.domain) : "Branches";
+  }
   const name = route.name === "note" ? "notes" : route.name;
-  return sections.find((item) => item.route.name === name)?.label || "Overview";
+  return [...gardenSections, ...toolSections].find((item) => item.route.name === name)?.label || "Overview";
 }
 
 export function Studio({ client }: { client: GardenClient }) {
@@ -349,6 +417,7 @@ export function Studio({ client }: { client: GardenClient }) {
   const [sessionError, setSessionError] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [diagnosticsEnabled, setDiagnosticsEnabled] = useState(false);
+  const [nextAction, setNextAction] = useState<GardenNextAction | null>(null);
   const main = useRef<HTMLElement>(null);
   const afterNavigation = useRef(false);
   const noteReturn = useRef<Route>({ name: "notes", query: "" });
@@ -376,6 +445,7 @@ export function Studio({ client }: { client: GardenClient }) {
     setConnectorError("");
     setDiagnosticsEnabled(false);
     setSearchOpen(false);
+    setNextAction(null);
     setRoute({ name: "overview" });
     noteReturn.current = { name: "notes", query: "" };
     chat.clear();
@@ -428,11 +498,13 @@ export function Studio({ client }: { client: GardenClient }) {
       if (!next.demo || !next.capabilities.assistant) chat.clear();
       if (!next.capabilities.booklet) booklet.clear();
       setDiagnosticsEnabled(Boolean(canOpen({ name: "diagnostics" }, next)));
+      setNextAction((saved) => saved && next.notes.some((note) => sameReference(note.reference, saved.reference)) ? saved : null);
       setGarden(next);
     }).catch((problem: unknown) => {
       if (controller.signal.aborted) return;
       chat.clear();
       booklet.clear();
+      setNextAction(null);
       setDiagnosticsEnabled(false);
       setError(problem instanceof Error ? problem.message : "Couldn't open the garden.");
     });
@@ -484,8 +556,8 @@ export function Studio({ client }: { client: GardenClient }) {
   }
 
   function openNote(reference: string, cited?: AssistantCitation) {
-    if (route.name === "notes") noteReturn.current = route;
-    else if (route.name === "connections") noteReturn.current = { name: "connections", focus: reference };
+    if (route.name === "notes" || route.name === "branch" || route.name === "overview") noteReturn.current = route;
+    else if (route.name === "connections") noteReturn.current = { ...route, focus: reference };
     else if (route.name === "chat") noteReturn.current = { name: "chat" };
     else if (route.name !== "note") noteReturn.current = { name: "notes", query: "" };
     navigate({ name: "note", reference, cited });
@@ -497,11 +569,16 @@ export function Studio({ client }: { client: GardenClient }) {
   } else if (!garden) {
     content = <p className="studio-loading" role="status"><span className="studio-loading-dot" /> Opening your garden…</p>;
   } else if (!canOpen(route, garden)) {
-    content = <section className="panel studio-notice"><h1>{currentSection(route)}</h1><p>This view is unavailable in the active session.</p></section>;
+    content = <section className="panel studio-notice"><h1>{currentSection(route, garden)}</h1><p>This view is unavailable in the active session.</p></section>;
   } else {
     switch (route.name) {
-      case "overview": content = <Overview garden={garden} navigate={navigate} onNote={openNote} connectors={connectors} connectorError={connectorError} />; break;
-      case "connections": content = <Connections garden={garden} onNote={openNote} focus={route.focus} />; break;
+      case "overview": content = <Overview garden={garden} navigate={navigate} onNote={openNote} connectors={connectors}
+        connectorError={connectorError} nextAction={nextAction} onSaveAction={setNextAction} onClearAction={() => setNextAction(null)} />; break;
+      case "branch": content = <DomainView garden={garden} domain={route.domain}
+        onBack={() => navigate({ name: "overview" })} onOpenNote={openNote}
+        onExplore={garden.capabilities.graph ? (reference) => navigate({ name: "connections", domain: route.domain, focus: reference }) : undefined}
+        onViewMap={garden.capabilities.graph ? () => navigate({ name: "connections", domain: route.domain }) : undefined} />; break;
+      case "connections": content = <Connections garden={garden} onNote={openNote} focus={route.focus} domain={route.domain} navigate={navigate} />; break;
       case "notes": content = <NotesView client={client} notes={garden.notes} query={route.query} onSearch={search} onOpenNote={openNote} canSearch={garden.capabilities.search} />; break;
       case "note": {
         const inGraph = garden.graph.nodes.some((note) => referenceKey(note.reference) === route.reference);
@@ -520,7 +597,9 @@ export function Studio({ client }: { client: GardenClient }) {
           onOpenNote={openNote}
           onBack={() => navigate(noteReturn.current)}
           backLabel={noteReturn.current.name === "connections" ? "Back to map"
-            : noteReturn.current.name === "chat" ? "Back to chat" : undefined}
+            : noteReturn.current.name === "chat" ? "Back to chat"
+              : noteReturn.current.name === "branch" ? "Back to branch"
+                : noteReturn.current.name === "overview" ? "Back to overview" : undefined}
           onExplore={inGraph ? (reference) => navigate({ name: "connections", focus: reference }) : undefined}
           canReadEvidence={garden.capabilities.evidence}
           notes={garden.notes}
@@ -549,7 +628,7 @@ export function Studio({ client }: { client: GardenClient }) {
         <header className="studio-topbar">
           <div className="studio-location">
             <span className="studio-workspace-icon"><Sprout size={19} strokeWidth={1.8} aria-hidden="true" /></span>
-            <div className="min-w-0"><strong>{(!sessionError && garden?.title) || "Mindgarden"}</strong><span>{currentSection(route)}</span></div>
+            <div className="min-w-0"><strong>{(!sessionError && garden?.title) || "Mindgarden"}</strong><span>{!sessionError && garden ? currentSection(route, garden) : "Workspace"}</span></div>
           </div>
           {!sessionError && garden?.capabilities.search && <SearchDialog open={searchOpen} onOpen={setSearchOpen} onSearch={search} />}
         </header>
