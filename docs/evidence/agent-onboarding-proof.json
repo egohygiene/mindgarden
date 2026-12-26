@@ -1,0 +1,29 @@
+{
+  "citation": {
+    "content_sha256": "df072a9288fdb6e520d5b96e7f9e80cecde905ca209e0a0f72a32b9218a2b368",
+    "locator": "artifact",
+    "source": {
+      "garden": "synthetic-onboarding",
+      "id": "source-8f9cdb3ac234a63c9aabc65e-df072a9288fdb6e5",
+      "revision": "sha256:df072a9288fdb6e520d5b96e7f9e80cecde905ca209e0a0f72a32b9218a2b368"
+    }
+  },
+  "missing_drive": "blocked",
+  "model_calls": 0,
+  "replay": "verified-no-overwrite",
+  "research_sha256": "cb293740a7c377e64a2a5035276e84de9c4cd95ae7f23e1b04a2d664b18a470d",
+  "revoked_session": "SESSION_REVOKED",
+  "schema": "mindgarden.synthetic-agent-onboarding-proof/v1",
+  "skill_scope": "fictional-workspace",
+  "skill_sha256": "fc7b190b2d56e1a642f7a35fe9c6b631d6b82a2ad89e39b696a82c48741c3ceb",
+  "stale_session": "SESSION_REVISION",
+  "status": "passed",
+  "vault": "verified",
+  "workflows": [
+    "initialize",
+    "capture",
+    "recall",
+    "research",
+    "synthesize"
+  ]
+}
