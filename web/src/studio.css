@@ -426,15 +426,10 @@ h1, h2 { font-family: var(--serif); font-weight: 540; letter-spacing: -.045em; }
   .studio-brand { margin: 0 3px 8px; font-size: 1.36rem; }
   .studio-brand-mark { width: 34px; height: 34px; }
   .studio-brand-mark svg { width: 20px; height: 20px; }
-  .studio-nav { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+  .studio-nav { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 4px; }
   .studio-nav-group { display: contents; }
   .studio-nav-label { display: none; }
-  .studio-nav-item { flex-direction: column; align-items: center; justify-content: center; padding: 4px; text-align: center; gap: 3px; font-size: .68rem; min-height: 45px; }
-  .studio-nav--models {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .studio-nav--models .studio-nav-item { line-height: 1.2; overflow-wrap: anywhere; }
+  .studio-nav-item { flex-direction: column; align-items: center; justify-content: center; padding: 4px; text-align: center; gap: 3px; font-size: .72rem; line-height: 1.2; min-height: 45px; }
   .studio-nav-item svg { width: 15px; height: 15px; }
   .studio-sidebar-end { display: none; }
   .studio-workspace { --inset: 14px; min-height: calc(100dvh - 117px); }

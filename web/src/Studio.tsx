@@ -137,7 +137,7 @@ function Sidebar({
         <span className="studio-brand-mark"><Sprout size={24} strokeWidth={1.55} aria-hidden="true" /></span>
         <span className="studio-brand-name">Mindgarden<span>Studio</span></span>
       </button>
-      <nav aria-label="Garden" className={`studio-nav${canOpen({ name: "models" }, garden) ? " studio-nav--models" : ""}`}>
+      <nav aria-label="Garden" className="studio-nav">
         {groups.filter((group) => group.items.length).map(({ label, items }) => (
           <div className="studio-nav-group" key={label}>
             <p className="studio-nav-label">{label}</p>
