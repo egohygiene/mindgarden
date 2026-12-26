@@ -1,5 +1,7 @@
 **Repeat bookmark prefill, 2026-12-26.** [Draft #234](https://github.com/egohygiene/mindgarden/pull/234) suggests only unchanged private keep decisions using two verified captures and a finalized earlier export. A fresh plan and explicit approval still govern the new import. The selected profile, native browser import, and Akashic public intake remain open. [Local walkthrough](bookmark-pilot.md#prefill-unchanged-keep-decisions)
 
+**Private bookmark import boundary, 2026-12-26.** [Draft #235](https://github.com/egohygiene/mindgarden/pull/235) qualifies private host admission for the cleaned import and repeated keep suggestions. The selected Chrome profile, native import, and accepted Akashic publication path remain under #48 and #213.
+
 **Studio workspace, 2026-12-26.** [#233](https://github.com/egohygiene/mindgarden/pull/233) covers garden branches, exact note and evidence navigation, one tab-local next action, and reviewed packet entry points. Local browser checks passed for workspace, authority, assistant and booklet workflows. This prototype supports the #161 Studio pilot and the #208 resume study. Human outcomes and private source and provider acceptance remain open. [Local walkthrough](studio-workspace.md)
 
 **Reviewed Drive evidence through Studio, 2026-12-26.** [Draft #236](https://github.com/egohygiene/mindgarden/pull/236) proves the fictional mapped Drive capture, refresh, exact Studio citation, bounded context and reviewed booklet with AI off. The selected private capture and the signed-in Codex turn remain #161 acceptance gates.
