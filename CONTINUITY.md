@@ -7,22 +7,20 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-26T14:12:23+00:00'
+  updated_at: '2026-12-26T14:22:06+00:00'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Qualify the local Codex turn protocol and record the remaining Studio and bookmark
-    acceptance.
+  purpose: Qualify Gemini Developer API and ChatGPT plan connector setup for issue 166.
   includes:
-  - isolated native version, schema, handshake, and ephemeral thread preflight
-  - freshly approved fictional disclosure, bounded stdio stream, interruption, and recovery
-  - independent bookmark import and reviewed Drive Studio proofs
+  - official API setup, plan and project boundaries, and supported disconnect behavior
+  - actual adapter payloads through simulated local HTTP and per-connection approval isolation
+  - Studio Models and provider-free retrieval and booklet regression checks
   excludes:
-  - signed-in Codex account, live model submission, and host credential handling
-  - private Google or Chrome sources and Akashic publication
-  - new production provider enablement or ratification of proposed decisions
+  - owner credentials, private Garden disclosure, and live model calls
+  - the signed-in Codex prerequisite and live exact-citation provider switch
   precedence:
   - user-and-runtime-instructions
   - scoped-repository-instructions
@@ -33,96 +31,96 @@ scope:
   - AGENTS.md
   - ROADMAP.md
   - docs/open-issue-coverage.md
-  - docs/studio-codex.md
-  - docs/studio-assistant-pilot.md
-  - docs/bookmark-pilot.md
+  - docs/studio-model-connections.md
+  - docs/studio-chatgpt-consent.md
 work:
-  objective: Verify the supported protocol shape and the isolated fictional execution boundary
-    before a live Studio qualification.
+  objective: Leave the supported connector paths ready for a later owner-account session.
   success_conditions:
-  - Check the pinned native runtime without exposing a real account or introducing model egress.
-  - Bind the fictional payload to fresh review, correlate text and terminal events, and replay
-    cancellation.
-  - Keep exact citations local and stop after revocation, unsupported requests, or exceeded
-    limits.
+  - Verify both HTTP adapters transmit the same approved fictional prompt using independent
+    credentials and approval.
+  - Discard in-flight replies from a reset connection without invalidating another provider's
+    approvals.
+  - Keep provider-free exact retrieval and the reviewed booklet available.
   active_issue:
     provider: github
-    id: egohygiene/mindgarden#163
-    url: https://github.com/egohygiene/mindgarden/issues/163
+    id: egohygiene/mindgarden#213
+    url: https://github.com/egohygiene/mindgarden/issues/213
   next:
     kind: action
-    id: qualify-signed-in-codex-host
-    readiness: blocked
-    description: Select a supported and isolated signed-in host, confirm eligible account
-      and billing, and approve exact fictional disclosure. Integrate the qualified turn runner
-      and browser cancellation, then exercise live stream, citation, interruption and recovery.
+    id: review-provider-conformance
+    readiness: ready
+    description: Review draft 238. At the later owner session, qualify the selected Gemini
+      Developer API project and eligible ChatGPT plan on the Willow fixture. After the signed-in
+      Codex prerequisite, qualify the scoped live switch and interruption.
     references:
-    - https://github.com/egohygiene/mindgarden/pull/237
-    - https://github.com/egohygiene/mindgarden/issues/163
-    - https://github.com/egohygiene/mindgarden/issues/213
-    - docs/studio-codex.md
+    - https://github.com/egohygiene/mindgarden/pull/238
+    - https://github.com/egohygiene/mindgarden/issues/166
+    - https://github.com/egohygiene/mindgarden/issues/213#selected-source-and-context-workflow
+    - docs/studio-model-connections.md
     depends_on: []
 state:
   base:
     ref: refs/heads/main
-    revision: 11aa6fbe2c62268208cd9cdaeb2385fc2f574526
-    verified_at: '2026-12-26T14:12:23+00:00'
+    revision: acf2c87c857f66376db76ae1ab3ee0b73d306ec9
+    verified_at: '2026-12-26T14:22:06+00:00'
   candidate:
-    branch: feature/163-codex-runtime-preflight
-    revision: 1778eb54eeb31b097b184a6e39436a9727db6052
+    branch: feature/166-provider-conformance
+    revision: e706e98c3f79ab0b540c49b5a0fd95d1462ac14f
     handoff_state: ready-for-review
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#237
-      url: https://github.com/egohygiene/mindgarden/pull/237
+      id: egohygiene/mindgarden#238
+      url: https://github.com/egohygiene/mindgarden/pull/238
   live:
     status: verified
-    observed_at: '2026-12-26T14:12:23+00:00'
-    default_branch_revision: 11aa6fbe2c62268208cd9cdaeb2385fc2f574526
+    observed_at: '2026-12-26T14:22:06+00:00'
+    default_branch_revision: acf2c87c857f66376db76ae1ab3ee0b73d306ec9
     issue_state: open
     pull_request_state: draft
-    notes: 'Reconciled with main after #236. This draft retains its original scoped verification
+    notes: 'Reconciled with main after #237. This draft retains its original scoped verification
       evidence. Issue #213 tracks live acceptance.'
-  parallel_changes:
-  - provider: github
-    id: egohygiene/mindgarden#238
-    url: https://github.com/egohygiene/mindgarden/pull/238
+  parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-26T10:19:54+00:00'
-  reviewed_by: Codex with independent native replay verification
+  reviewed_at: '2026-12-26T11:35:30+00:00'
+  reviewed_by: Codex with independent provider reference and loopback verification
   evidence:
-  - command: PYTHONPATH=src python -B -m unittest -q experiments.codex_turn.test_protocol
-      tests.test_codex_app_server_probe tests.test_studio_codex tests.test_assistant_provider_contract
-      tests.test_studio_assistant
+  - command: PYTHONPATH=src python -B -m unittest -q tests.test_model_lab tests.test_studio_model_routes
+      tests.test_studio_model_http tests.test_studio_chatgpt tests.test_studio_provider_conformance
+      tests.test_studio_chatgpt_login tests.test_studio_chatgpt_visit tests.test_assistant_provider_contract
+      tests.test_studio_private_booklet
     outcome: passed
-    notes: All 35 focused cases passed on Python 3.12.14 (241.101s) and Python 3.13.5 (230.271s).
-      An initial wire-budget replay exceeded a short test deadline. The final run separated
-      timeout from size-limit checks.
-    observed_at: '2026-12-26T10:19:54+00:00'
-  - command: python -B -S scripts/check_codex_app_server.py --codex /opt/codex/bin/codex --expected-version
-      0.159.0-alpha.3 --turn-preflight
+    notes: All 67 cases passed on Python 3.12.14 (137.832s) and 3.13.5 (130.369s). The loopback
+      proof exercises both actual request serializers and response parsers, switch and reauthorization.
+      The fixture assistant and private booklet cases verify the provider-free boundary.
+    observed_at: '2026-12-26T11:35:30+00:00'
+  - command: npm --prefix web ci --offline --no-fund --audit=false && npm --prefix web run
+      build && npm --prefix web test
     outcome: passed
-    notes: Both interpreters produced the same native proof, with the schema SHA-256 d862dc8a6fdcda2f386c43d246b05c5007f3bbfc16400ff3cac3780300833041,
-      empty ephemeral thread, no account check, no connection, and zero model calls.
-    observed_at: '2026-12-26T10:19:54+00:00'
-  - command: ruff check experiments/codex_turn scripts/check_codex_app_server.py tests/test_codex_app_server_probe.py
+    notes: The locked Studio build and all 12 frontend tests passed.
+    observed_at: '2026-12-26T11:35:30+00:00'
+  - command: python3.12 -B scripts/check_studio_model_browser.py --chromium /usr/bin/chromium
+      --axe "$axe_bundle"
+    outcome: passed
+    notes: The offline Models and Diagnostics browser proof with axe passed at 1440 and 390
+      pixels.
+    observed_at: '2026-12-26T11:35:30+00:00'
+  - command: ruff check src/mindgarden/application/model_lab.py tests/test_model_lab.py tests/test_studio_provider_conformance.py
       && git diff --check
     outcome: passed
-    notes: Ruff 0.15.22 and diff checks passed locally.
-    observed_at: '2026-12-26T10:19:54+00:00'
+    notes: Scoped Ruff 0.15.22 and diff checks passed.
+    observed_at: '2026-12-26T11:35:30+00:00'
   environment_limitations:
-  - The native probe used a network-disabled Linux namespace. The pinned read-only schema
-    has no explicit restricted read-root field. The tool stream uses a scripted child and
-    fictional content.
-  - Studio still requires a qualified signed-in runtime and an approved exact source disclosure.
-    Private Drive and Chrome profile selection and accepted Akashic contracts have separate
-    owners.
+  - The proof uses fictional inputs, synthetic account tokens, and loopback transport. Gemini
+    returns finished JSON and the ChatGPT plan adapter collects a completed stream.
+  - The Stop waiting control ends the browser wait. The owner-session provider checks and
+    the composed live interruption and citation acceptance remain in issue 213.
 privacy:
   classification: public-repository
   contains_sensitive_data: false
   redactions:
-  - Only authored fictional records, synthetic process frames, and public verification metadata.
+  - Only authored fictional prompts, synthetic provider responses, and public verification
+    metadata.
   excluded:
   - secrets-and-credentials
   - private-conversation-text
@@ -135,24 +133,19 @@ privacy:
 
 # Mindgarden continuity
 
-## Codex turn protocol and Studio acceptance
+## Gemini and ChatGPT connector qualification
 
-[Draft #237](https://github.com/egohygiene/mindgarden/pull/237) checks the
-pinned native Linux runtime without credentials and rehearses bounded text
-and interruption over a fictional stdio process. The runtime's read-only
-schema lacks the explicit read-root field used by the newer documentation.
-
-[Draft #236](https://github.com/egohygiene/mindgarden/pull/236) verifies
-the selected fictional Drive capture and refresh through Studio's reviewed
-evidence, context and PDF. [Merged #235](https://github.com/egohygiene/mindgarden/pull/235)
-tightens private bookmark import screening after [merged #234](https://github.com/egohygiene/mindgarden/pull/234).
-Each draft can be reviewed against main independently.
+[Draft #238](https://github.com/egohygiene/mindgarden/pull/238) exercises both
+existing cloud adapters with the same fictional approval and validates
+connection resets. The [operator guide](docs/studio-model-connections.md)
+records the official setup, account limits, and disconnect controls.
 
 ## Resume
 
-Review the three local proofs through [#213](https://github.com/egohygiene/mindgarden/issues/213).
-The [Codex guide](docs/studio-codex.md) records host and account qualification
-for the live turn. The actual selected Drive and native Chrome gates stay
-in the owner workspace. Akashic owns the accepted public handoff.
+Review the draft. Use the [rolling checklist](https://github.com/egohygiene/mindgarden/issues/213#selected-source-and-context-workflow)
+for the owner-selected Gemini project and ChatGPT plan tests. The composed
+streaming and exact citation switch follows the qualified signed-in Codex
+journey. The previous [bookmark checkpoint](https://github.com/egohygiene/mindgarden/blob/2c7b1adfd1ccb935e164c5191011ec9b35026017/CONTINUITY.md)
+retains its original evidence.
 
-The integrated base includes [the private import boundary (#235)](https://github.com/egohygiene/mindgarden/pull/235), [the mapped Drive and Studio replay (#236)](https://github.com/egohygiene/mindgarden/pull/236). See [issue coverage](docs/open-issue-coverage.md) for remaining live checks. No account access or publication is implied.
+The integrated base includes [the private import boundary (#235)](https://github.com/egohygiene/mindgarden/pull/235), [the mapped Drive and Studio replay (#236)](https://github.com/egohygiene/mindgarden/pull/236), [the isolated Codex probe (#237)](https://github.com/egohygiene/mindgarden/pull/237). See [issue coverage](docs/open-issue-coverage.md) for remaining live checks. No account access or publication is implied.

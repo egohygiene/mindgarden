@@ -236,6 +236,7 @@ class ModelLab:
             with self._state_lock:
                 self._require_model(provider, value["model"])
                 self._consume(provider, value["model"], "run", value["preview_sha256"])
+                generation = self._generations[provider.id]
             runner = getattr(provider, "run", None)
             if runner is None:
                 raise ContractError("MODEL_UNAVAILABLE: this adapter cannot run a fictional scenario")
@@ -248,11 +249,14 @@ class ModelLab:
                         "detail": "Renew the local connection and check the available models again.",
                         "models": [],
                         "can_run": False,
-                    })
+                    }, generation=generation)
                 raise
             if not isinstance(text, str) or not text.strip() or len(text.encode("utf8", errors="replace")) > MAX_RESULT_BYTES:
                 raise ContractError("MODEL_UNAVAILABLE: provider returned an empty or oversized response")
-            return {"provider": provider.id, "model": value["model"], "text": text}
+            with self._state_lock:
+                if self._generations[provider.id] != generation:
+                    raise ContractError("MODEL_REAUTH: the connection changed while the provider was answering")
+                return {"provider": provider.id, "model": value["model"], "text": text}
 
     def install_preview(self, value: dict) -> dict:
         exact_strings(value, {"model"})

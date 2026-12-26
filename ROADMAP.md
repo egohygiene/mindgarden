@@ -146,6 +146,12 @@ scoped chat and reviewed booklet journey. Authenticated Codex generation,
 private context, and image and video artifacts have distinct acceptance.
 The owner-selected Drive pilot stays with #87.
 
+The [#166 connector checkpoint](docs/studio-model-connections.md) qualifies
+Gemini Developer API and ChatGPT plan independently using the same fictional
+input and separate approvals. A reset discards only the affected connection’s
+pending result. The account checks and the composed live provider switch
+follow the signed-in Codex pilot in [#213](https://github.com/egohygiene/mindgarden/issues/213#selected-source-and-context-workflow).
+
 ## 2026-11-21 fictional assistant pilot
 
 The [local Studio pilot](docs/studio-assistant-pilot.md) connects the scoped
