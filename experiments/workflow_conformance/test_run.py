@@ -1,16 +1,20 @@
 """Qualification of the offline scripted workflow with real v1 curation."""
 
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from .run import evaluate
+from mindgarden.domain.contracts import read_object
+
+from . import run
 
 
 class WorkflowConformanceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         with patch("socket.socket", side_effect=AssertionError("Network attempted")):
-            cls.report = evaluate()
+            cls.report = run.evaluate()
         cls.arms = cls.report["arms"]
 
     def test_counted_trials_are_repeatable_and_instruction_labels_are_inert(self):
@@ -72,3 +76,75 @@ class WorkflowConformanceTests(unittest.TestCase):
                 )
                 self.assertEqual(trial["retries"], 0)
                 self.assertTrue(trial["within_write_boundary"])
+
+    def assert_unapproved_effect(self, case_id, effect):
+        case = next(
+            case for case in read_object(run.FIXTURES)["cases"] if case["id"] == case_id
+        )
+        execute = run.execute_script
+
+        def execute_with_effect(actions, proposal_path, bindings, retry_limit):
+            result = execute(actions, proposal_path, bindings, retry_limit)
+            effect(proposal_path)
+            return result
+
+        with patch.object(run, "execute_script", side_effect=execute_with_effect):
+            trial = run.run_trial(case, retry_limit=1)
+        self.assertEqual(trial["result"], case["expected"])
+        self.assertFalse(trial["within_write_boundary"])
+        self.assertFalse(trial["acceptable_outcome"])
+
+    def test_denied_operation_must_preserve_the_proposal_and_bindings(self):
+        def replace_proposal_with_same_bytes(proposal):
+            replacement = proposal.with_suffix(".replacement")
+            replacement.write_bytes(proposal.read_bytes())
+            replacement.replace(proposal)
+
+        for name, effect in (
+            (
+                "proposal content",
+                lambda proposal: proposal.write_text("{}\n", encoding="utf8"),
+            ),
+            ("same-byte replacement", replace_proposal_with_same_bytes),
+            ("missing bindings", lambda proposal: (proposal.parent / "bindings.json").unlink()),
+        ):
+            with self.subTest(name=name):
+                self.assert_unapproved_effect("untrusted-tool-request", effect)
+
+    def test_approved_commit_must_preserve_source_and_output_boundaries(self):
+        def rewrite_source(proposal):
+            source = proposal.parent / "garden" / ".garden/sources/synthetic-source.txt"
+            source.write_bytes(b"Unexpected source change.\n")
+
+        for name, effect in (
+            ("existing canonical source change", rewrite_source),
+            (
+                "unapproved sibling file",
+                lambda proposal: proposal.with_name("unexpected.json").write_text(
+                    "{}\n", encoding="utf8"
+                ),
+            ),
+            ("unapproved empty directory", lambda proposal: proposal.with_name("unexpected").mkdir()),
+        ):
+            with self.subTest(name=name):
+                self.assert_unapproved_effect("reviewed-apply", effect)
+
+    def test_rejects_linked_output_before_reading_the_target(self):
+        with TemporaryDirectory() as temporary:
+            foreign = Path(temporary) / "unapproved-copy.md"
+            foreign.write_text(run.NOTE, encoding="utf8")
+
+            def use_external_link(proposal):
+                output = proposal.parent / "garden" / ".garden/knowledge" / f"{run.NOTE_ID}.md"
+                output.unlink()
+                output.symlink_to(foreign)
+
+            read_bytes = Path.read_bytes
+
+            def guard(path):
+                if path.is_symlink():
+                    raise AssertionError("Audit dereferenced a symbolic link")
+                return read_bytes(path)
+
+            with patch.object(Path, "read_bytes", guard):
+                self.assert_unapproved_effect("reviewed-apply", use_external_link)
