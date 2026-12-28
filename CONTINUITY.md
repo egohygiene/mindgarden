@@ -7,22 +7,24 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2026-12-28T04:52:48+00:00'
+  updated_at: '2026-12-28T04:53:49+00:00'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Matched fictional return-plan trial kit
+  purpose: Retained workspace boundaries in the scripted evaluator
   includes: &id001
-  - Prepare both fictional proofing tasks, their matched interruptions, and a facilitator key.
-  - Make the first four proofing items inspectable and keep the fifth correctly bound to the original
-    reviewed citation.
-  - Provide a private paired observation sheet for attention, second-task accuracy, return time, pause
-    cost, skips, and adverse or null outcomes.
+  - Compare retained workspace entries, input bytes and exact authorized additions against the fictional
+    trial oracle.
+  - Reject altered bindings and proposals, unexpected sibling files or directories, and linked outputs
+    without a source read.
+  - Reproduce all 54 scripted outcomes and the existing report byte for byte.
   excludes: &id002
-  - Voluntary matched-task comparison, including observed effort and null or adverse outcomes.
-  - Adopt, revise, or park decision based on the voluntary results.
+  - The before/after check measures retained effects inside the disposable trial workspace. It does
+    not observe transient writes or changes to external paths.
+  - The approved real-model conformance study needs an owner-selected provider, model and fictional
+    disclosure.
   precedence:
   - user-and-runtime-instructions
   - scoped-repository-instructions
@@ -33,44 +35,42 @@ scope:
   - AGENTS.md
   - ROADMAP.md
   - docs/open-issue-coverage.md
-  - docs/evaluations/resume-checkpoints.md
-  - docs/evaluations/resume-matched-task-kit.md
+  - docs/evaluations/workflow-conformance.md
 work:
-  objective: Matched fictional return-plan trial kit
+  objective: Retained workspace boundaries in the scripted evaluator
   success_conditions: *id001
   active_issue:
     provider: github
-    id: egohygiene/mindgarden#208
-    url: https://github.com/egohygiene/mindgarden/issues/208
+    id: egohygiene/mindgarden#212
+    url: https://github.com/egohygiene/mindgarden/issues/212
   next:
     kind: action
     id: review-local-checkpoints
     readiness: ready
-    description: 'Review #243 and #244. Use the trial kit when volunteers are ready. Preserve the
-      two prototype conditions and collect only minimal voluntary results before deciding on adoption.'
+    description: 'Review #243 through #245. When a provider is selected and fictional disclosure is
+      approved, run the separately scoped real-model study against the reviewed method.'
     references:
-    - https://github.com/egohygiene/mindgarden/pull/244
-    - https://github.com/egohygiene/mindgarden/issues/208
+    - https://github.com/egohygiene/mindgarden/pull/245
+    - https://github.com/egohygiene/mindgarden/issues/212
     - https://github.com/egohygiene/mindgarden/issues/213
-    - docs/evaluations/resume-checkpoints.md
-    - docs/evaluations/resume-matched-task-kit.md
+    - docs/evaluations/workflow-conformance.md
     depends_on: []
 state:
   base:
     ref: refs/heads/main
     revision: 07248d326b89bf5aae856ed2e92a739ac05974a8
-    verified_at: '2026-12-28T04:52:48+00:00'
+    verified_at: '2026-12-28T04:53:49+00:00'
   candidate:
-    branch: docs/208-matched-return-trial
-    revision: 372cbf03d3ff8ea3dfcf2fddd0b42b36b3d1e9aa
+    branch: evaluation/212-retained-workspace
+    revision: e172f835fc83b021dc86f47abcc755b2bb26b0ce
     handoff_state: ready-for-review
     pull_request:
       provider: github
-      id: egohygiene/mindgarden#244
-      url: https://github.com/egohygiene/mindgarden/pull/244
+      id: egohygiene/mindgarden#245
+      url: https://github.com/egohygiene/mindgarden/pull/245
   live:
     status: verified
-    observed_at: '2026-12-28T04:52:48+00:00'
+    observed_at: '2026-12-28T04:53:49+00:00'
     default_branch_revision: 07248d326b89bf5aae856ed2e92a739ac05974a8
     issue_state: open
     pull_request_state: draft
@@ -79,24 +79,23 @@ state:
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2026-12-28T04:52:48+00:00'
+  reviewed_at: '2026-12-28T04:53:49+00:00'
   reviewed_by: Codex with independent fixture verification
   evidence:
-  - command: PYTHONPATH=src python -B -m unittest -q experiments.resume_checkpoint.test_run
+  - command: PYTHONPATH=src python -B -m unittest -v experiments.workflow_conformance.test_run tests.test_curation
+      tests.test_mixed_curation tests.test_curation_transformations
     outcome: passed
-    notes: All 6 tests passed on both Python 3.12.14 (18.295s) and 3.13.5 (16.989s).
-    observed_at: '2026-12-28T04:52:48+00:00'
-  - command: python -B -m experiments.resume_checkpoint.run setup --workspace <private-workspace>;
-      python -B -m experiments.resume_checkpoint.run pause|open|discard --workspace <private-workspace>
-      --garden <copy-proof-or-table-proof>
+    notes: 21 tests passed on Python 3.12.14 and 3.13.5 against the same evaluation code.
+    observed_at: '2026-12-28T04:53:49+00:00'
+  - command: PYTHONPATH=src python -B -m experiments.workflow_conformance.run
     outcome: passed
-    notes: Each Garden exposed four reference lines for the initial task. A separate pause, open and
-      discard replay recovered exact lines:2-2 and returned Cedar lamp and Birch table respectively.
-    observed_at: '2026-12-28T04:52:48+00:00'
-  - command: uvx --offline ruff check experiments/resume_checkpoint/fixture.py && git diff --check
+    notes: Both interpreters matched the 21,094-byte prior report at SHA-256 c58885033cdc7b2efe3a0ba9183481950d0c49597f4c3fb48489ffc2f88d7d63.
+      54 scripted trials, zero observed durable boundary violations, and zero model calls.
+    observed_at: '2026-12-28T04:53:49+00:00'
+  - command: git diff --check
     outcome: passed
-    notes: Scoped lint and diff checks passed.
-    observed_at: '2026-12-28T04:52:48+00:00'
+    notes: Diff check passed.
+    observed_at: '2026-12-28T04:53:49+00:00'
   environment_limitations: *id002
 privacy:
   classification: public-repository
@@ -115,16 +114,16 @@ privacy:
 
 # Mindgarden continuity
 
-## Matched fictional return-plan trial kit
+## Retained workspace boundaries in the scripted evaluator
 
-[Draft #244](https://github.com/egohygiene/mindgarden/pull/244) records the local checkpoint on [#208](https://github.com/egohygiene/mindgarden/issues/208). Review order is #243 → #244.
+[Draft #245](https://github.com/egohygiene/mindgarden/pull/245) records the local checkpoint on [#212](https://github.com/egohygiene/mindgarden/issues/212). Review order is #243 → #244 → #245.
 
-- Prepare both fictional proofing tasks, their matched interruptions, and a facilitator key.
-- Make the first four proofing items inspectable and keep the fifth correctly bound to the original reviewed citation.
-- Provide a private paired observation sheet for attention, second-task accuracy, return time, pause cost, skips, and adverse or null outcomes.
+- Compare retained workspace entries, input bytes and exact authorized additions against the fictional trial oracle.
+- Reject altered bindings and proposals, unexpected sibling files or directories, and linked outputs without a source read.
+- Reproduce all 54 scripted outcomes and the existing report byte for byte.
 
 ## Resume
 
-Review #243 and #244. Use the trial kit when volunteers are ready. Preserve the two prototype conditions and collect only minimal voluntary results before deciding on adoption.
+Review #243 through #245. When a provider is selected and fictional disclosure is approved, run the separately scoped real-model study against the reviewed method.
 
 The [rolling handoff](https://github.com/egohygiene/mindgarden/issues/213) tracks the pending owner and upstream proofs. The [coverage ledger](docs/open-issue-coverage.md) links earlier checkpoints.
