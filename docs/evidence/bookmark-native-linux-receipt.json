@@ -33,5 +33,10 @@
   "reviewed_html_sha256": "7642228ac1c0c84f95d134cc87d3a40380f4aecfc8774827c530fa8f5d984fd2",
   "native_reviewed_html_reimport": "passed",
   "imported_title_url_pairs_match": true,
-  "imported_leaf_folder_preserved": true
+  "imported_leaf_folder_preserved": true,
+  "native_browser_html_export": {
+    "verified_bookmarks": 3,
+    "approved_title_url_pairs_match": true,
+    "sha256": "1dda64fe8b3591cae84eb0d433bd82372ffa930088979072f23bb57f25de04aa"
+  }
 }
