@@ -656,15 +656,15 @@ def add_work_state_command(commands: ParserCollection) -> None:
 
     parser = commands.add_parser("work-state", help="Read or update explicitly granted private work state")
     operations = parser.add_subparsers(dest="operation", required=True)
-    for name in ("show", "apply"):
+    for name in ("show", "resume", "apply"):
         command = operations.add_parser(name)
         for option in ("--local-config", "--scope", "--grant"):
             command.add_argument(option, type=Path, required=True)
         command.add_argument("--diagnostic-format", choices=("text", "json"), default="text")
-        if name == "show":
-            command.add_argument("--work-id", help="Select a work item independent of current focus")
-        else:
+        if name == "apply":
             command.add_argument("--request", type=Path, required=True, help="Private versioned operation document")
+        else:
+            command.add_argument("--work-id", help="Select a work item independent of current focus")
         command.set_defaults(handler=run_work_state, scoped_output_command=True)
 
 

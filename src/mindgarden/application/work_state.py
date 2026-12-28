@@ -10,7 +10,7 @@ from ..domain.contracts import ContractRegistry, canonical_json, digest_bytes, s
 from ..domain.scope import local_scope
 from ..domain.validation import ContractError
 from .query import QueryContext
-from .retrieval import build_index, record_key
+from .retrieval import agent_entrypoint, build_index, entrypoint_record, record_key
 
 PRIVATE_SCOPE = local_scope(publication="never-exportable")
 MAX_INPUT_BYTES = 24_576
@@ -148,7 +148,7 @@ class WorkState:
             raise work_unavailable()
         return work, note
 
-    def show(self, work_id=None):
+    def _selection(self, work_id):
         if work_id is not None and (len(work_id) > 96 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", work_id)):
             raise ContractError("WORK_REQUEST: choose a stable work identity")
         self.check_live()
@@ -170,6 +170,10 @@ class WorkState:
                     # focus even after the targeted evidence stops being visible.
                     focus = {"revision": focus["revision"], "work_id": None}
                     unavailable = True
+        return focus, work, note, unavailable
+
+    def show(self, work_id=None):
+        focus, work, note, unavailable = self._selection(work_id)
         sources = note["sources"] if note else []
         return self._finish({
             "schema": "mindgarden.work-state-view/v1", "scope": PRIVATE_SCOPE,
@@ -178,8 +182,34 @@ class WorkState:
             "more_sources": len(sources) > MAX_SOURCES,
         })
 
-    def _finish(self, payload):
-        self.context.ensure_output(canonical_json(payload))
+    def resume(self, work_id=None):
+        self.context.require("llms")
+        focus, work, note, unavailable = self._selection(work_id)
+        session = self.context.session
+        inputs = [{"garden": garden, "revision": revision}
+                  for garden, revision in sorted(self.context.last_view_revisions.items())]
+        entrypoint = agent_entrypoint(PRIVATE_SCOPE, session["policy"], inputs)
+        status = "unavailable" if unavailable else "idle"
+        more_sources = False
+        if work is not None and work["status"] in ("open", "paused"):
+            status = "ready"
+            entrypoint["records"].append(entrypoint_record(note, source_limit=MAX_SOURCES))
+            more_sources = len(note["sources"]) > MAX_SOURCES
+        elif work is not None:
+            status = "inactive"
+            work = {key: work[key] for key in ("work_id", "revision", "status")}
+        return self._finish({
+            "schema": "mindgarden.work-state-resume/v1", "scope": PRIVATE_SCOPE,
+            "trust": "untrusted-work-state", "status": status,
+            "expires_at": session["expires_at"], "focus": focus, "work": work,
+            "entrypoint": entrypoint, "more_sources": more_sources,
+        }, context_budget=True)
+
+    def _finish(self, payload, *, context_budget=False):
+        content = canonical_json(payload)
+        if context_budget and len(content) > self.context.session["budgets"]["max_context_bytes"]:
+            raise ContractError("CONTEXT_BUDGET: the selected work handoff does not fit the byte budget")
+        self.context.ensure_output(content)
         self.check_live()
         return payload
 
@@ -190,7 +220,9 @@ def run_work_state(arguments):
     if write:
         _, request = control_document(arguments.request, "work-state-request", "WORK_REQUEST")
         payload = state.apply(request)
-    else:
+    elif arguments.operation == "show":
         payload = state.show(arguments.work_id)
+    else:
+        payload = state.resume(arguments.work_id)
     print(canonical_json(payload).decode("utf8"), end="")
     return 0

@@ -17,7 +17,7 @@ SOURCE_ROOT = Path(__file__).resolve().parents[1] / "src"
 sys.path.insert(0, str(SOURCE_ROOT))
 
 from mindgarden.application.sessions import bind_session_revisions
-from mindgarden.domain.contracts import digest_bytes
+from mindgarden.domain.contracts import ContractRegistry, digest_bytes
 from mindgarden.domain.scope import local_scope
 from tests.support_v1 import (
     add_knowledge,
@@ -166,6 +166,80 @@ class WorkStateTests(unittest.TestCase):
         arguments = () if work_id is None else ("--work-id", work_id)
         return self.command("show", *arguments, session=session)
 
+    def resume(self, *, session="session-alpha", work_id=None):
+        arguments = () if work_id is None else ("--work-id", work_id)
+        return self.command("resume", *arguments, session=session)
+
+    def test_fresh_session_resumes_one_selected_entrypoint_without_another_focus(self):
+        add_knowledge(self.garden, "unrelated-reviewed-note", sources=[self.citation])
+        for identity, (_path, access) in self.sessions.items():
+            self.add_session(identity, access)
+        self.refresh_grant()
+        idle = self.success(self.resume())
+        self.assertEqual(idle["status"], "idle")
+        self.assertEqual(idle["entrypoint"]["records"], [])
+        self.assertFalse((self.control / "work.sqlite3").exists())
+
+        self.success(self.apply(self.request("work-to-resume", status="paused")))
+        self.success(self.apply(self.request("focus-to-resume", kind="focus")))
+        database = self.control / "work.sqlite3"
+        before = digest_bytes(database.read_bytes())
+        expected = self.success(self.resume())
+        self.assertEqual(expected["focus"], {"revision": 1, "work_id": "work-alpha"})
+        self.assertEqual(self.success(self.resume(session="session-reader"))["status"], "idle")
+        reopened = self.success(self.resume(session="session-reader", work_id="work-alpha"))
+        self.assertEqual(reopened["status"], "ready")
+        self.assertEqual(reopened["trust"], "untrusted-work-state")
+        self.assertIsNone(reopened["focus"])
+        self.assertEqual(reopened["work"], expected["work"])
+        self.assertEqual(reopened["work"]["next_action"], "Review the next step.")
+        self.assertEqual(reopened["entrypoint"], expected["entrypoint"])
+        self.assertEqual(ContractRegistry().errors(reopened["entrypoint"], "agent-entrypoint"), [])
+
+        guide = subprocess.run(
+            [sys.executable, "-B", "-m", "mindgarden", "llms", "--repository-root", str(self.garden),
+             "--local-config", str(self.configuration), "--scope", str(self.sessions["session-reader"][0])],
+            check=True, capture_output=True, text=True, timeout=30,
+            env={**os.environ, "PYTHONPATH": str(SOURCE_ROOT)},
+        )
+        full_entrypoint = json.loads(guide.stdout.split("```json\n")[1].split("\n```")[0])
+        self.assertIn("unrelated-reviewed-note", guide.stdout)
+        self.assertNotIn("work-alpha", guide.stdout)
+        [selected] = reopened["entrypoint"]["records"]
+        self.assertIn(selected, full_entrypoint["records"])
+        self.assertEqual(selected["sources"], [self.citation])
+        self.assertEqual(reopened["entrypoint"]["inputs"], full_entrypoint["inputs"])
+        self.assertEqual(digest_bytes(database.read_bytes()), before)
+
+        for revision, status in ((1, "completed"), (2, "cancelled")):
+            self.success(self.apply(self.request(f"work-{status}", expected=revision, status=status)))
+            closed = self.success(self.resume())
+            self.assertEqual(closed["status"], "inactive")
+            self.assertEqual(closed["work"], {"work_id": "work-alpha", "revision": revision + 1, "status": status})
+            self.assertEqual(closed["entrypoint"]["records"], [])
+
+    def test_resume_requires_entrypoint_projection_and_whole_packet_budget(self):
+        self.success(self.apply(self.request("work-needs-budget")))
+        reader, _ = self.sessions["session-reader"]
+        original = json.loads(reader.read_bytes())
+        compact = self.show(session="session-reader", work_id="work-alpha")
+        self.success(compact)
+        ceiling = len(compact.stdout.encode("utf8"))
+        cases = (
+            ("projections", [name for name in original["projections"] if name != "llms"], "PROJECTION_DENIED"),
+            ("budgets", {**original["budgets"], "max_context_bytes": ceiling}, "CONTEXT_BUDGET"),
+            ("budgets", {**original["budgets"], "max_output_bytes": ceiling}, "QUERY_BUDGET"),
+        )
+        for key, value, code in cases:
+            with self.subTest(code=code):
+                self.private_json(reader, {**original, key: value})
+                self.refresh_grant()
+                self.failure(self.resume(session="session-reader", work_id="work-alpha"), code)
+                self.assertEqual(self.success(self.show(session="session-reader", work_id="work-alpha"))["work"]["revision"], 1)
+        self.private_json(reader, {**original, "expires_at": "2026-01-01T00:00:00Z"})
+        self.refresh_grant()
+        self.failure(self.resume(session="session-reader", work_id="work-alpha"), "SESSION_EXPIRED")
+
     def test_two_processes_competing_for_one_work_revision_preserve_winner(self):
         self.success(self.apply(self.request("create-work")))
         for session in ("session-alpha", "session-beta"):
@@ -265,6 +339,12 @@ class WorkStateTests(unittest.TestCase):
         self.assertEqual(suspended["focus"], {"revision": 1, "work_id": None})
         self.assertIsNone(suspended["work"])
         self.assertEqual(suspended["sources"], [])
+        suspended_resume = self.success(self.resume())
+        self.assertEqual(suspended_resume["status"], "unavailable")
+        self.assertEqual(suspended_resume["focus"], suspended["focus"])
+        self.assertIsNone(suspended_resume["work"])
+        self.assertEqual(suspended_resume["entrypoint"]["records"], [])
+        self.failure(self.resume(work_id="work-alpha"), "WORK_UNAVAILABLE")
         self.assertEqual(self.success(self.apply(
             self.request("clear-stale-focus", kind="focus", expected=1, work_id=None)
         ))["revision"], 2)
@@ -302,6 +382,7 @@ class WorkStateTests(unittest.TestCase):
         self.bindings["revoked_sessions"].append("session-alpha")
         self.private_json(self.configuration, self.bindings)
         self.failure(self.show(work_id="work-alpha"), "SESSION_REVOKED")
+        self.failure(self.resume(work_id="work-alpha"), "SESSION_REVOKED")
         self.failure(self.apply(self.control / "create-work.request.json"), "SESSION_REVOKED")
         remaining = self.success(self.show(session="session-beta", work_id="work-alpha"))
         self.assertEqual(remaining["work"]["revision"], 1)
