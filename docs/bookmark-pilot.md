@@ -267,7 +267,7 @@ and the earlier export available for comparison and recovery.
 A native Linux rehearsal used Chrome for Testing 151.0.7922.34 on a disposable
 display and profiles with networking disabled. It imported three fictional
 bookmarks through Bookmark Manager and its file picker, edited one, removed
-one, and added one. Mindcap `4c1b3e7` captured and verified both profiles.
+one, and added one. Mindcap `4c1b3e7` captured and verified both snapshots.
 Mindgarden `0038379` paged one added, one changed, and one missing item,
 retaining one unchanged bookmark. It offered one keep prefill, required two
 fresh decisions, rejected a superseded review, and replayed both approved
