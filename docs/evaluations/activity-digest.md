@@ -68,3 +68,49 @@ authenticated scoped session and lifecycle checks. The demo has no collector,
 GitHub credential handling, writeback, background synchronization, or
 publisher.
 [Mindcap #33](https://github.com/egohygiene/mindcap/issues/33) · [Remaining acceptance #213](https://github.com/egohygiene/mindgarden/issues/213)
+
+## Replay across two local reader processes
+
+The handoff command uses the **existing fictional digest format** and
+fixture observations. Start in the source checkout. The commands below
+create private files outside the checkout and reopen them in separate
+processes.
+
+```sh
+umask 077
+activity_root="$(cd "$(mktemp -d)" && pwd -P)"
+export PYTHONPATH=src
+handoff() { python -B -m experiments.activity_digest.handoff "$@"; }
+
+handoff emit --reader reader-a --captures 1 > "$activity_root/a-baseline.json"
+handoff emit --reader reader-b --captures 2 --previous "$activity_root/a-baseline.json" \
+  > "$activity_root/b-baseline.json"
+handoff emit --reader reader-b --captures 3 --previous "$activity_root/b-baseline.json" \
+  > "$activity_root/b-changes.json"
+handoff consume --reader reader-b --previous "$activity_root/b-baseline.json" \
+  --input "$activity_root/b-changes.json" > "$activity_root/b-continued.json"
+handoff emit --reader reader-b --captures 3 > "$activity_root/b-clean.json"
+cmp "$activity_root/b-continued.json" "$activity_root/b-clean.json"
+```
+
+Reader B receives a fresh baseline when it presents reader A's cursor,
+then continues from its own checkpoint. Each reader checks the selected
+scope, record identities, evidence reference shape, and baseline checksum.
+Replay recomputes each event and checks the entire receipt chain and final
+state. Incomplete changes, a cursor from another history, and
+another reader's payload have distinct recovery paths. An invalid cursor
+sent to the fictional producer receives an authorized replacement
+baseline. A rejected response yields a single shareable diagnostic and
+zero output bytes. Keep any earlier checkpoint until a replacement
+succeeds.
+
+The two process roles are fixture grants. Authenticated readers and live
+revocation still need the application integration described above. File
+checks establish an owner-local boundary. Serialized digests carry
+consistency checks for the sample and depend on a trusted local source.
+The receiver's evidence references have exact locators and checksums. The
+upstream bundle will provide the source bytes for a production verifier.
+
+```sh
+PYTHONPATH=src python -B -m unittest -v experiments.activity_digest.test_handoff
+```
