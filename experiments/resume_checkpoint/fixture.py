@@ -16,11 +16,21 @@ from tests.support_v1 import (
 NOTE_ID = "proofing-progress"
 TASKS = {
     "copy-proof": (
-        "Pages one through four are checked.\nPage five, first caption: original reads Cedar lamp.\n",
+        "Pages one through four are checked.\n"
+        "Page five, first caption: original reads Cedar lamp.\n"
+        "Page one: Amber clock.\n"
+        "Page two: Paper kite.\n"
+        "Page three: Copper tray.\n"
+        "Page four: Marble bowl.\n",
         "Check the first caption on page five against the original.",
     ),
     "table-proof": (
-        "Lines one through four are checked.\nLine five, first label: original reads Birch table.\n",
+        "Lines one through four are checked.\n"
+        "Line five, first label: original reads Birch table.\n"
+        "Line one: Maple shelf.\n"
+        "Line two: Linen curtain.\n"
+        "Line three: Stone vase.\n"
+        "Line four: Canvas basket.\n",
         "Check the first label on line five against the original.",
     ),
 }
