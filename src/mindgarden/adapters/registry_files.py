@@ -94,6 +94,15 @@ def private_parent(path: Path) -> None:
     control_path(path)
 
 
+def verify_control_descriptor(descriptor: int, path: Path) -> None:
+    info = os.fstat(descriptor)
+    if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_uid != os.getuid()
+            or stat.S_IMODE(info.st_mode) & 0o077):
+        raise ContractError("REGISTRY_PERMISSIONS: control files must be owner-only regular files (0600)")
+    require_canonical_path(descriptor, path, code="REGISTRY_PATH")
+    require_no_extended_acl(descriptor)
+
+
 def read_control(
     path: Path, *, missing_ok: bool = False, max_bytes: int = MAX_CONTROL_BYTES
 ) -> bytes | None:
@@ -107,12 +116,7 @@ def read_control(
     except OSError as error:
         raise ContractError("REGISTRY_UNAVAILABLE: explicit control file cannot be opened safely") from error
     try:
-        info = os.fstat(descriptor)
-        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_uid != os.getuid()
-                or stat.S_IMODE(info.st_mode) & 0o077):
-            raise ContractError("REGISTRY_PERMISSIONS: control files must be owner-only regular files (0600)")
-        require_canonical_path(descriptor, path, code="REGISTRY_PATH")
-        require_no_extended_acl(descriptor)
+        verify_control_descriptor(descriptor, path)
         with os.fdopen(descriptor, "rb") as stream:
             descriptor = -1
             data = stream.read(max_bytes + 1)

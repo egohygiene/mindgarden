@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:egohygiene:mindgarden:work-state-grant:v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "garden",
+    "database",
+    "sessions"
+  ],
+  "properties": {
+    "schema": {
+      "const": "mindgarden.work-state-grant/v1"
+    },
+    "garden": {
+      "type": "string",
+      "maxLength": 96,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "sessions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "sha256",
+          "access"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 96,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "sha256": {
+            "$ref": "urn:egohygiene:mindgarden:common:v1#/$defs/sha256"
+          },
+          "access": {
+            "enum": [
+              "read",
+              "write"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "database": {
+      "type": "string",
+      "maxLength": 100,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*\\.sqlite3$"
+    }
+  },
+  "additionalProperties": false
+}
