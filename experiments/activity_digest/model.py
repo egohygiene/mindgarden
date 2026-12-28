@@ -25,6 +25,7 @@ from experiments.incremental_updates.model import (
 )
 
 
+WRITER = "fictional-activity-projection"
 LOCAL_VISIBILITIES = frozenset({"public", "organization", "personal"})
 STATES = {
     "repository": frozenset({"complete", "partial", "unavailable"}),
@@ -245,7 +246,7 @@ def read_activity(
         raise PermissionError("Current digest grant is unavailable.")
     scope = grant.binding()
     permitted, scoped_captures = _selected_rows(captures, grant)
-    writer = Writer("fictional-activity-projection", scope, frozenset(permitted))
+    writer = Writer(WRITER, scope, frozenset(permitted))
     store = Store(scope, (writer,))
     latest = {}
     for capture in scoped_captures:
