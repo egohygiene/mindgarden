@@ -64,12 +64,31 @@ through the existing [private recovery procedures](source-vault.md).
 
 ## Host and distribution gates
 
-The official Codex guide checked on 2026-12-24 documents a portable `SKILL.md`
-and discovery under workspace `.agents/skills`. A directory staged in the rehearsal is
-an install candidate. A signed-in host still needs separate qualification
-for discovery, invocation, session isolation and rollback. Use fictional
-inputs until the chosen host's filesystem, execution and disclosure policy
-permits a real consumer. [Codex skills](https://developers.openai.com/codex/skills)
+Codex discovers a workspace skill at `.agents/skills/<name>/SKILL.md`. From a
+clean checkout on Linux with Bubblewrap and the trusted standalone Codex
+binary, verify the workspace discovery and removal contract offline.
+
+```sh
+python3.12 -S scripts/check_codex_skill_host.py \
+  --expected-version 0.159.0-alpha.3
+```
+
+The probe checks the binary version, starts a local App Server, and queries
+`skills/list` with explicit workspace paths and `forceReload`. It copies the
+bundled skill into one disposable workspace and verifies that only that
+workspace sees the enabled skill at the expected repository path. After
+removal, both workspace catalogs omit the skill. The Linux run observed
+Codex CLI `0.159.0-alpha.3` and skill SHA-256
+`fc7b190b2d56e1a642f7a35fe9c6b631d6b82a2ad89e39b696a82c48741c3ceb`.
+The isolated process uses an empty home and a separate network namespace.
+The report records zero model calls and lists no host paths or account data.
+[Codex skills](https://developers.openai.com/codex/skills) ·
+[App Server skill discovery](https://developers.openai.com/codex/app-server)
+
+Qualify the chosen signed-in host separately for explicit skill invocation,
+plan and account availability, runtime permissions, session revocation, and
+removal from that host. Select a disposable fictional workspace and verify
+approval and scope boundaries before authorizing any real content.
 
 The OpenAI packaging guide documents a root `plugin.json` and a bundled
 `skills/` component for a future shared package. After the private host
