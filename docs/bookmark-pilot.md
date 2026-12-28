@@ -274,7 +274,7 @@ fresh decisions, rejected a superseded review, and replayed both approved
 exports without writing duplicates. Importing the second HTML export into a
 fresh browser profile and recapturing it recovered all three approved URLs,
 titles, and the leaf folder. The two original captures stayed byte-identical.
-[Local acceptance ledger](https://github.com/egohygiene/mindgarden/issues/213)
+[Native receipt](evidence/bookmark-native-linux-receipt.json) · [Local acceptance ledger](https://github.com/egohygiene/mindgarden/issues/213)
 
 The managed Chromium 151.0.7922.173 profile has Import bookmarks disabled by
 `EditBookmarksEnabled`. The selected macOS profile and recurring private pilot,
