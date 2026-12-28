@@ -39,6 +39,7 @@ The released compatibility policy and any deprecation windows belong to the
 | Administration | Immutable vault and portable recovery | `vault init`, `vault audit`, `vault capabilities`, `vault resolve`, `vault export`, `vault restore`, `vault relocate`, `vault migrate` |
 | Optional integration | Documents, captures, ChatGPT plan consent and the SQLite projection | `document`, `capture authorize`, `capture drive`, `chatgpt connect`, `chatgpt status`, `chatgpt refresh`, `chatgpt disconnect`, `query-store` |
 | Optional integration | Composed static projection, typed decision data and design tokens | `site compose`, `decisions`, `design` |
+| Optional integration | [Manage the bundled onboarding skill in one workspace](agent-onboarding.md#install-the-bundled-skill-in-one-workspace) | `skill inspect`, `skill install`, `skill remove` |
 | Experimental | Reviewable candidates from explicitly supplied producer output | `extraction` |
 
 `mindgarden --version` is also available. The [0.x script shims](#0x-script-compatibility)
