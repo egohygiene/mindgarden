@@ -35,6 +35,7 @@ The released compatibility policy and any deprecation windows belong to the
 | Administration | Explicit sessions, policy and local preflight | `scope`, `policy inspect`, `policy evaluate`, `pilot preflight` |
 | Administration | Registered roots, views, and recoverable local controls | `registry init`, `registry register`, `registry unregister`, `registry set-view`, `registry remove-view`, `registry restore`, `registry apply` |
 | Administration | Inspect registry state and its disposable cache | `registry list`, `registry inspect`, `registry doctor`, `registry capabilities`, `registry cache-inspect`, `registry cache-plan`, `registry cache-apply` |
+| Private work | [Resume work with reviewed evidence](work-state.md) | `work-state show`, `work-state apply` |
 | Administration | Immutable vault and portable recovery | `vault init`, `vault audit`, `vault capabilities`, `vault resolve`, `vault export`, `vault restore`, `vault relocate`, `vault migrate` |
 | Optional integration | Documents, captures, ChatGPT plan consent and the SQLite projection | `document`, `capture authorize`, `capture drive`, `chatgpt connect`, `chatgpt status`, `chatgpt refresh`, `chatgpt disconnect`, `query-store` |
 | Optional integration | Composed static projection, typed decision data and design tokens | `site compose`, `decisions`, `design` |

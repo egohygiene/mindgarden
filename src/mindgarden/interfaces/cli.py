@@ -650,6 +650,24 @@ def add_compaction_command(commands: ParserCollection) -> None:
     build.set_defaults(handler=run_compaction_bundle, public_artifact_command=True)
 
 
+def add_work_state_command(commands: ParserCollection) -> None:
+    """Register explicit private session focus and local resumable work state."""
+    from ..application.work_state import run_work_state
+
+    parser = commands.add_parser("work-state", help="Read or update explicitly granted private work state")
+    operations = parser.add_subparsers(dest="operation", required=True)
+    for name in ("show", "apply"):
+        command = operations.add_parser(name)
+        for option in ("--local-config", "--scope", "--grant"):
+            command.add_argument(option, type=Path, required=True)
+        command.add_argument("--diagnostic-format", choices=("text", "json"), default="text")
+        if name == "show":
+            command.add_argument("--work-id", help="Select a work item independent of current focus")
+        else:
+            command.add_argument("--request", type=Path, required=True, help="Private versioned operation document")
+        command.set_defaults(handler=run_work_state, scoped_output_command=True)
+
+
 def add_registry_command(commands: ParserCollection) -> None:
     """Register machine-local control flows without changing canonical gardens."""
     from ..application.registry import run_registry
@@ -792,6 +810,7 @@ def build_parser() -> ArgumentParser:
     add_compaction_command(commands)
     add_extraction_command(commands)
     add_registry_command(commands)
+    add_work_state_command(commands)
     from ..application.drive_capture import run_capture
 
     capture = commands.add_parser("capture", help="Acquire explicitly selected optional provider sources")

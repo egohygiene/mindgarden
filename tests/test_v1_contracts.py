@@ -124,6 +124,8 @@ class V1ContractTests(unittest.TestCase):
                 "query-store-plan",
                 "local-bindings",
                 "session",
+                "work-state-grant",
+                "work-state-request",
                 "vault",
                 "change-plan",
                 "index",
