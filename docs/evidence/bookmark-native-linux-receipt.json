@@ -1,0 +1,42 @@
+{
+  "mindgarden_source_revision": "00383796a0a421820a7c88a25d38d611c9706ef7",
+  "mindcap_source_revision": "4c1b3e7436723fb87ca185a04e6c97855ef04725",
+  "browser": "Google Chrome for Testing 151.0.7922.34 Linux x86_64",
+  "browser_path": "Bookmark Manager through Playwright and native GTK file chooser on isolated Xorg",
+  "browser_network": "separate Bubblewrap network namespace",
+  "browser_profiles": "two disposable fictional profiles, sync disabled",
+  "native_seed_import": "passed",
+  "native_bookmark_manager_edit": "rename/remove/add passed",
+  "verified_mindcap_captures": 3,
+  "bookmark_counts": {
+    "before": 3,
+    "after": 3,
+    "reimported": 3
+  },
+  "change_counts": {
+    "added": 1,
+    "changed": 1,
+    "missing": 1,
+    "unchanged": 1
+  },
+  "change_pages": 3,
+  "private_keep_suggestions": 1,
+  "fresh_decisions": 2,
+  "old_review_against_new_capture": "BOOKMARK_STALE",
+  "exact_approved_export_replays": "verified-no-op",
+  "captured_bundle_sha256": {
+    "before": "368b700aa5d05e9ead547c1af7977792cc1b2b4a637a94abf3b598172f2aa04e",
+    "after": "37c5329468ad68360cb27d285cd54320f7bfcea5daa134a78205e90dc80b13d9",
+    "imported": "6acb5218b24fde07d89eb86ecfe50e88c797213707d46d70f5eae17fb04a3491"
+  },
+  "original_export_copies_match": true,
+  "reviewed_html_sha256": "7642228ac1c0c84f95d134cc87d3a40380f4aecfc8774827c530fa8f5d984fd2",
+  "native_reviewed_html_reimport": "passed",
+  "imported_title_url_pairs_match": true,
+  "imported_leaf_folder_preserved": true,
+  "native_browser_html_export": {
+    "verified_bookmarks": 3,
+    "approved_title_url_pairs_match": true,
+    "sha256": "1dda64fe8b3591cae84eb0d433bd82372ffa930088979072f23bb57f25de04aa"
+  }
+}

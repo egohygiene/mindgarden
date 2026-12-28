@@ -1,6 +1,6 @@
 """Explained routing, explicit public review, canonical homes and recovery."""
 
-from contextlib import contextmanager, redirect_stdout
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from copy import deepcopy
 import io
 import json
@@ -200,8 +200,9 @@ class RoutingTests(unittest.TestCase):
             nonlocal opened
             opened += 1
             with open_stream(descriptor, mode) as stream:
-                if opened == 2:
-                    stream.write(b'{"schema":')
+                # The first descriptor publishes the staging intent.
+                if opened == 3:
+                    stream.write(b'{\n  "plan_sha')
                     stream.flush()
                     raise OSError("Synthetic lock write interruption")
                 yield stream
@@ -212,7 +213,7 @@ class RoutingTests(unittest.TestCase):
         ):
             plan.apply(digest)
 
-        self.assertEqual(opened, 2)
+        self.assertEqual(opened, 3)
         self.assertFalse(journal_path(self.bindings, digest).exists())
         self.assertEqual(before, {root: garden_fingerprint(root) for root in roots})
         for root in roots:
@@ -232,6 +233,12 @@ class RoutingTests(unittest.TestCase):
         marker = b"Synthetic lock owned by another operation"
         existing.write_bytes(marker)
 
+        with redirect_stderr(io.StringIO()) as diagnostics:
+            self.assertEqual(main([
+                "route", "--local-config", str(self.configuration), "--recover", "--plan-digest", plan.digest,
+            ]), 3)
+        self.assertIn("RECOVERY_UNAVAILABLE", diagnostics.getvalue())
+        self.assertEqual(existing.read_bytes(), marker)
         with self.assertRaisesRegex(ContractError, "WRITE_LOCKED"):
             plan.apply(plan.digest)
 

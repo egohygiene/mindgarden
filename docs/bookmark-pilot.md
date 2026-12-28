@@ -264,10 +264,20 @@ and the earlier export available for comparison and recovery.
   unavailable handoff status and retains all candidate evidence locally.
   [Boundary #174](https://github.com/egohygiene/akashic/issues/174) · [Candidate intake #175](https://github.com/egohygiene/akashic/issues/175) · [Public projection #176](https://github.com/egohygiene/akashic/issues/176)
 
-The pinned parser verifies the file format through re-import. The isolated
-Chromium 151.0.7922.173 profile showed “browser is managed” and disabled Import
-bookmarks in the Bookmark Manager. The host sets `EditBookmarksEnabled` to
-`false`. Manual browser import, the private pilot, per-item public approval and
-the Akashic draft PR still need their own proof.
+A native Linux rehearsal used Chrome for Testing 151.0.7922.34 on a disposable
+display and profiles with networking disabled. It imported three fictional
+bookmarks through Bookmark Manager and its file picker, edited one, removed
+one, and added one. Mindcap `4c1b3e7` captured and verified both snapshots.
+Mindgarden `0038379` paged one added, one changed, and one missing item,
+retaining one unchanged bookmark. It offered one keep prefill, required two
+fresh decisions, rejected a superseded review, and replayed both approved
+exports without writing duplicates. Importing the second HTML export into a
+fresh browser profile and recapturing it recovered all three approved URLs,
+titles, and the leaf folder. The two original captures stayed byte-identical.
+[Native receipt](evidence/bookmark-native-linux-receipt.json) · [Local acceptance ledger](https://github.com/egohygiene/mindgarden/issues/213)
+
+The managed Chromium 151.0.7922.173 profile has Import bookmarks disabled by
+`EditBookmarksEnabled`. The selected macOS profile and recurring private pilot,
+per-item public approvals, and the Akashic draft PR still need their own proof.
 The local output is a cleaned bookmark import and private evidence. A separate
 reviewed curation plan turns selected bookmarks into searchable knowledge.

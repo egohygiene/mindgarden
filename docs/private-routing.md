@@ -74,15 +74,16 @@ outside public repositories.
 
 ## Failure and recovery
 
-The local checkpoint is single-writer. Apply locks all targets in stable identity
-order, stages and validates the combined result, and persists a private operation
-journal beside the local bindings before selecting any tree. Ordinary validation
-and combined reads refuse a locked state. A selection failure restores all
-originals. A failed rollback retains the journal, locks and last original backups.
-If creating or writing a target lock fails before journaling, apply removes the
-locks it acquired and leaves pre-existing locks alone. After the write problem
-is resolved, an unchanged reviewed plan can retry directly.
-There is no claim of a distributed filesystem transaction or multi-writer isolation.
+The local checkpoint is single-writer. A kernel lease beside the explicit
+bindings serializes routing operations and recovery in that directory. The
+lease file stays in place after use and the kernel releases it when the process
+ends. Apply first records a private staging intent with the reviewed digest,
+binding hash, canonical fingerprints and owned temporary names. It publishes
+each complete target lock in stable identity order using a same-directory hard
+link that preserves any existing lock. It then stages and validates the combined
+result before recording the prepared journal and selecting any tree. Ordinary
+validation and combined reads refuse a locked state. A selection failure restores
+all originals. A failed rollback retains the journal, locks and original backups.
 
 ```sh
 mindgarden route --local-config /private/bindings.json --recover \
@@ -90,8 +91,12 @@ mindgarden route --local-config /private/bindings.json --recover \
 ```
 
 Recovery verifies every explicit binding, lock, temporary path and before/after
-checksum before modifying any tree. An uncommitted journal rolls back; a committed
-journal finalizes cleanup. Before deleting obsolete stages or backups, recovery
+checksum before modifying any tree. A staging intent permits cleanup of its own
+partial lock markers and stage directories after rechecking all canonical
+fingerprints. Try recovery again after an active writer finishes or exits.
+Recovery can then discard interrupted staging and the unchanged reviewed plan
+can retry. An uncommitted selection rolls back and a committed journal finalizes
+cleanup. Before deleting obsolete stages or backups, recovery
 checksums its cleanup checkpoint after verifying the exact committed or restored
 canonical tree in every garden. A retry rechecks those fingerprints and owned
 sibling paths before removing any residue, even if the previous cleanup already
@@ -100,8 +105,10 @@ cleanup is complete. An unexpected canonical change, unsafe path or corrupted
 original needed for rollback stops recovery with the evidence retained. Restore
 the verified original to resume a pending rollback. Recovery also loads bindings
 when a locked garden is temporarily between tree selections.
-An older journal without a cleanup checkpoint still requires its untouched
-backups to verify before it can record a checkpoint.
+Version 1 journals remain readable. A journal without a cleanup checkpoint still
+requires its untouched backups to verify before it can record a checkpoint.
+Older orphan locks or stages without an ownership journal require operator
+inspection. Recovery preserves them.
 
 `tests/test_routing.py` builds synthetic repository, organization, personal and
 public gardens and exercises explained fallback, no fallback, stable references,
@@ -115,9 +122,13 @@ canonical target, unexpected symlink or mismatched temporary path. With the
 exact targets back in place it finishes cleanup, and replay of the reviewed
 move verifies the existing result. The same regression suite proves that a
 failed cleanup checkpoint write leaves both backups intact and a corrupted
-last original still blocks pending rollback. These are local process failure
-checks under the single-writer contract. Wider filesystem and power-loss
-behavior remain separate.
+last original still blocks pending rollback. The Linux subprocess rehearsal
+terminates a writer with `SIGKILL` during the second lock-marker write and
+before persisting the prepared selection journal. It proves recovery rejects
+an active writer or changed original, retains unrelated files and source bytes,
+and allows the same reviewed move to converge on one exact searchable home.
+Power loss, other native platforms and distributed-filesystem behavior remain
+separate qualification.
 
 ## Private move and merge checkpoint
 
