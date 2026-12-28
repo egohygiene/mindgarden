@@ -32,6 +32,10 @@ def work_unavailable() -> ContractError:
     return ContractError("WORK_UNAVAILABLE: the selected work or its exact reviewed note is unavailable")
 
 
+def evidence_digest(note: dict) -> str:
+    return digest_bytes(canonical_json({field: note[field] for field in ("reference", "review", "sources")}))
+
+
 @dataclass(frozen=True)
 class WorkState:
     context: QueryContext
@@ -107,10 +111,9 @@ class WorkState:
         work_id = request["work_id"]
         operation = request["operation_id"]
         expected = request["expected_revision"]
-        digest = digest_bytes(canonical_json(request))
         identity = actor if kind == "focus" else work_id
-        if kind == "work":
-            self.note(request["note"])
+        evidence = evidence_digest(self.note(request["note"])) if kind == "work" else None
+        digest = digest_bytes(canonical_json({"request": request, "evidence_sha256": evidence}))
         self.check_live()
         with self.store.transaction(write=True) as db:
             if kind == "focus":
@@ -122,7 +125,7 @@ class WorkState:
                 if current and current["note"]["id"] != request["note"]["id"]:
                     raise work_unavailable()
                 body = {field: request[field] for field in ("work_id", "note", "status", "next_action", "blockers")}
-                body.update(updated_at=self.context.clock().isoformat(),
+                body.update(updated_at=self.context.clock().isoformat(), evidence_sha256=evidence,
                             reviewed_garden_revision=self.context.last_view_revisions[self.store.garden])
             self.check_live()
             receipt = self.store.replay(db, actor, operation, digest)
@@ -140,7 +143,10 @@ class WorkState:
         work = self.store.read(db, "work", work_id)
         if work is None:
             raise work_unavailable()
-        return work, self.note(work["note"])
+        note = self.note(work["note"])
+        if evidence_digest(note) != work["evidence_sha256"]:
+            raise work_unavailable()
+        return work, note
 
     def show(self, work_id=None):
         if work_id is not None and (len(work_id) > 96 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", work_id)):

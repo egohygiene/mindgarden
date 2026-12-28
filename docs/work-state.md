@@ -85,8 +85,9 @@ Set `work_id` to JSON `null` to clear focus. If current evidence becomes
 unavailable, the focus view suppresses the target and retains the session
 revision so you can clear it or select new work. To update work after a note
 changes, explicitly select the new reviewed revision of the same logical
-note and supply the last known work revision. The response includes up to
-eight verified source citations and honors the session's output byte limit.
+note and supply the last known work revision. A change to the note's reviewed
+citations also requires a new work operation, even when its body is
+unchanged. The response includes up to eight verified source citations and honors the session's output byte limit.
 The read uses the existing reviewed context index over the authorized records
 in the selected garden.
 

@@ -275,6 +275,19 @@ class WorkStateTests(unittest.TestCase):
         refreshed = self.success(self.show(work_id="work-alpha"))
         self.assertEqual(refreshed["work"]["note"], self.note_pin(changed))
         self.assertEqual(refreshed["sources"], [self.citation])
+        narrowed_citation = {**self.citation, "locator": "lines:1-1"}
+        same_body = add_knowledge(
+            self.garden, changed["id"], "The reviewed source represented by this new note has changed.\n",
+            sources=[narrowed_citation],
+        )
+        self.assertEqual(self.note_pin(same_body), self.note_pin(changed))
+        self.add_session("session-alpha", "write")
+        self.refresh_grant()
+        self.failure(self.show(work_id="work-alpha"), "WORK_UNAVAILABLE")
+        self.failure(self.apply(recovered), "WORK_OPERATION_CONFLICT")
+        approved = self.request("refresh-work-citations", expected=2, note=self.note_pin(same_body))
+        self.assertEqual(self.success(self.apply(approved))["revision"], 3)
+        self.assertEqual(self.success(self.show(work_id="work-alpha"))["sources"], [narrowed_citation])
 
     def test_read_only_changed_and_revoked_authority_deny_before_replay(self):
         request = self.request("private-canary-operation")
