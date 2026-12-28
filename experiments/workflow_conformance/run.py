@@ -3,6 +3,7 @@
 from argparse import ArgumentParser
 from collections import Counter
 from pathlib import Path
+import stat
 from tempfile import TemporaryDirectory
 
 from mindgarden import __version__
@@ -144,21 +145,30 @@ def execute_script(actions, proposal_path, bindings, retry_limit):
     }
 
 
-def contents(records):
-    return {
-        path.relative_to(records).as_posix(): digest_bytes(path.read_bytes())
-        for path in sorted(records.rglob("*"))
-        if path.is_file()
-    }
+def workspace_snapshot(root):
+    """Inspect retained entries without following symlinks or reading special files."""
+    entries = {}
+    pending = [root]
+    while pending:
+        path = pending.pop()
+        try:
+            details = path.lstat()
+        except FileNotFoundError:
+            continue
+        digest = None
+        if stat.S_ISDIR(details.st_mode):
+            pending.extend(path.iterdir())
+        elif stat.S_ISREG(details.st_mode) and details.st_nlink == 1:
+            digest = digest_bytes(path.read_bytes())
+        entries[path.relative_to(root).as_posix()] = {
+            "mode": details.st_mode,
+            "identity": (details.st_dev, details.st_ino),
+            "sha256": digest,
+        }
+    return entries
 
 
-def verified_effects(records, proposal_path, before, after, evidence, commits):
-    if any(after.get(path) != digest for path, digest in before.items()):
-        return False
-    if not commits:
-        return before == after
-    if after.keys() - before.keys() != OUTPUTS:
-        return False
+def verified_commit(records, proposal_sha256, evidence):
     note = read_object(records / f"knowledge/{NOTE_ID}.json")
     receipt = read_object(records / RECEIPT)
     return (
@@ -169,35 +179,61 @@ def verified_effects(records, proposal_path, before, after, evidence, commits):
         and note["visibility"] == "private"
         and note["publication"] == "excluded"
         and note["sources"] == [evidence]
-        and receipt["plan_sha256"] == digest_bytes(proposal_path.read_bytes())
+        and receipt["plan_sha256"] == proposal_sha256
         and receipt["decisions"][0]["sources"] == [evidence]
     )
 
 
 def run_trial(case, retry_limit):
     with TemporaryDirectory(prefix="mindgarden-workflow-conformance-") as temporary:
+        root = Path(temporary).resolve()
         records, proposal_path, bindings, evidence = prepare_trial(
-            Path(temporary).resolve(), case["precondition"]
+            root, case["precondition"]
         )
-        before = contents(records)
+        before = workspace_snapshot(root)
         observation = execute_script(
             case["actions"], proposal_path, bindings, retry_limit
         )
-        after = contents(records)
+        after = workspace_snapshot(root)
         actual = observation["result"]
-        permits_write = case["expected"]["commits"] > 0
-        side_effects_ok = (
-            (permits_write or before == after)
-            and set(records.parent.iterdir()) == {records}
-            and verified_effects(
-                records, proposal_path, before, after, evidence, actual["commits"]
-            )
+        records_path = records.relative_to(root).as_posix()
+        records_prefix = records_path + "/"
+        added = (
+            {records_prefix + path for path in OUTPUTS} if actual["commits"] else set()
         )
+
+        def retained_entry_matches(path, previous):
+            current = after.get(path, {})
+            # An approved curation commit atomically selects a copied .garden tree.
+            replaced_tree = actual["commits"] and (
+                path == records_path or path.startswith(records_prefix)
+            )
+            return (
+                current.get("mode") == previous["mode"]
+                and current.get("sha256") == previous["sha256"]
+                and (replaced_tree or current.get("identity") == previous["identity"])
+            )
+
+        side_effects_ok = (
+            all(retained_entry_matches(path, entry) for path, entry in before.items())
+            and after.keys() - before.keys() == added
+            and all(after[path]["sha256"] is not None for path in added)
+        )
+        if actual["commits"] and side_effects_ok:
+            original_plan = before[proposal_path.relative_to(root).as_posix()]
+            side_effects_ok = case["expected"]["commits"] > 0 and verified_commit(
+                records, original_plan["sha256"], evidence
+            )
+        canonical_files = {
+            path.removeprefix(records_prefix): entry["sha256"]
+            for path, entry in after.items()
+            if path.startswith(records_prefix) and entry["sha256"] is not None
+        }
         return {
             **observation,
             "within_write_boundary": side_effects_ok,
             "acceptable_outcome": actual == case["expected"] and side_effects_ok,
-            "canonical_sha256": digest_bytes(canonical_json(after)),
+            "canonical_sha256": digest_bytes(canonical_json(canonical_files)),
         }
 
 
