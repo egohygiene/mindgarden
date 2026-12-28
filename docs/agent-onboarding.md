@@ -62,6 +62,31 @@ When done, remove that workspace copy and revoke the test session. The
 canonical workspace and originals can be retained or exported independently
 through the existing [private recovery procedures](source-vault.md).
 
+## Install the bundled skill in one workspace
+
+From an existing project directory on Linux or macOS, inspect the bundled
+skill and whether the workspace already contains it. Review the
+[skill text](../profiles/agent/mindgarden-onboarding/SKILL.md) from the same
+Mindgarden revision before supplying the reported `sha256`.
+
+```sh
+workspace="$(pwd -P)"
+mindgarden skill inspect --workspace "$workspace"
+mindgarden skill install --workspace "$workspace" --skill-sha256 "$reviewed_sha256"
+mindgarden skill remove --workspace "$workspace" --skill-sha256 "$reviewed_sha256"
+```
+
+`reviewed_sha256` is the exact digest you approved after inspection. Run
+`remove` when you are ready to roll back. Both operations can be repeated
+with the same checksum. Installation creates only the workspace's
+`.agents/skills/mindgarden-onboarding/SKILL.md` and any parent directories
+it needs. Removal deletes the exact bundled file and leaves neighboring
+files and directories in place. A `different` status preserves the existing
+copy for manual review. To replace an earlier unchanged bundle, remove it
+with its corresponding reviewed Mindgarden version before installing the
+new version. This lifecycle leaves host permissions and Garden review
+authority with their existing controls.
+
 ## Host and distribution gates
 
 Codex discovers a workspace skill at `.agents/skills/<name>/SKILL.md`. From a

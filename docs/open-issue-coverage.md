@@ -1,3 +1,5 @@
+**Explicit workspace skill lifecycle, 2026-12-28.** [Draft #246](https://github.com/egohygiene/mindgarden/pull/246) lets a selected workspace inspect, install and remove the reviewed bundled skill. Fresh offline wheels qualify discovery and removal in the pinned native Codex App Server. Review order is #243 → #244 → #245 → #246. [Verification and next action](../CONTINUITY.md)
+
 **Retained workspace boundaries in the scripted evaluator, 2026-12-28.** [Draft #245](https://github.com/egohygiene/mindgarden/pull/245) adds exact durable-state checks across each fictional trial workspace. The 54-trial report remains byte-identical. Actual model and prompt effects remain unmeasured. Review order is #243 → #244 → #245. [Verification and next action](../CONTINUITY.md)
 
 **Matched fictional return-plan trial kit, 2026-12-28.** [Draft #244](https://github.com/egohygiene/mindgarden/pull/244) provides two matched tasks and interruptions, counterbalanced conditions, correct answers, and a minimal observation sheet. The voluntary comparison and adoption decision remain open. Review order is #243 → #244. [Verification and next action](../CONTINUITY.md)

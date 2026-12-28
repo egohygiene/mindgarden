@@ -668,6 +668,22 @@ def add_work_state_command(commands: ParserCollection) -> None:
         command.set_defaults(handler=run_work_state, scoped_output_command=True)
 
 
+def add_workspace_skill_command(commands: ParserCollection) -> None:
+    """Expose the bundled onboarding skill for an explicitly selected workspace."""
+    from ..application.workspace_skill import run_workspace_skill
+
+    parser = commands.add_parser("skill", help="Manage the bundled onboarding skill in one workspace")
+    actions = parser.add_subparsers(dest="operation", required=True)
+    for name in ("inspect", "install", "remove"):
+        action = actions.add_parser(name)
+        action.add_argument("--workspace", type=Path, required=True, help="Existing project directory")
+        if name == "inspect":
+            action.set_defaults(skill_sha256=None)
+        else:
+            action.add_argument("--skill-sha256", required=True, help="Reviewed bundled skill digest from inspect")
+        action.set_defaults(handler=run_workspace_skill)
+
+
 def add_registry_command(commands: ParserCollection) -> None:
     """Register machine-local control flows without changing canonical gardens."""
     from ..application.registry import run_registry
@@ -801,6 +817,7 @@ def build_parser() -> ArgumentParser:
     add_document_command(commands)
     add_asset_command(commands)
     add_agent_commands(commands)
+    add_workspace_skill_command(commands)
     add_visit_command(commands)
     add_chatgpt_command(commands)
     add_publish_command(commands)
