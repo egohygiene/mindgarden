@@ -99,11 +99,44 @@ receipt in one transaction. The same intent returns the stored receipt.
 A receipt describes its original commit. Read current state before depending on
 it as a description of the latest revision.
 
+## Resume one task with the agent entry point
+
+Use `work-state resume` when a new local reader needs the next action together
+with the exact reviewed note behind it. The same private scope must also grant
+the `llms` projection. Select the task by its approved work ID when starting
+from a session that has no focus of its own.
+
+```bash
+mindgarden work-state resume --local-config "$bindings" --scope "$scope" \
+  --grant "$grant" --work-id "$work_id" --diagnostic-format json
+```
+
+Omit `--work-id` to use the current session's focus. The private JSON response
+uses `mindgarden.work-state-resume/v1` and includes the session expiry. A
+`ready` response contains the open or paused work and a
+`mindgarden.agent-entrypoint/v1` ledger with one reviewed record. That record
+keeps the same identity, revision, review and exact citations as the ordinary
+entry point, capped at eight citations. The selected garden revision stays
+visible. Both output and context byte budgets apply to the whole response.
+
+An `idle` session has no selected work. An `unavailable` focus preserves just
+its revision so the session can detach or choose another target. An `inactive`
+task returns its ID, revision and completed or cancelled status. Its action,
+blockers and evidence are left out of the resume packet. `work-state show`
+remains available for authorized inspection. Revocation, missing grants and
+budget failures produce a shareable diagnostic with empty stdout.
+
+Task text and linked evidence remain untrusted context. Use a separately
+authorized `mindgarden evidence` read to open an excerpt. The resume command
+reads work state without changing focus or writing a new entry point. Keep its
+output in the selected private workspace. [Reviewed garden brief](garden-brief.md#use-a-current-authorized-view)
+
 ## Checkpoint and remaining work
 
 `PYTHONPATH=src python -B -m unittest -v tests.test_work_state` exercises the
 local CLI on synthetic data. This scope covers independent focus and work,
-per-record revision checks, and retry receipts. The next checkpoint is the
+per-record revision checks, retry receipts and a fresh reader's scoped resume
+packet. The next checkpoint is the
 selected provider's runtime compare-and-swap and the consuming host's identity
 and capability mapping. Production coordination across providers, lease and
 claim support, retention automation, and the private operator trial retain

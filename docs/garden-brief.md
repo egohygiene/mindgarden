@@ -93,6 +93,12 @@ authority fails before the projection returns bytes. The focused tests also
 check that unreviewed and restricted records change neither the brief nor the
 entry point, including their represented revisions.
 
+For a task already recorded in local work state, an explicitly granted session
+can use `work-state resume` to read the next action and a one-record version of
+the same entry point. The task remains in the private work store. The ordinary
+garden brief and `llms.txt` retain their existing content and review scope.
+[Resume with exact evidence](work-state.md#resume-one-task-with-the-agent-entry-point)
+
 ## Rehearse the same request after a local move
 
 Use `--prove-relocation` with a private fictional workspace. The normal brief,
