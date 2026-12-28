@@ -53,7 +53,8 @@ class WorkStateStore:
                 db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
                 yield db if self._verify_database(db, write) else None
         except sqlite3.Error as error:
-            if getattr(error, "sqlite_errorcode", 0) & 0xFF in {sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED}:
+            primary_code = getattr(error, "sqlite_errorcode", 0) & 0xFF
+            if primary_code in {sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED}:
                 raise ContractError("WORK_BUSY: retry the same operation once the local store is available") from error
             raise ContractError("WORK_STORE: the local store could not be verified or recovered") from error
         except OSError as error:

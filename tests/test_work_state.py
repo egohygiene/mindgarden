@@ -1,5 +1,8 @@
 """Exercise private coordination through independently invoked local commands."""
 
+# Ruff permits the source-tree imports below for standalone discovery.
+# ruff: noqa: E402
+
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
