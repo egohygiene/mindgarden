@@ -1,10 +1,15 @@
 """Append-only private move/merge authority, reference and rollback proofs."""
 
 from copy import deepcopy
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import json
 import os
 from pathlib import Path
+from select import select
 import shutil
+import signal
+import subprocess
 import sys
 import unittest
 from unittest.mock import patch
@@ -13,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 
 from mindgarden.application.bindings import LocalBindings, garden_fingerprint
 from mindgarden.application.curation import apply_curation, build_curation_plan
+from mindgarden.application.evidence import resolve_evidence
 from mindgarden.application.ingestion import apply_ingestion
 from mindgarden.application.query import QueryContext
 from mindgarden.application.retrieval import search_payload
@@ -24,8 +30,55 @@ from mindgarden.domain.routing_transitions import canonical_reference, retired_r
 from mindgarden.domain.validation import ContractError
 from mindgarden.domain.garden import inspect_garden
 from mindgarden.application.storage import content_resolver
+from mindgarden.interfaces.cli import main
 from tests import test_source_adapters as fixtures
 from tests.support_v1 import TIME, add_knowledge, create_garden, reference, write_json, write_session
+
+
+PAUSE_ROUTE = r'''
+from contextlib import contextmanager
+from pathlib import Path
+import signal
+import sys
+from unittest.mock import patch
+
+from mindgarden.application import transactions
+from mindgarden.application.bindings import LocalBindings
+from mindgarden.application.routing_lifecycle import build_transition_plan
+
+phase, config, request, digest = sys.argv[1:]
+write_journal = transactions.atomic_journal
+open_stream = transactions.os.fdopen
+opened = 0
+
+def wait_for_termination():
+    print("ready", flush=True)
+    signal.pause()
+    raise AssertionError("expected termination")
+
+def interrupt_before_prepared(path, document):
+    if phase == "before-prepared" and document["state"] == "prepared":
+        wait_for_termination()
+    return write_journal(path, document)
+
+@contextmanager
+def interrupt_second_marker(descriptor, mode, **options):
+    global opened
+    if mode == "wb":
+        opened += 1
+    with open_stream(descriptor, mode, **options) as stream:
+        if phase == "during-lock" and mode == "wb" and opened == 3:
+            stream.write(b'{\n  "plan_sha')
+            stream.flush()
+            wait_for_termination()
+        yield stream
+
+plan = build_transition_plan(LocalBindings.load(Path(config)), Path(request))
+with patch.object(transactions, "atomic_journal", interrupt_before_prepared), patch.object(
+    transactions.os, "fdopen", interrupt_second_marker
+):
+    plan.apply(digest)
+'''
 
 
 class RoutingLifecycleTests(unittest.TestCase):
@@ -50,6 +103,79 @@ class RoutingLifecycleTests(unittest.TestCase):
     def plan(self):
         write_json(self.request_path, self.request)
         return build_transition_plan(self.bindings, self.request_path)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux routing process termination checkpoint")
+    def test_process_termination_during_lock_and_before_prepared_recovers_exact_move(self):
+        plan = self.plan()
+        journal = journal_path(self.bindings, plan.digest)
+        canonical = self.workspace / ".garden/knowledge/synthetic-prompt.json"
+        original = canonical.read_bytes()
+        vault = self.vault.audit()
+        roots = [self.bindings.garden(garden)["root"] for garden in sorted(self.bindings.gardens)]
+        before = {root: garden_fingerprint(root) for root in roots}
+        recovery = ["route", "--local-config", str(self.configuration), "--recover", "--plan-digest", plan.digest]
+        unrelated = self.workspace / ".mindgarden-route-stage-unrelated"
+        unrelated.mkdir()
+        canary = unrelated / "keep.txt"
+        canary.write_bytes(b"Unrelated fictional data.\n")
+
+        for phase in ("during-lock", "before-prepared"):
+            with self.subTest(phase=phase):
+                arguments = [sys.executable, "-B", "-c", PAUSE_ROUTE, phase, str(self.configuration),
+                             str(self.request_path), plan.digest]
+                with subprocess.Popen(
+                    arguments, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    env={"PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")},
+                ) as worker:
+                    try:
+                        readable, _, _ = select([worker.stdout], [], [], 30)
+                        self.assertTrue(readable, "routing worker did not reach the interruption point")
+                        if worker.stdout.readline() != b"ready\n":
+                            _stdout, stderr = worker.communicate(timeout=5)
+                            self.fail(stderr.decode())
+                        pending = journal.read_bytes()
+                        self.assertEqual(json.loads(pending)["state"], "staging")
+                        with redirect_stderr(StringIO()) as diagnostics:
+                            self.assertEqual(main(recovery), 3)
+                        self.assertIn("RECOVERY_BUSY", diagnostics.getvalue())
+                        self.assertEqual(journal.read_bytes(), pending)
+                    finally:
+                        if worker.poll() is None:
+                            worker.kill()
+                    self.assertEqual(worker.wait(timeout=10), -signal.SIGKILL)
+
+                self.assertEqual({root: garden_fingerprint(root) for root in roots}, before)
+                self.assertTrue(any((root / ".mindgarden-write.lock").exists() for root in roots))
+                if phase == "before-prepared":
+                    canonical.write_bytes(original + b"\n")
+                    with redirect_stderr(StringIO()) as diagnostics:
+                        self.assertEqual(main(recovery), 3)
+                    self.assertIn("RECOVERY_CHANGED", diagnostics.getvalue())
+                    self.assertEqual(journal.read_bytes(), pending)
+                    canonical.write_bytes(original)
+
+                with redirect_stdout(StringIO()) as output:
+                    self.assertEqual(main(recovery), 0)
+                self.assertEqual(json.loads(output.getvalue())["state"], "rolled-back")
+                self.assertEqual({root: garden_fingerprint(root) for root in roots}, before)
+                self.assertFalse(journal.exists())
+                for root in roots:
+                    self.assertFalse((root / ".mindgarden-write.lock").exists())
+                    self.assertEqual(set(root.glob(".mindgarden-route-*")) - {unrelated}, set())
+                self.assertEqual(canary.read_bytes(), b"Unrelated fictional data.\n")
+
+        self.assertEqual(self.plan().digest, plan.digest)
+        self.assertTrue(plan.apply(plan.digest))
+        self.assertFalse(plan.apply(plan.digest))
+        self.assertEqual(canonical.read_bytes(), original)
+        self.assertEqual(self.vault.audit(), vault)
+        session = self.root / "recovered-session.json"
+        write_session(session, self.configuration)
+        context = QueryContext.load(self.configuration, session)
+        [home] = search_payload(context, "evidence")["results"]
+        self.assertEqual((home["reference"]["garden"], home["reference"]["id"]), ("other-garden", "moved-prompt"))
+        self.assertEqual(home["sources"], self.evidence)
+        self.assertIn("Keep exact evidence.", resolve_evidence(context, **self.evidence[0])["text"])
 
     def test_move_preserves_originals_aliases_and_one_searchable_home(self):
         before = {p:p.read_bytes() for p in (self.workspace / ".garden").rglob("*") if p.is_file()}
@@ -157,7 +283,7 @@ class RoutingLifecycleTests(unittest.TestCase):
         plan = self.plan()
         with (
             patch(
-                "mindgarden.application.transactions.recover_routing",
+                "mindgarden.application.transactions._recover_routing",
                 side_effect=OSError("Synthetic interruption before committed cleanup"),
             ),
             self.assertRaises(OSError),
@@ -275,8 +401,17 @@ class RoutingLifecycleTests(unittest.TestCase):
         ):
             plan.apply(plan.digest)
         journal = journal_path(self.bindings, plan.digest)
+        # The pre-existing v1 pending journal and lock format still recovers.
+        pending = json.loads(journal.read_bytes())
+        pending["schema"] = "mindgarden.routing-journal/v1"
+        pending.pop("token")
+        write_json(journal, pending)
+        for item in pending["entries"]:
+            target = self.bindings.garden(item["garden"])["root"]
+            write_json(target / ".mindgarden-write.lock", {
+                "schema": "mindgarden.routing-lock/v1", "plan_sha256": plan.digest,
+            })
         pending_bytes = journal.read_bytes()
-        pending = json.loads(pending_bytes)
         self.assertEqual(pending["state"], "selecting")
         entry = pending["entries"][0]
         root = self.bindings.garden(entry["garden"])["root"]
