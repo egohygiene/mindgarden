@@ -64,7 +64,8 @@ The canonical Garden fingerprint stays unchanged during pauses and reads.
 ## Small matched-task trial
 
 The [trial kit](resume-matched-task-kit.md) supplies both participant cards,
-matched interruption exercises, an answer key, and a private observation sheet.
+matched interruption exercises, an answer key, a private observation sheet
+and an [offline comparison](resume-matched-task-kit.md#compare-the-rounds-locally).
 
 Run the pilot only with volunteers. Pair the caption and label proofing tasks
 from the fictional fixture. Give each the same structure and time limits. Have

@@ -7,7 +7,7 @@ repository:
   continuity_path: CONTINUITY.md
 document:
   status: active
-  updated_at: '2027-01-01T03:05:34+00:00'
+  updated_at: '2027-01-01T03:08:54+00:00'
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
@@ -17,6 +17,7 @@ scope:
   includes: &id001
   - 'Query already-reviewed canonical links and shared support with exact authorized evidence for
     #205.'
+  - 'Compare matched return-plan rounds without retaining participant details for #208.'
   excludes: &id002
   - Owner-selected store population and live relationship discovery.
   - Human trial outcomes, cognitive claims and adoption in Studio.
@@ -46,7 +47,8 @@ work:
     kind: action
     id: review-mindgarden-sprint
     readiness: ready
-    description: Validate the restored synthetic store, then compare the two return-plan conditions.
+    description: Verify the offline Codex package lifecycle with a disposable host and the same reviewed
+      skill.
     references:
     - https://github.com/egohygiene/mindgarden/issues/205
     - https://github.com/egohygiene/mindgarden/issues/208
@@ -60,7 +62,7 @@ state:
   base:
     ref: refs/heads/main
     revision: 14eac6084a5ad6d7a99a67dee236ce73a8e89d19
-    verified_at: '2027-01-01T03:05:34+00:00'
+    verified_at: '2027-01-01T03:08:54+00:00'
   candidate:
     branch: codex/mindgarden-205-208-211
     revision: null
@@ -68,7 +70,7 @@ state:
     handoff_state: in-progress
   live:
     status: verified
-    observed_at: '2027-01-01T03:05:34+00:00'
+    observed_at: '2027-01-01T03:08:54+00:00'
     default_branch_revision: 14eac6084a5ad6d7a99a67dee236ce73a8e89d19
     issue_state: open
     pull_request_state: not-applicable
@@ -76,7 +78,7 @@ state:
   parallel_changes: []
 review:
   status: partial
-  reviewed_at: '2027-01-01T03:05:34+00:00'
+  reviewed_at: '2027-01-01T03:08:54+00:00'
   reviewed_by: Codex
   evidence:
   - command: PYTHONPATH=src python -B -m unittest tests.test_domain_links tests.test_v1_retrieval
@@ -84,7 +86,12 @@ review:
     outcome: passed
     notes: Direct, shared, hidden, rejected, changed, moved and revoked fixtures passed on Python
       3.12 and 3.13.
-    observed_at: '2027-01-01T03:05:34+00:00'
+    observed_at: '2027-01-01T03:08:54+00:00'
+  - command: PYTHONPATH=src python -B -m unittest experiments.resume_checkpoint.test_compare experiments.resume_checkpoint.test_run
+    outcome: passed
+    notes: Offline paired comparisons and checkpoint exercises on synthetic inputs passed on Python
+      3.12 and 3.13.
+    observed_at: '2027-01-01T03:08:54+00:00'
   environment_limitations: *id002
 privacy:
   classification: public-repository
@@ -104,9 +111,10 @@ privacy:
 # Mindgarden continuity
 
 - Query already-reviewed canonical links and shared support with exact authorized evidence for #205.
+- Compare matched return-plan rounds without retaining participant details for #208.
 
 ## Resume
 
-Validate the restored synthetic store, then compare the two return-plan conditions.
+Verify the offline Codex package lifecycle with a disposable host and the same reviewed skill.
 
 The [closeout checklist](https://github.com/egohygiene/mindgarden/issues/213) and [coverage ledger](docs/open-issue-coverage.md) preserve the earlier gates.

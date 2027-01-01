@@ -100,3 +100,59 @@ withdrawals, missing ratings, and null or adverse comparisons. The kit
 standardizes the tasks. A voluntary trial is still needed to determine
 whether the plan helps enough to adopt it, needs revision, or should be
 parked. [Issue #208](https://github.com/egohygiene/mindgarden/issues/208)
+
+## Compare the rounds locally
+
+Use one numbered pair per volunteer. Keep both the sheet and its summary
+private. Small groups can be identifiable even without names. The reader
+accepts the exact header above and up to 256 KiB of ASCII CSV on standard
+input. It writes only a summary to standard output.
+
+- Set `condition` to `ordinary` or `plan` according to the assigned order,
+  even after a skip. Use 0 or 1 for `skipped` and `returned_correctly`.
+  A skip belongs to the plan round only.
+- Use the same positive whole-second deadline in both rounds, up to 3600.
+  Times accept up to three decimal places. Enter interruption attempts and
+  correct answers as counts from 0 to 6. Leave missing ratings, times,
+  wrong turns and reconstruction counts empty. A zero means observed zero.
+- Omit both rows for a withdrawal. Supply only the total number withdrawn
+  with `--withdrawn-pairs`, which defaults to zero. A retained pair with only
+  one round counts as incomplete. Keep that row only with permission.
+
+Run from the checkout with the private sheet outside Git.
+
+```sh
+python3.12 -B -m experiments.resume_checkpoint.compare < "$private_sheet"
+```
+
+The summary separates deadlines. Each measure uses only pairs with both
+observations. Inspect `pairs` and `missing_pairs` for each measure, as well as
+order balance and incomplete pairs. The difference is the median of each
+participant’s plan value minus their ordinary value. Lower attention ratings,
+times, costs and error counts are better. Higher interruption accuracy and
+return success are better. Accuracy is correct divided by attempted, with
+differences in percentage points. Zero attempts have no accuracy value.
+Review the attempted and correct counts alongside the percentage.
+
+Timeout and skip totals include every retained round, including incomplete
+pairs. Paired speed uses two successful timed returns. Look at timeouts
+before interpreting that subset. Include unchanged and worse results.
+
+### How to interpret a mixed comparison
+
+One **invented software test** has a skipped plan, attention rated 3 in both
+rounds, four correct answers out of six under the plan and five out of six
+under ordinary return. The summary shows unchanged attention and a 16.667
+percentage point drop in accuracy. The return was 11 seconds faster and
+leaving took 3.5 seconds longer. These numbers exercise the calculation.
+They say nothing about a volunteer or a cognitive effect.
+
+**Park persistent Studio checkpoints pending voluntary evidence.** Keep the existing optional [tab-only action](../studio-workspace.md).
+If attention and interruption accuracy improve enough to justify the cost
+and the privacy checks pass, try prefilling the selected reviewed note in
+that control. Revise a disruptive prompt before testing again. If results
+are null or adverse, retain the ordinary workflow. A faster return alone
+does not answer the primary question.
+
+Reproduce the software checks with
+`PYTHONPATH=src python -B -m unittest experiments.resume_checkpoint.test_compare experiments.resume_checkpoint.test_run`.
