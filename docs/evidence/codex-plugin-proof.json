@@ -1,0 +1,18 @@
+{
+  "account_checked": false,
+  "codex_version": "0.159.0-alpha.3",
+  "disabled": true,
+  "exact_cached_files": true,
+  "manifest_sha256": "e33cf24cd16a4b541eaf2b976722cdb1a1f5a6ffa73e34a4baacee9f1080cf78",
+  "marketplace_sha256": "ff53e50e639baebf4458e42b8864ad7edd690c8ba066a5b98b84758adddd698c",
+  "model_calls": 0,
+  "plugin_version": "0.1.0",
+  "published": false,
+  "reenabled": true,
+  "removed": true,
+  "scope": "user",
+  "skill_invoked": false,
+  "skill_sha256": "fc7b190b2d56e1a642f7a35fe9c6b631d6b82a2ad89e39b696a82c48741c3ceb",
+  "status": "local-plugin-verified",
+  "visible_in_both_workspaces": true
+}

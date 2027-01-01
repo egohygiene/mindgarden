@@ -115,15 +115,74 @@ plan and account availability, runtime permissions, session revocation, and
 removal from that host. Select a disposable fictional workspace and verify
 approval and scope boundaries before authorizing any real content.
 
-The OpenAI packaging guide documents a root `plugin.json` and a bundled
-`skills/` component for a future shared package. After the private host
-trial, consider a skills-only manifest with skill version, source commit
-and exact skill checksum in its review evidence. Test marketplace add,
-disable and removal privately before any distribution decision. The local
-wheel and workspace rehearsal need no account or paid external services.
-Confirm actual ChatGPT/Codex host tier, workspace admin policy and connector
-permissions at test time. A host-connected app requires its own supported
-authorization and execution route. Keep hosted marketplace and rollout work
-under the separately approved release process.
-[Plugin packaging](https://developers.openai.com/plugins/build/plugins) ·
-[Host plugin setup](https://developers.openai.com/codex/plugins)
+## Private plugin rehearsal
+
+**Keep the workspace skill as the default.** On the tested Linux CLI, a
+marketplace plugin appears in every tested workspace under that Codex
+user. Use the plugin only when that wider instruction visibility is
+intended. Neither installation route grants access to a Garden.
+
+The [offline probe](../scripts/check_codex_plugin.py) composes a temporary
+local marketplace and a portable two-file package from the current engine
+version and the exact reviewed skill bytes. The root `plugin.json` uses
+[Agent Plugins 1.0.0](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json).
+The only other file is `skills/mindgarden-onboarding/SKILL.md`. There are
+no hooks, MCP servers, credentials, Garden contents or bundled executables.
+The existing CLI must already be available for the workflow.
+
+Read the [skill](../profiles/agent/mindgarden-onboarding/SKILL.md) and
+verify its digest. On Linux with Bubblewrap and the trusted standalone
+binary, reproduce the [receipt](evidence/codex-plugin-proof.json) from
+the checkout.
+
+```sh
+python3.12 -B -S scripts/check_codex_plugin.py \
+  --expected-version 0.159.0-alpha.3 \
+  --skill-sha256 fc7b190b2d56e1a642f7a35fe9c6b631d6b82a2ad89e39b696a82c48741c3ceb
+```
+
+For an installed wheel, use its interpreter with `-I` instead of `-S` and
+add `--require-installed`. Run the separate fictional CLI walkthrough
+above with that same interpreter. These two tests distinguish discovering
+the plugin from executing the five workflows manually.
+
+The probe uses fresh isolated processes, a shared disposable home and
+no network access. It verifies absence, adds the local marketplace,
+installs an exact version, compares the cached files byte for byte, and
+checks the namespaced skill in two independent workspace catalogs. It
+sets the disposable plugin configuration to disabled and re-enabled,
+checking fresh catalogs after each change. Finally it removes the plugin,
+checks cache removal and absence, and unregisters the marketplace.
+A blocked check exits with code 3. There is no fallback to the operator's
+home. The probe never starts a model turn.
+
+## Host and distribution decision
+
+The [packaging guide](https://developers.openai.com/plugins/build/plugins),
+[host guide](https://learn.chatgpt.com/docs/plugins) and
+[submission guide](https://developers.openai.com/plugins/deploy/submission)
+were checked on 2027-01-01. They distinguish local marketplaces from public
+directory review. The local experiment supports private testing only.
+Keep the following checks on [#213](https://github.com/egohygiene/mindgarden/issues/213).
+
+1. Select the signed-in host, version, account tier and workspace policy
+   before a voluntary fictional trial. Verify that local commands are
+   available. A plugin in one host need not exist on another. The manual
+   core has no paid service prerequisite. AI use depends on host access,
+   plan and limits. Connected apps require their own supported permissions.
+2. In a new session, explicitly invoke the skill, decline a proposed write
+   and check that the Garden stays unchanged. Review one fresh plan, approve
+   only that digest and verify the result. Revoke the Garden session and
+   confirm denial. Test an unavailable provider without granting new access.
+3. Disable and uninstall, restart, and verify absence in both workspaces.
+   Independently revoke any external connection used during the trial.
+   Verify ordinary CLI access with a fresh authorized session. Reinstall
+   only a previously reviewed bundle to roll back.
+4. Before private redistribution, review the exact source commit, matching
+   package version, skill and manifest digests, scope disclosure and host
+   evidence. Reissue a changed package under a new version. A public upload
+   would separately require a verified publishing identity, authorized
+   project role, listing, automated checks, review and a publication
+   decision. The submission guide currently excludes adding an MCP server
+   later to a published skills-only plugin. Revisit that choice before any
+   public submission. No upload, listing or publication is part of this test.
