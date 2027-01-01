@@ -131,6 +131,7 @@ class V1ContractTests(unittest.TestCase):
                 "index",
                 "search-results",
                 "graph",
+                "domain-links",
                 "backlinks",
                 "outbound-links",
                 "agent-entrypoint",

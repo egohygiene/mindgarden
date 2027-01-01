@@ -25,6 +25,14 @@ def record_key(reference: dict) -> str:
 
 def build_index(context: QueryContext, *, include_unreviewed: bool = False,
                 projection: str = "index", enforce_bytes: bool = True) -> dict:
+    index, _ = _index_with_synapses(context, include_unreviewed=include_unreviewed,
+                                   projection=projection, enforce_bytes=enforce_bytes)
+    return index
+
+
+def _index_with_synapses(context: QueryContext, *, include_unreviewed: bool,
+                         projection: str, enforce_bytes: bool) -> tuple[dict, list]:
+    """Keep evidence tied to its authorized edge, outside the disposable v1 index."""
     context.require(projection)
     snapshots = context.snapshots()
     records: dict[str, dict] = {}
@@ -111,6 +119,7 @@ def build_index(context: QueryContext, *, include_unreviewed: bool = False,
         record["qualifications"]["contradictions"] = [reference for reference in
             record["qualifications"]["contradictions"] if record_key(reference) in records]
     edges = []
+    synapses = []
     for garden_id, snapshot in sorted(snapshots.items()):
         for record in snapshot.records.values():
             if record["schema"] != "mindgarden.synapse/v1" or not context.allowed(garden_id, record):
@@ -128,6 +137,7 @@ def build_index(context: QueryContext, *, include_unreviewed: bool = False,
                 edges.append({"source": source, "target": target, "type": record["type"],
                               "directed": record["directed"], "review": record["review"],
                               "scope": edge_scope})
+                synapses.append((edges[-1], record, snapshot.hashes[record["id"]]))
                 scopes.append(edge_scope)
     for source, record in records.items():
         original = snapshots[record["garden"]].records[record["id"]]
@@ -158,7 +168,7 @@ def build_index(context: QueryContext, *, include_unreviewed: bool = False,
                          if key in snapshots],
               "records": [records[key] for key in sorted(records)], "edges": edges,
               "backlinks": backlinks}
-    return context.finalize(result, enforce_bytes=projection == "index" and enforce_bytes)
+    return context.finalize(result, enforce_bytes=projection == "index" and enforce_bytes), synapses
 
 
 def rank(index: dict, query: str) -> list[dict]:
@@ -226,6 +236,68 @@ def graph_payload(context: QueryContext, *, start: str | None = None,
             "inputs": index["inputs"], "nodes": nodes,
             "edges": [edge for edge in index["edges"]
                       if edge["source"] in selected and edge["target"] in selected]})
+
+
+def domain_links_payload(context: QueryContext, left: str, right: str, *,
+                         depth: int = 1, limit: int = 10) -> dict:
+    """Select existing cited synapses. A shared supporter never creates a third edge."""
+    if left == right or not all(isinstance(name, str) and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name)
+                                for name in (left, right)):
+        raise ContractError("QUERY_SELECTION: select two distinct domain identifiers")
+    if type(limit) is not int or limit < 1 or type(depth) is not int or depth < 1:
+        raise ContractError("QUERY_BUDGET: a direct relationship needs one hop and a positive limit")
+    context.require("evidence")
+    index, synapses = _index_with_synapses(context, include_unreviewed=False,
+                                          projection="graph", enforce_bytes=False)
+    records = {record_key(row["reference"]): row for row in index["records"]}
+    links = []
+    supporters = {}
+    allow_shared = min(depth, context.session["budgets"]["max_depth"]) >= 2
+    maximum = min(limit, context.session["budgets"]["max_results"])
+    for edge, record, digest in sorted(synapses, key=lambda item: record_key(item[1])):
+        source, target = records[edge["source"]], records[edge["target"]]
+        direct = ((left in source["domains"] and right in target["domains"])
+                  or (right in source["domains"] and left in target["domains"]))
+        supporting = (allow_shared and edge["type"] == "supports" and edge["directed"]
+                      and (left in target["domains"] or right in target["domains"]))
+        if not (direct or supporting):
+            continue
+        evidence = record["evidence"]
+        if not evidence or not all((item["source"].get("revision") or "").startswith("sha256:")
+                                   for item in evidence):
+            continue
+        origin = record.get("x-relationship-origin", "unspecified")
+        if origin not in ("explicit", "curated", "inferred", "unspecified"):
+            raise ContractError("QUERY_INTEGRITY: unsupported relationship origin")
+        link = {
+            **edge,
+            "relationship": artifact_reference(record["garden"], record["id"], digest),
+            "source": source["reference"], "target": target["reference"],
+            "origin": origin, "confidence": record["confidence"], "status": record["status"],
+            "evidence": evidence,
+        }
+        if direct:
+            links.append(link)
+        elif supporting:
+            sides = supporters.setdefault(edge["source"], {left: {}, right: {}})
+            for domain in (left, right):
+                if domain in target["domains"]:
+                    sides[domain].setdefault(edge["target"], link)
+        if len(links) == maximum:
+            break
+    shared = []
+    for _, sides in sorted(supporters.items()):
+        if len(links) + 2 * (len(shared) + 1) > maximum:
+            break
+        # One witness per supporter. A single multi-domain target is not a pair.
+        pair = next(({"left": a, "right": b}
+                     for key, a in sides[left].items() for other, b in sides[right].items()
+                     if key != other), None)
+        if pair:
+            shared.append(pair)
+    return context.finalize({"schema": "mindgarden.domain-links/v1", "scope": index["scope"],
+                             "policy": index["policy"], "inputs": index["inputs"],
+                             "links": links, "shared_support": shared})
 
 
 def backlinks_payload(context: QueryContext, target: str) -> dict:
@@ -444,6 +516,9 @@ def run_projection(arguments: Namespace, operation: str) -> int:
     elif operation == "search":
         content = canonical_json(search_payload(context, arguments.query, limit=arguments.limit,
                                                include_unreviewed=arguments.include_unreviewed))
+    elif operation == "graph" and arguments.between_domains:
+        content = canonical_json(domain_links_payload(context, *arguments.between_domains,
+                                                     depth=arguments.max_depth, limit=arguments.limit))
     elif operation == "graph":
         content = canonical_json(graph_payload(context, start=arguments.start, depth=arguments.max_depth,
                                               limit=arguments.limit))

@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 from mindgarden.domain.contracts import canonical_json
+from tests.consultation_fixture import cli
 from tests.store_resync_fixture import run_demo
 
 
@@ -24,6 +25,15 @@ class StoreResyncTests(unittest.TestCase):
             self.assertEqual(report["parity"]["refreshed_vs_clean_rebuild"], "byte-identical-JSON-and-logical-backup")
             self.assertTrue((root / "capture-1/capture.zip").is_file())
             self.assertTrue((root / "capture-2/capture.zip").is_file())
+            # The link has its own citation, independent of the two endpoint sources.
+            args = ["graph", "--between-domains", "financial-records", "business-records",
+                    "--scope", str(root / "refreshed-session.json"), "--local-config"]
+            restored = cli([*args, str(root / "clean-bindings.json")])
+            self.assertEqual(restored, cli([*args, str(root / "bindings.json")]))
+            [link] = restored["links"]
+            self.assertEqual(link["relationship"]["id"], "authored-cross-domain-link")
+            self.assertEqual(link["origin"], "unspecified")
+            self.assertTrue(link["evidence"][0]["content_sha256"])
 
     def test_report_is_portable_and_reproducible_across_workspace_locations(self):
         with TemporaryDirectory() as temporary:

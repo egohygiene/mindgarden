@@ -124,3 +124,42 @@ never-exportable contributions before body reads, inheritance and public
 revision calculation. Public visibility alone never supplies export authority.
 Descriptors/catalogs do not grant session or tool authority, and retrieval still
 requires explicit authorized canonical inputs. No remote query API is advertised.
+
+## What connects two domains?
+
+Use an existing scoped session with both `graph` and `evidence` grants. For
+example, a fictional expense and a lighting project may both cite one receipt.
+
+```sh
+mindgarden graph --local-config "$bindings" --scope "$session" \
+  --between-domains finance projects --max-depth 2 --limit 10
+```
+
+`links` contains direct active, approved synapses in either direction. At
+depth two, `shared_support` can also show one example per common supporter.
+Follow the two directed `supports` links from the same reviewed record to
+distinct targets. They explain the connection without asserting that the
+targets are related in any other way. Direct links come first. Each pair
+uses two places in the result budget and an incomplete pair is omitted.
+Higher depths have the same meaning as two. The session can cap both depth
+and results. Use `--start` separately for ordinary graph traversal.
+
+The [response contract](../contracts/v1/domain-links.schema.json) keeps the
+canonical direction, revision-pinned endpoints and relationship, review time,
+confidence, effective scope and the synapse's own exact source locators and
+digests. Only links with nonempty SHA-256-pinned evidence qualify. The
+optional synapse field `x-relationship-origin` distinguishes `explicit`,
+`curated` and `inferred`. Missing provenance reads as `unspecified`.
+Approval of an inference preserves its origin. Treat it as a reviewed
+interpretation. Review time and observation time are separate, and this
+query supplies only the recorded review time.
+
+The command filters the current authorized graph in memory. It never
+generates a candidate, opens unselected stores, or changes canonical records
+or caches. A missing result means no match in this bounded view. An expired,
+revoked or stale session requires renewed authority. Existing `graph` and
+SQLite formats stay unchanged. The [store resync proof](store-resync-checkpoint.md)
+uses a separate citation for the reviewed link and verifies the same answer
+after clean recovery. [#205](https://github.com/egohygiene/mindgarden/issues/205)
+keeps discovery, observation history, and live ingestion behind the private
+setup and review steps.
