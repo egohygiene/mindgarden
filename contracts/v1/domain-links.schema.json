@@ -28,7 +28,7 @@
       "items": {
         "type": "object",
         "required": ["relationship", "source", "target", "type", "directed", "origin",
-                     "confidence", "scope", "status", "review", "evidence"],
+                     "observed_at", "confidence", "scope", "status", "review", "evidence"],
         "properties": {
           "relationship": {"$ref": "#/$defs/pinned"},
           "source": {"$ref": "#/$defs/pinned"},
@@ -36,6 +36,12 @@
           "type": {"$ref": "urn:egohygiene:mindgarden:synapse:v1#/properties/type"},
           "directed": {"type": "boolean"},
           "origin": {"enum": ["explicit", "curated", "inferred", "unspecified"]},
+          "observed_at": {
+            "anyOf": [
+              {"type": "null"},
+              {"type": "string", "format": "date-time", "maxLength": 40}
+            ]
+          },
           "confidence": {"$ref": "urn:egohygiene:mindgarden:common:v1#/$defs/confidence"},
           "scope": {"$ref": "urn:egohygiene:mindgarden:scope:v1"},
           "status": {"const": "active"},

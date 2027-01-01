@@ -33,6 +33,7 @@ class StoreResyncTests(unittest.TestCase):
             [link] = restored["links"]
             self.assertEqual(link["relationship"]["id"], "authored-cross-domain-link")
             self.assertEqual(link["origin"], "unspecified")
+            self.assertIsNone(link["observed_at"])
             self.assertTrue(link["evidence"][0]["content_sha256"])
 
     def test_report_is_portable_and_reproducible_across_workspace_locations(self):

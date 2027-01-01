@@ -111,6 +111,30 @@ class DomainLinksTests(unittest.TestCase):
         bad["links"][0]["evidence"][0]["source"]["revision"] = None
         self.assertTrue(ContractRegistry().errors(bad, "domain-links"))
 
+    def test_review_preserves_inference_and_observation_time_and_rejects_invalid_metadata(
+        self,
+    ):
+        edge = read_object(self.edge)
+        self.assertIsNone(self.query()["links"][0]["observed_at"])
+        edge["x-relationship-origin"] = "inferred"
+        edge["x-relationship-observed-at"] = "2026-10-01T08:00:00Z"
+        edge["x-unrelated"] = "private-extra-field"
+        write_json(self.edge, edge)
+        self.renew()
+        [link] = self.query()["links"]
+        self.assertEqual(link["origin"], "inferred")
+        self.assertEqual(link["observed_at"], edge["x-relationship-observed-at"])
+        self.assertNotEqual(link["observed_at"], link["review"]["reviewed_at"])
+        self.assertNotIn(b"private-extra-field", canonical_json(link))
+        self.renew(budgets={**self.context.session["budgets"], "max_output_bytes": 256})
+        with self.assertRaisesRegex(ContractError, "QUERY_BUDGET"):
+            self.query()
+        for field in ("x-relationship-origin", "x-relationship-observed-at"):
+            write_json(self.edge, {**edge, field: "invalid-private-field"})
+            self.renew()
+            with self.assertRaisesRegex(ContractError, "QUERY_INTEGRITY"):
+                self.query()
+
     def test_shared_support_needs_distinct_authorized_targets_and_two_hops(self):
         result = self.query("finance", "projects", depth=2)
         self.assertEqual(ContractRegistry().errors(result, "domain-links"), [])

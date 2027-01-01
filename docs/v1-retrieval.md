@@ -149,10 +149,11 @@ canonical direction, revision-pinned endpoints and relationship, review time,
 confidence, effective scope and the synapse's own exact source locators and
 digests. Only links with nonempty SHA-256-pinned evidence qualify. The
 optional synapse field `x-relationship-origin` distinguishes `explicit`,
-`curated` and `inferred`. Missing provenance reads as `unspecified`.
-Approval of an inference preserves its origin. Treat it as a reviewed
-interpretation. Review time and observation time are separate, and this
-query supplies only the recorded review time.
+`curated` and `inferred`. Approval of an inference preserves its origin.
+Treat it as a reviewed interpretation. Use `x-relationship-observed-at`
+for the time of observation with an explicit time zone. If those fields
+are missing, the result reports `unspecified` for origin and `null` for
+observation time. The separate review timestamp stays in `review`.
 
 The command filters the current authorized graph in memory. It never
 generates a candidate, opens unselected stores, or changes canonical records

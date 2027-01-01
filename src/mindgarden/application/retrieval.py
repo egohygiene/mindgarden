@@ -266,14 +266,13 @@ def domain_links_payload(context: QueryContext, left: str, right: str, *,
         if not evidence or not all((item["source"].get("revision") or "").startswith("sha256:")
                                    for item in evidence):
             continue
-        origin = record.get("x-relationship-origin", "unspecified")
-        if origin not in ("explicit", "curated", "inferred", "unspecified"):
-            raise ContractError("QUERY_INTEGRITY: unsupported relationship origin")
         link = {
             **edge,
             "relationship": artifact_reference(record["garden"], record["id"], digest),
             "source": source["reference"], "target": target["reference"],
-            "origin": origin, "confidence": record["confidence"], "status": record["status"],
+            "origin": record.get("x-relationship-origin", "unspecified"),
+            "observed_at": record.get("x-relationship-observed-at"),
+            "confidence": record["confidence"], "status": record["status"],
             "evidence": evidence,
         }
         if direct:
@@ -295,9 +294,13 @@ def domain_links_payload(context: QueryContext, left: str, right: str, *,
                      if key != other), None)
         if pair:
             shared.append(pair)
-    return context.finalize({"schema": "mindgarden.domain-links/v1", "scope": index["scope"],
-                             "policy": index["policy"], "inputs": index["inputs"],
-                             "links": links, "shared_support": shared})
+    result = {"schema": "mindgarden.domain-links/v1", "scope": index["scope"],
+              "policy": index["policy"], "inputs": index["inputs"],
+              "links": links, "shared_support": shared}
+    # Synapse extensions are open-ended. Only emit the two typed provenance fields.
+    if ContractRegistry().errors(result, "domain-links"):
+        raise ContractError("QUERY_INTEGRITY: relationship provenance failed validation")
+    return context.finalize(result)
 
 
 def backlinks_payload(context: QueryContext, target: str) -> dict:
