@@ -17,3 +17,29 @@ Mindcap bookmark capture plugin against its committed synthetic profiles, export
 two independent observations and verifies equal normalized content through the
 same adapter. Its temporary originals remain private. The ordinary engine tests
 and CLI do not import Mindcap or require its dependencies.
+
+## GitHub activity chain
+
+[Mindcap draft #50](https://github.com/egohygiene/mindcap/pull/50)
+generated `github-1.zip`, `github-2.zip` and `github-3.zip` at
+[`ed66c80`](https://github.com/egohygiene/mindcap/tree/ed66c80e554d68704a859056d5c7dd786b34cff7).
+The generator uses invented responses, fixed capture times, the GitHub
+strategy and the ordinary storage verifier. It covers a transfer, a new
+commit, a merged PR, a closed issue and an unavailable tag listing.
+The v1 schema checksum above is unchanged. The experimental unit profile is
+`github-work-history/v1`.
+
+To reproduce from that exact Mindcap checkout with dependencies installed,
+create a new directory and compare the three packages byte for byte.
+
+```sh
+umask 077
+fixtures="$(mktemp -d)"
+python tests/github_history_fixture.py "$fixtures" "$(git rev-parse HEAD)"
+for n in 1 2 3; do
+  cmp "$fixtures/github-$n.zip" "$mindgarden/tests/fixtures/captured-source/github-$n.zip"
+done
+```
+
+Set `mindgarden` to this checkout's absolute path. Ordinary tests use only
+these synthetic bytes, with no dependency on a Mindcap installation.
