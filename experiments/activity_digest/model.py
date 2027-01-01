@@ -1,11 +1,8 @@
-"""Scoped, fictional activity observations over the existing replay model."""
+"""Scoped activity observations over the existing replay model."""
 
+import re
 from dataclasses import asdict, dataclass
 from datetime import datetime
-import re
-
-from mindgarden.domain.contracts import canonical_json, digest_bytes, strict_json
-from mindgarden.domain.scope import inherit_scope, local_scope
 
 from experiments.incremental_updates.compaction import (
     Checkpoint,
@@ -23,7 +20,8 @@ from experiments.incremental_updates.model import (
     event_identity,
     revision_for,
 )
-
+from mindgarden.domain.contracts import canonical_json, digest_bytes, strict_json
+from mindgarden.domain.scope import inherit_scope, local_scope
 
 WRITER = "fictional-activity-projection"
 LOCAL_VISIBILITIES = frozenset({"public", "organization", "personal"})
@@ -45,15 +43,23 @@ class Observation:
     observed_at: str
     represented_revision: str
     number: int | None = None
+    citation: Evidence | None = None
+
+    def fields(self) -> dict:
+        row = asdict(self)
+        del row["citation"]
+        return row
 
     @property
     def key(self) -> str:
         return f"{self.repository}/{self.kind}/{self.id}"
 
     def source_bytes(self) -> bytes:
-        return canonical_json(asdict(self))
+        return canonical_json(self.fields())
 
     def evidence(self) -> Evidence:
+        if self.citation is not None:
+            return self.citation
         digest = digest_bytes(self.source_bytes())
         return Evidence(
             f"fictional-work-history:{self.key}", f"sha256:{digest}", "artifact", digest
@@ -65,6 +71,11 @@ class Grant:
     consumer: str
     repositories: frozenset[str]
     visibility: str
+    garden: str | None = None
+
+    @property
+    def writer(self) -> str:
+        return WRITER if self.garden is None else "captured-activity-projection"
 
     def binding(self) -> str:
         if (
@@ -79,6 +90,7 @@ class Grant:
             canonical_json(
                 {
                     "consumer": self.consumer,
+                    **({"garden": self.garden} if self.garden is not None else {}),
                     "repositories": sorted(self.repositories),
                     "scope": _output_scope(self.visibility),
                 }
@@ -159,9 +171,9 @@ def _record(observation: Observation) -> dict:
             and (type(observation.number) is not int or observation.number < 1)
         )
     ):
-        raise ValueError("Invalid fictional activity observation.")
+        raise ValueError("Invalid activity observation.")
     datetime.fromisoformat(observation.observed_at)
-    row = asdict(observation)
+    row = observation.fields()
     row["evidence"] = asdict(observation.evidence())
     return row
 
@@ -188,13 +200,18 @@ def _effective_visibility(labels: set[str]) -> str:
 
 
 def _selected_rows(captures: tuple[tuple[Observation, ...], ...], grant: Grant):
+    invalid = (
+        "Invalid capture identity."
+        if grant.garden
+        else "Invalid fictional capture identity."
+    )
     requirements = {}
     selected = []
     for capture in captures:
         selected_capture = []
         for row in capture:
             if not isinstance(row, Observation):
-                raise ValueError("Invalid fictional capture identity.")
+                raise TypeError(invalid)
             if (
                 not isinstance(row.repository, str)
                 or row.repository not in grant.repositories
@@ -226,11 +243,11 @@ def _selected_rows(captures: tuple[tuple[Observation, ...], ...], grant: Grant):
                     )
                     in allowed
                 ):
-                    raise ValueError("Invalid fictional capture identity.")
+                    raise ValueError(invalid)
                 continue
             if row.key in permitted:
                 if row.key in rows:
-                    raise ValueError("Invalid fictional capture identity.")
+                    raise ValueError(invalid)
                 rows[row.key] = row
         scoped.append(sorted(rows.values(), key=lambda row: row.key))
     return permitted, scoped
@@ -246,11 +263,13 @@ def read_activity(
         raise PermissionError("Current digest grant is unavailable.")
     scope = grant.binding()
     permitted, scoped_captures = _selected_rows(captures, grant)
-    writer = Writer(WRITER, scope, frozenset(permitted))
+    writer = Writer(grant.writer, scope, frozenset(permitted))
     store = Store(scope, (writer,))
     latest = {}
     for capture in scoped_captures:
         for observation in capture:
+            if (grant.garden is None) != (observation.citation is None):
+                raise ValueError("Activity evidence does not match its grant.")
             row = _record(observation)
             row["visibility"] = permitted[observation.key]
             value = canonical_json(row).decode("utf-8")

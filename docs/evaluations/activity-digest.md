@@ -55,19 +55,99 @@ The `artifact` selector reopens the canonical bytes of the corresponding
 authored observation. The digest displays observed work history. Durable
 interpretations remain subject to the Garden's ordinary review path.
 
-## Before a production handoff
+## Read a verified Mindcap chain
 
-This experiment receives Python fixture observations. Its JSON output and
-source references are private, experimental projections. The upstream
-work-history handoff remains open. Obtain the accepted, verified Mindcap
-bundle contract before implementing real ingestion. Then qualify bundle
-lineage, captured coverage, provenance selectors, ordered revision gaps,
-and access changes with the existing session and storage boundaries. The
-current grant is supplied by the fixture. A live consumer needs the app's
-authenticated scoped session and lifecycle checks. The demo has no collector,
-GitHub credential handling, writeback, background synchronization, or
-publisher.
-[Mindcap #33](https://github.com/egohygiene/mindcap/issues/33) · [Remaining acceptance #213](https://github.com/egohygiene/mindgarden/issues/213)
+[Mindcap #50](https://github.com/egohygiene/mindcap/pull/50) produced
+[three synthetic packages](../../tests/fixtures/captured-source/README.md#github-activity-chain)
+with the existing v1 handoff. The source-checkout command below uses
+Mindgarden's vault, scoped session and exact source grants. Run the offline
+integration test with no GitHub credentials or Mindcap installation.
+
+```sh
+PYTHONPATH=src python -B -m unittest -v tests.test_activity_bundles
+```
+
+The test imports each package through the normal reviewed ingestion
+path, opens two reader sessions, verifies replay in separate processes
+and resolves each citation to its granted normalized bytes. It checks
+missing parents, a modified ZIP, lost grants, invalid cursor
+state, revocation during output, changed receipts and budget limits.
+
+### Operator inputs
+
+1. Review each `source.zip` and its producer independently. Use an
+   explicitly personal Garden and private vault. Use the existing v1
+   `ingest` plan and apply flow, with `--adapter captured-source-bundle`,
+   `--media-type application/vnd.mindcap.captured-source+zip` and
+   `--manifest-version 1`. Preserve the originals and the ordered
+   `capture-…` IDs from the plan's `files` entries under `sources/`.
+2. For the selected repository, review the plan's `inputs.normalized_sources`.
+   Copy each unique `source` reference for repository, issue and pull-request
+   members into a private `{"source_grants": [...]}` file. Include every
+   observed version in the chain. The reader checks the full source
+   identity and exact revision before showing a row. Commit, release and
+   tag units remain in the archive outside this projection.
+3. Issue an expiring read-only `mindgarden scope` session for this Garden.
+   Select `--projection assets --projection source-evidence`, personal
+   visibility, offline execution, never-exportable publication,
+   `--allowed-review-state unreviewed` for the original captures and
+   `--source-grants` for the reviewed reference file. Use distinct session
+   IDs for each reader. Refresh session revisions and grants after ingest.
+   The current session contract permits 128 exact grants. The experiment
+   accepts up to 64 ordered captures and caps output at 256,000 bytes
+   subject to any smaller session limits.
+
+Use a private directory for the responses. Set `config`, `session`, `garden`,
+`repository` (the stable `github-<id>`) and the capture IDs locally.
+Keep the previous baseline until verification succeeds.
+
+```sh
+umask 077
+work="$(cd "$(mktemp -d)" && pwd -P)"
+read_activity() {
+  PYTHONPATH=src python -B -m experiments.activity_digest.bundles \
+    --local-config "$config" --scope "$session" --garden-id "$garden" \
+    --repository "$repository" --capture "$first" "$@"
+}
+read_activity > "$work/initial.json"
+read_activity --capture "$second" --previous "$work/initial.json" \
+  > "$work/response.json"
+read_activity --capture "$second" --previous "$work/initial.json" \
+  --response "$work/response.json" > "$work/next.json"
+read_activity --capture "$second" > "$work/clean.json"
+cmp "$work/clean.json" "$work/next.json"
+```
+
+Repeat `--repository` and `--capture` to select additional chains in the
+same Garden. Supply the full lineage for each repository, oldest first.
+A missing parent requires restoring the chain or selecting a fresh
+authorized root. A changed or foreign cursor gets a current baseline.
+The consumer recomputes the response under current authority and compares
+replay with a fresh build before returning any bytes. The source ID,
+revision, locator and checksum on each row reopen the normalized artifact
+through `resolve_source_evidence` in the selected Garden. The response also records
+the latest capture ID, SHA-256, coverage, freshness and default branch head.
+
+### Measured reader transfer
+
+| Three-record fixture at capture 3 | Events | Canonical JSON bytes |
+| --- | ---: | ---: |
+| Fresh baseline | — | 3,429 |
+| From capture 1 | 5 | 12,318 |
+| From capture 2 | 2 | 5,673 |
+| Already current | 0 | 1,245 |
+
+Full receipts cost more than this small baseline when several rows
+change. Pass `--prefer-smaller` on both emission and verification to choose
+the smaller valid response automatically. The measurement excludes local
+vault reads. Each request verifies and rebuilds the selected journal.
+
+The profile remains a draft. The digest reports observations and never
+treats missing rows as deletions. No GitHub access, writeback, scheduling
+or publication occurs. Hosted identity, private downstream qualification,
+larger selections and final client adoption remain open in
+[Mindcap #33](https://github.com/egohygiene/mindcap/issues/33) and
+[Mindgarden #213](https://github.com/egohygiene/mindgarden/issues/213).
 
 ## Replay across two local reader processes
 
@@ -104,12 +184,12 @@ baseline. A rejected response yields a single shareable diagnostic and
 zero output bytes. Keep any earlier checkpoint until a replacement
 succeeds.
 
-The two process roles are fixture grants. Authenticated readers and live
-revocation still need the application integration described above. File
+The two process roles in this older demo are fixture grants. Use the
+verified chain above for local sessions and live revocation. File
 checks establish an owner-local boundary. Serialized digests carry
 consistency checks for the sample and depend on a trusted local source.
 The receiver's evidence references have exact locators and checksums. The
-upstream bundle will provide the source bytes for a production verifier.
+verified chain above adds a session-backed reader for the draft profile.
 
 ```sh
 PYTHONPATH=src python -B -m unittest -v experiments.activity_digest.test_handoff
