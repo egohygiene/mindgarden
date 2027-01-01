@@ -1,13 +1,19 @@
 """Owner-local SQLite revision checks and atomic operation receipts."""
 
-from contextlib import closing, contextmanager
-import os
-from pathlib import Path
-import sqlite3
+from __future__ import annotations
 
-from .registry_files import control_path, private_parent, verify_control_descriptor
+import os
+from contextlib import closing, contextmanager
+from pathlib import Path
+
+try:
+    import sqlite3
+except ImportError:  # The rest of the CLI also runs on minimal Python builds.
+    sqlite3 = None
+
 from ..domain.contracts import canonical_json, strict_json
 from ..domain.validation import ContractError
+from .registry_files import control_path, private_parent, verify_control_descriptor
 
 APPLICATION_ID = 0x4D475753
 
@@ -36,6 +42,8 @@ class WorkStateStore:
 
     @contextmanager
     def transaction(self, *, write: bool):
+        if sqlite3 is None:
+            raise ContractError("WORK_STORE: local work state requires SQLite support")
         try:
             path = control_path(self.path)
             if write:

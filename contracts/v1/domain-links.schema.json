@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:egohygiene:mindgarden:domain-links:v1",
+  "title": "Mindgarden reviewed domain links v1",
+  "type": "object",
+  "required": ["schema", "scope", "policy", "inputs", "links", "shared_support"],
+  "properties": {
+    "schema": {"const": "mindgarden.domain-links/v1"},
+    "scope": {"$ref": "urn:egohygiene:mindgarden:scope:v1"},
+    "policy": {"$ref": "urn:egohygiene:mindgarden:graph:v1#/properties/policy"},
+    "inputs": {"$ref": "urn:egohygiene:mindgarden:graph:v1#/properties/inputs"},
+    "shared_support": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "required": ["left", "right"],
+        "properties": {
+          "left": {"$ref": "#/$defs/support"},
+          "right": {"$ref": "#/$defs/support"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "links": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "required": ["relationship", "source", "target", "type", "directed", "origin",
+                     "observed_at", "confidence", "scope", "status", "review", "evidence"],
+        "properties": {
+          "relationship": {"$ref": "#/$defs/pinned"},
+          "source": {"$ref": "#/$defs/pinned"},
+          "target": {"$ref": "#/$defs/pinned"},
+          "type": {"$ref": "urn:egohygiene:mindgarden:synapse:v1#/properties/type"},
+          "directed": {"type": "boolean"},
+          "origin": {"enum": ["explicit", "curated", "inferred", "unspecified"]},
+          "observed_at": {
+            "anyOf": [
+              {"type": "null"},
+              {"type": "string", "format": "date-time", "maxLength": 40}
+            ]
+          },
+          "confidence": {"$ref": "urn:egohygiene:mindgarden:common:v1#/$defs/confidence"},
+          "scope": {"$ref": "urn:egohygiene:mindgarden:scope:v1"},
+          "status": {"const": "active"},
+          "review": {
+            "allOf": [
+              {"$ref": "urn:egohygiene:mindgarden:common:v1#/$defs/review"},
+              {"properties": {"state": {"const": "approved"}}}
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "allOf": [
+                {"$ref": "urn:egohygiene:mindgarden:common:v1#/$defs/sourceLocator"},
+                {"properties": {"source": {"$ref": "#/$defs/pinned"}}}
+              ]
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "support": {
+      "allOf": [
+        {"$ref": "#/properties/links/items"},
+        {"properties": {"type": {"const": "supports"}, "directed": {"const": true}}}
+      ]
+    },
+    "pinned": {
+      "allOf": [
+        {"$ref": "urn:egohygiene:mindgarden:common:v1#/$defs/artifactReference"},
+        {"required": ["revision"], "properties": {"revision": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}}}
+      ]
+    }
+  }
+}

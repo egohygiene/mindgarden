@@ -229,6 +229,16 @@ class QueryStoreTests(unittest.TestCase):
         from mindgarden import __version__
 
         self.assertIn("mindgarden " + __version__, result.stdout)
+        from mindgarden.adapters.work_state_sqlite import WorkStateStore
+
+        target = self.root / "unavailable.sqlite3"
+        with (
+            patch("mindgarden.adapters.work_state_sqlite.sqlite3", None),
+            self.assertRaisesRegex(ContractError, "WORK_STORE"),
+            WorkStateStore(target, "synthetic-garden").transaction(write=True),
+        ):
+            self.fail("Opened an unsupported work store")
+        self.assertFalse(target.exists())
         with patch("mindgarden.adapters.sqlite_query.sqlite3", None):
             self.assertFalse(capabilities()["lexical"])
             with self.assertRaisesRegex(ContractError, "QUERY_STORE_UNAVAILABLE"):

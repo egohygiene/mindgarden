@@ -364,7 +364,10 @@ def add_agent_commands(commands: ParserCollection) -> None:
         command.add_argument("--diagnostic-format", choices=("text","json"), default="text")
         command.set_defaults(scoped_output_command=True)
         if name == "graph":
-            command.add_argument("--start", help="Stable garden/artifact traversal start")
+            selection = command.add_mutually_exclusive_group()
+            selection.add_argument("--start", help="Stable garden/artifact traversal start")
+            selection.add_argument("--between-domains", nargs=2, metavar=("LEFT", "RIGHT"),
+                                   help="Show reviewed cited links and, at depth 2, shared supporting records")
             command.add_argument("--max-depth", type=positive_integer, default=1)
             command.add_argument("--limit", type=positive_integer, default=100)
         else:
