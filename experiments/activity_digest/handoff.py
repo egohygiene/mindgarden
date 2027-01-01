@@ -1,23 +1,21 @@
 """Reopen the experimental digest as two independent local JSON consumers."""
 
-from argparse import ArgumentParser
-from pathlib import Path
 import re
 import sys
-
-from mindgarden.adapters.registry_files import read_control
-from mindgarden.domain.contracts import canonical_json, strict_json
-from mindgarden.domain.validation import ContractError
+from argparse import ArgumentParser
+from pathlib import Path
 
 from experiments.incremental_updates.compaction import Checkpoint, Cursor, ReadBatch
 from experiments.incremental_updates.model import Change, Event, Evidence, Receipt
+from mindgarden.adapters.registry_files import read_control
+from mindgarden.domain.contracts import canonical_json, strict_json
+from mindgarden.domain.validation import ContractError
 
 from .demo import SELECTED, fixture
 from .model import (
     DigestRead,
     Grant,
     Observation,
-    WRITER,
     _output_scope,
     _record,
     _state_digest,
@@ -51,7 +49,13 @@ def decode_row(raw, grant):
             or not _valid_identity(observation)):
         raise ValueError("An activity row is outside the selected grant.")
     _record(observation)
-    if (evidence.source != f"fictional-work-history:{observation.key}"
+    if grant.garden is None:
+        expected = evidence.source == f"fictional-work-history:{observation.key}"
+    else:
+        expected = (hex_digest(evidence.sha256)
+                    and re.fullmatch(r"source-[0-9a-f]{24}-[0-9a-f]{16}", evidence.source)
+                    and evidence.source.endswith("-" + evidence.sha256[:16]))
+    if (not expected or "citation" in row
             or evidence.locator != "artifact"
             or not hex_digest(evidence.sha256)
             or evidence.revision != "sha256:" + evidence.sha256):
@@ -80,7 +84,7 @@ def decode_change(raw, grant):
     (evidence,) = [Evidence(**item) for item in fields.pop("evidence")]
     row = strict_json(change.value)
     key, row_evidence = decode_row(row, grant)
-    if (fields["writer"] != WRITER or change.key != key or evidence != row_evidence
+    if (fields["writer"] != grant.writer or change.key != key or evidence != row_evidence
             or fields["summary"] != _summary(row)
             or change.value != canonical_json(row).decode("utf-8")):
         raise ValueError("An activity change differs from its cited observation.")
